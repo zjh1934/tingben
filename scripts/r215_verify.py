@@ -85,8 +85,9 @@ def check(f):
               'OverlayProgress.hide(c, OverlaySource.CLIP)',
               'ClipLibrary.create(c, snapshot)',
               'ClipLibrary.finish(c, item.id, ok)',
-              'PlayQueue.setTracks(all.map {',
-              'PlayQueue.playFrom(i)',
+              'val tracks = all.flatMap {',
+              'PlayQueue.setTracks(tracks, "clip")',
+              'PlayQueue.playFrom(start)',
               '"CLIP_LISTEN"', '"CLIP_LISTEN_FAIL"',
               'DisposableEffect(Unit)']:
         if k not in it: e.append("首页缺: " + k[:54])
@@ -172,7 +173,7 @@ def selftest():
         ("试听又长一份合成", "mixer", "fun trial(label: String, src: MixerDraft",
          "NativeEngine.ttsSynthesize(h, text\n    fun trial(label: String, src: MixerDraft"),
         ("首页按钮退回建书", "input", 'else "合成这段"', 'else "建书"'),
-        ("片段退回试听通道", "input", 'PlayQueue.setTracks(all.map {',
+        ("片段退回试听通道", "input", 'PlayQueue.setTracks(tracks, "clip")',
          'PlayQueue.setTracks(listOf(Track(File(""), "")), "trial" //'),
         ("片段目录被摘", "cliplib", 'File(c.filesDir, "clips")', 'File(c.cacheDir, "clips")'),
         ("前十字命名被摘", "cliplib", 'take(NAME_CHARS)', 'take(999)'),

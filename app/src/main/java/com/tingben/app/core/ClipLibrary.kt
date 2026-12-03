@@ -38,9 +38,15 @@ object ClipLibrary {
         val status: String,
         val chars: Int,
         val createdAt: Long,
-        val reason: String = ""
+        val reason: String = "",
+        // R419 · 悬浮朗读球的长文本按小说切块逻辑逐块直出 wav；一次点击只登记一条，
+        // 多块只存在磁盘与播放器队列里。旧 clips.json 没有这个字段时退化为单文件。
+        val parts: List<String> = emptyList()
     ) {
         val audio: File get() = File(file)
+        /** 播放用：多块按序展开；老条目仍是单文件。 */
+        fun playableFiles(): List<File> =
+            if (parts.isEmpty()) listOf(audio) else parts.map { File(it) }.filter { it.isFile }
         val isDone: Boolean get() = status == "done" && audio.isFile && audio.length() > 44
         val isRunning: Boolean get() = status == "running"
         val exportName: String get() = "${safe(name)}_${id.take(6)}.wav"
@@ -64,13 +70,21 @@ object ClipLibrary {
         put("id", it.id); put("name", it.name); put("file", it.file)
         put("status", it.status); put("chars", it.chars); put("createdAt", it.createdAt)
         put("reason", it.reason)
+        val a = JSONArray(); it.parts.forEach { a.put(it) }; put("parts", a)
     }
 
-    private fun fromJson(o: JSONObject) = Item(
-        o.optString("id"), o.optString("name"), o.optString("file"),
-        o.optString("status", "failed"), o.optInt("chars", 0), o.optLong("createdAt", 0L),
-        o.optString("reason", "")
-    )
+    private fun fromJson(o: JSONObject): Item {
+        val ps = mutableListOf<String>()
+        try {
+            val a = o.optJSONArray("parts") ?: JSONArray()
+            for (i in 0 until a.length()) ps += a.optString(i, "")
+        } catch (_: Throwable) { }
+        return Item(
+            o.optString("id"), o.optString("name"), o.optString("file"),
+            o.optString("status", "failed"), o.optInt("chars", 0), o.optLong("createdAt", 0L),
+            o.optString("reason", ""), ps.filter { it.isNotBlank() }
+        )
+    }
 
     private fun save(c: Context, items: List<Item>): Boolean {
         val a = JSONArray()
@@ -111,6 +125,22 @@ object ClipLibrary {
             System.currentTimeMillis())
         save(c, listOf(it) + rawList(c))
         EventLog.ui("CLIP_ADD", "id=${id.take(6)} chars=${text.length} h=${Integer.toHexString(text.hashCode())}")
+        return it
+    }
+
+    /**
+     * R419 · 悬浮朗读球专用：一次点击只登记一条；多块 wav 已经全部落盘才调它。
+     * file 取第一块（老播放器/导出/重做仍拿得到一个真实文件），parts 管顺序播放。
+     */
+    fun createParts(c: Context, text: String, files: List<File>): Item? {
+        if (files.isEmpty()) return null
+        val id = shortId()
+        val name = displayName(text)
+        val it = Item(id, name, files[0].absolutePath, "done", text.length,
+            System.currentTimeMillis(), "", files.map { f -> f.absolutePath })
+        try { textFile(c, id).writeText(text) } catch (_: Throwable) { }
+        save(c, listOf(it) + rawList(c))
+        EventLog.ui("CLIP_ADD_PARTS", "id=${id.take(6)} parts=${files.size} chars=${text.length}")
         return it
     }
 
@@ -166,9 +196,10 @@ object ClipLibrary {
         val before = rawList(c)
         val dropped = before.filter { it.id in ids }
         save(c, before.filter { it.id !in ids })
-        dropped.forEach { it.audio.takeIf { f -> f.isFile }?.let { f ->
-            try { f.delete() } catch (_: Throwable) { }
-        } }
+        dropped.forEach { item ->
+            (item.playableFiles() + item.audio).distinctBy { it.absolutePath }
+                .forEach { f -> try { if (f.isFile) f.delete() } catch (_: Throwable) { } }
+        }
         ids.forEach { id ->
             listOf(redoFile(c, id), textFile(c, id)).forEach { f ->
                 try { if (f.isFile) f.delete() } catch (_: Throwable) { }

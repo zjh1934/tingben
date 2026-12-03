@@ -75,6 +75,8 @@ object Prefs {
     private const val KEY_AUTO_RESUME = "autoResumeOnStart"
     // R161 · 可选悬浮进度控件，默认关。它不是保活手段，只让进度看得见。
     private const val KEY_OVERLAY_PROGRESS = "overlayProgress"
+    // R419 · 常驻悬浮剪贴板朗读球，默认关；与悬浮进度共用「显示在其他应用上层」权限
+    private const val KEY_CLIP_BALL = "clipBall"
     // R231 · 拼接偏好：按章自动拼成品 / 接缝淡入淡出时长
     private const val KEY_MERGE_AUTO = "mergeAutoChapter"
     private const val KEY_MERGE_DECLICK = "mergeDeclickMs"
@@ -103,6 +105,11 @@ object Prefs {
     fun overlayProgress(c: Context) = sp(c).getBoolean(KEY_OVERLAY_PROGRESS, false)
     fun setOverlayProgress(c: Context, v: Boolean) =
         sp(c).edit().putBoolean(KEY_OVERLAY_PROGRESS, v).apply()
+
+    /** R419 · 常驻悬浮朗读球开关。默认关，点开关才申请 SAW 权限。 */
+    fun clipBall(c: Context) = sp(c).getBoolean(KEY_CLIP_BALL, false)
+    fun setClipBall(c: Context, v: Boolean) =
+        sp(c).edit().putBoolean(KEY_CLIP_BALL, v).apply()
 
     // R231 · 默认开：每章小块齐了就单独出一份这一章的音频。
     // 存 Prefs 而非 ProduceConfig —— 改它不该让已做好的段换套归档。

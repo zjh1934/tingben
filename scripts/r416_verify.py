@@ -206,7 +206,12 @@ def check(s):
     # ② 文档基线同源：真值从 STATUS 顶部抽，表格与 ROADMAP 必须同一个值。
     # R417 迁移：R416 当时绑死 1.1.66，发新版就恒红；改成动态但判据不放宽
     # （顶部/表格/ROADMAP 三处同源 + 旧基线不许回潮 + 版本号必须格式合法）。
-    head = '\n'.join(st.splitlines()[:12])
+    # R421 迁移：STATUS 顶部新增「补上下文铁律」等行后，固定 12 行窗口会把
+    # 表格基线行挤出视野，判据恒红但语义没坏。改成「顶部区 + 表格基线行」
+    # 按内容定位；三处同源 / 旧基线不许回潮 / 格式合法三条一条没放宽。
+    lines = st.splitlines()
+    head = '\n'.join(lines[:12]) + '\n' + '\n'.join(
+        l for l in lines[:30] if l.startswith('| 基线'))
     rm_head = '\n'.join(rm.splitlines()[:6])
     mb = re.search(r'用户真机基线 `(\d+\.\d+\.\d+)`', head)
     if not mb:

@@ -76,6 +76,11 @@ def check(f):
               "if (!it) OverlayProgress.hide(c)",
               '"OVERLAY_SETTING", "on=$it · perm=$permOk"']:
         if k not in st: e.append("设置页开关缺: " + k[:56])
+    # R420 · 悬浮进度与剪贴板朗读球是两个独立开关，各自都要复检叠加权限；
+    # 只留一份（另一份被摘 / 被合并）就会让新开关无权限也静默硬挂。
+    permLine = "val permOk = remember(permTick) { KeepAlive.overlayGranted(c) }"
+    if st.count(permLine) < 2:
+        e.append("设置页两处开关没有各自复检叠加权限")
     # ④ R230 · 首页与 App 层都不得再留一份悬浮开关（两页不同步是旧 bug 根因）
     for banned in ["overlayOn", "onOverlayToggle", "悬浮·开", "悬浮·关", "from=home"]:
         if banned in it: e.append("首页又长出悬浮开关: " + banned)
@@ -143,7 +148,9 @@ def selftest():
     ]
     bad = 0
     # 同一锚点在源码里出现多次时只摘第一处判据恒真、注入漏放，须全量替换
-    FULL = {"优先级仲裁被摘"}
+    # R420 · 设置页新增「剪贴板朗读球」开关后，权限状态锚点变成两处：
+    # 只摘第一处时第二处仍在，判据恒真 → 这条必须全量替换才拦得住。
+    FULL = {"优先级仲裁被摘", "设置页权限状态被摘"}
     for name, key, needle, repl in cuts:
         g = dict(f)
         g[key] = (f[key].replace(needle, repl) if name in FULL

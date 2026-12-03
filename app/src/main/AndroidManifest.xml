@@ -81,6 +81,22 @@
             </intent-filter>
         </activity>
 
+        <!-- R418-b · Step 2 · 剪贴板取词透明中转页。
+             不是无障碍、不是 IME、不是后台服务直读：只在用户点悬浮球的手势里
+             真实启动一次、拿到窗口焦点后读一次、秒关。系统主题保证透明，
+             excludeFromRecents + noHistory 保证不留任务栈、不留最近任务，
+             singleInstance + 空 taskAffinity 保证不与 MainActivity 抢栈。
+             不导出，外部 App 不能直接拉起；FLAG_NOT_TOUCHABLE 在代码里设，
+             透明层不吃任何点击（轻触劫持红线）。 -->
+        <activity
+            android:name=".ClipReadActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:launchMode="singleInstance"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <!-- R26 · 只从可见界面启动；不导出、不伪装 mediaPlayback。
              Android 15+ 的 dataSync / mediaProcessing 各有「24h 内累计 6h」上限，
              长任务靠每段落盘的检查点续跑，不承诺永不中断。
@@ -114,6 +130,18 @@
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="用户手动开启的跨网语音中继，只连 api.github.com，默认关闭" />
+        </service>
+
+        <!-- R419 · 常驻悬浮剪贴板朗读球：用户手动开启的 specialUse 前台服务。
+             不用 dataSync / mediaProcessing（Android 15 起 24h 累计 6h 会把常驻球强停）。
+             不导出；App 内有一键关闭，通知栏也常驻关闭入口。 -->
+        <service
+            android:name=".ClipBallService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="用户手动开启的全局剪贴板朗读悬浮球，点击后读取剪贴板并合成播放，通知栏提供常驻关闭入口" />
         </service>
 
         <receiver android:name=".core.PlaybackActions" android:exported="false">

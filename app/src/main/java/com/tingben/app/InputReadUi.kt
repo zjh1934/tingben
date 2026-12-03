@@ -105,10 +105,19 @@ internal fun InputReadScreen(c: Context, onBack: () -> Unit, onAdded: (String) -
         val all = clips.filter { it.isDone }
         val i = all.indexOfFirst { it.id == item.id }
         if (i < 0) return
-        PlayQueue.setTracks(all.map {
-            Track(it.audio, it.name, id = "clip:${it.id}")
-        }, "clip")
-        PlayQueue.playFrom(i)
+        // R419 · 悬浮朗读球的长文本是多块顺序播；老条目仍是单文件。
+        // flatMap 展开后按下标重算起点，点哪条就从它的第一块起。
+        val tracks = all.flatMap { it0 ->
+            val fs = it0.playableFiles().ifEmpty { listOf(it0.audio) }
+            fs.mapIndexed { idx, f ->
+                Track(f, it0.name + if (fs.size > 1) " · " + (idx + 1) + "/" + fs.size else "",
+                    id = "clip:${it0.id}:$idx")
+            }
+        }
+        var start = 0
+        for (k in 0 until i) start += all[k].playableFiles().ifEmpty { listOf(all[k].audio) }.size
+        PlayQueue.setTracks(tracks, "clip")
+        PlayQueue.playFrom(start)
     }
 
     fun dropClips(ids: Set<String>) {

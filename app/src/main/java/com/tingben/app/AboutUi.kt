@@ -304,6 +304,10 @@ internal fun AboutScreen(c: Context, onClose: () -> Unit) {
                             }
                         }
 
+                        // R419 · 上传诊断日志：手动触发 / 首次填一次仓库与令牌 /
+                        // 401 优雅降级到重新输入。卡片自带状态机，不碰本页其它入口。
+                        LogUploadCard(c)
+
                         // ④ 项目主页（外链降级 + 失败兜底，不再有死路 toast）
                         AboutCard("项目主页") {
                             SelectionContainer {

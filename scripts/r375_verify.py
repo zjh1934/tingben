@@ -76,8 +76,8 @@ def check(s=None):
         e.append('网关服务声明被摘')
     if 'PROPERTY_SPECIAL_USE_FGS_SUBTYPE' not in s['manifest']:
         e.append('specialUse 用途说明被摘')
-    if s['manifest'].count('android:foregroundServiceType="specialUse"') < 2:
-        e.append('specialUse 前台服务声明不齐（R375 网关 + R377 中继各一处）')
+    if s['manifest'].count('android:foregroundServiceType="specialUse"') < 3:
+        e.append('specialUse 前台服务声明不齐（R375 网关 + R377 中继 + R420 悬浮球各一处）')
     for bad in ('HttpURLConnection', 'OkHttpClient', '.openConnection(',
                 'java.net.Socket(', 'new URL('):
         if bad in s['allkt']:

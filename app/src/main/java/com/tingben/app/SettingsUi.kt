@@ -1,6 +1,7 @@
 package com.tingben.app
 
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
@@ -59,6 +60,49 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.Job
 import java.io.File
+
+/**
+ * R419 · 常驻悬浮剪贴板朗读球开关。放「外观设置」紧挨「悬浮进度」：
+ * 同属 SAW 视图类、共用一套权限引导，不新增二级页。
+ * 默认关；点开关才去申请「显示在其他应用上层」；拒绝不反复弹、不静默装死。
+ * trailing 只用 Switch，不新增 Button/TextButton，功能守恒计数不变。
+ */
+@Composable
+internal fun ClipBallRow(c: Context) {
+    var on by remember { mutableStateOf(Prefs.clipBall(c)) }
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    var permTick by remember { mutableStateOf(0) }
+    DisposableEffect(lifecycleOwner) {
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, e ->
+            if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) permTick++
+        }
+        lifecycleOwner.lifecycle.addObserver(obs)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(obs) }
+    }
+    val permOk = remember(permTick) { KeepAlive.overlayGranted(c) }
+    SettingLine(UiIcon.PROGRESS, "剪贴板朗读球",
+        if (!on) "关闭" else if (!permOk) "还需允许「显示在其他应用上层」"
+        else "点红喇叭读剪贴板 · 合成后追加到首页粘贴朗读",
+        danger = on && !permOk) {
+        Switch(checked = on, onCheckedChange = { v ->
+            if (v && !KeepAlive.overlayGranted(c)) {
+                KeepAlive.requestOverlay(c)
+                Toast.makeText(c, "先允许「显示在其他应用上层」，回来再打开开关",
+                    Toast.LENGTH_LONG).show()
+            } else {
+                on = v
+                Prefs.setClipBall(c, v)
+                val i = Intent(c, ClipBallService::class.java)
+                try {
+                    if (v) c.startForegroundService(i) else c.stopService(i)
+                } catch (_: Throwable) {
+                    Toast.makeText(c, "悬浮球没能启动，可到权限管理里再试一次",
+                        Toast.LENGTH_SHORT).show()
+                }
+            }
+        })
+    }
+}
 
 // @ui-part: SettingsUi
 @Composable
@@ -546,6 +590,7 @@ internal fun SettingsScreen(c: Context, refresh: Int, onModels: () -> Unit,
                 }
             }
             OverlayProgressRow(c)
+            ClipBallRow(c)
             // R320 · 图 46：不透明圆球的双球是「上＝整本、下＝这一章」，
             // 旧图里两个环叠在一起没有说明，谁也认不出哪个是哪个。浮窗本体
             // 仍按 R214 口径不写字，图例只放设置页里。
@@ -655,7 +700,7 @@ internal fun SettingsScreen(c: Context, refresh: Int, onModels: () -> Unit,
                     Toast.makeText(c, "打不开设置页，请手动到应用详情里找",
                         Toast.LENGTH_SHORT).show()
             }
-            PermRow(UiIcon.PROGRESS, "显示在其他应用上层", ovOk, "悬浮进度需要") {
+            PermRow(UiIcon.PROGRESS, "显示在其他应用上层", ovOk, "悬浮进度与朗读球需要") {
                 if (!KeepAlive.requestOverlay(c))
                     Toast.makeText(c, "打不开设置页，请手动到应用详情里找",
                         Toast.LENGTH_SHORT).show()
