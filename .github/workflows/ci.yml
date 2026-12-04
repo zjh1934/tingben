@@ -689,6 +689,10 @@ jobs:
         run: python3 scripts/r420_verify.py
       - name: R420 日志仓 / 手动上传 / 悬浮球收口守门（反向注入）
         run: python3 scripts/r420_verify.py --selftest
+      - name: R422 手动上传图片 + 文字注释守门（正向）
+        run: python3 scripts/r422_verify.py
+      - name: R422 手动上传图片 + 文字注释守门（反向注入）
+        run: python3 scripts/r422_verify.py --selftest
       # R393 · 审计发现：下面这些早期批次守门在 CI 里只跑 --selftest（反向注入），
       # 正向 check() 从没执行过 —— CI 绿只能证明「守门自己没坏」，不能证明源码合规。
       # 本地实测 46 个正向全绿，用一个批量步骤补齐，不新增文件、不重排已有步骤。

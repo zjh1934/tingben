@@ -1,6 +1,7 @@
 package com.tingben.app.core
 
 import android.content.Context
+import android.net.Uri
 import android.provider.Settings
 import com.tingben.app.BuildConfig
 import com.tingben.app.diag.EventLog
@@ -15,15 +16,23 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import java.util.UUID
 
 /**
  * R419 · 「上传诊断日志」业务层：把已有 EventLog.exportBundle() 的包
  * 再过一遍脱敏复验，按 diagnostic-vault/RULES.md 的四层路径写进用户自己的私有仓。
  *
+ * R422 · 用户补的口径：日志不是自动上传，是手动上传；还要能带
+ * 「图片 + 文字注释」。现在一次会话 = 文本日志 + 可选 attachments/ 图片 +
+ * 每张图一段注释，全部由用户点那一下发起，选图 / 写注释只是上传前编辑态。
+ *
  * 三条硬规矩：
  *  1. 完全手动：只有用户点「上传」才发，绝无后台/崩溃自动上报；
+ *     非用户点击调用栈一律在 uploadSession 第一行被 LOG_UPLOAD_GATE 挡回；
  *  2. 脱敏复验不通过就中止，不提供静默绕过，日志原文一个字不进 EventLog；
- *  3. 任何失败都不丢日志，UI 给「导出文件」兜底。
+ *     用户注释走同源凭证黑名单但不过「长中文行丢弃」，不误杀主动写的短句；
+ *  3. 任何失败都不丢日志，UI 给「导出文件」兜底；图片先本地全部压好再发
+ *     第一个 PUT，压不下就整次中止，绝不留下传了一半的残目录。
  *
  * 零新依赖：平台自带 HTTP 栈在 relay 包内复用，业务层只用 org.json 与项目已有协程。
  */
@@ -147,8 +156,25 @@ internal object LogUpload {
         return s.startsWith("ghp_") || s.startsWith("github_pat_")
     }
 
-    // ── 主流程 ──────────────────────────────────────────────────────────
-    suspend fun upload(c: Context, emit: (State) -> Unit) = withContext(Dispatchers.IO) {
+    /** 纯文本手动入口：保留旧调用形态，内部仍走同一条用户点击闸门。 */
+    suspend fun upload(c: Context, emit: (State) -> Unit) =
+        uploadSession(c, emit, emptyList(), false, true)
+
+    /**
+     * R422 · 一次用户点击 = 一个 action_id = 一次上传事务。
+     * fromUserClick 非 true 直接挡回，杜绝异步链路漂成后台自动回传。
+     */
+    suspend fun uploadSession(
+        c: Context,
+        emit: (State) -> Unit,
+        items: List<Pair<Uri, String>>,
+        consent: Boolean,
+        fromUserClick: Boolean,
+    ) = withContext(Dispatchers.IO) {
+        if (!fromUserClick) {
+            EventLog.ui("LOG_UPLOAD_GATE", "blocked=non_user_click")
+            return@withContext
+        }
         if (!LogUploadPrefs.configured(c)) {
             emit(State.Failed(LogUploadClient.UiError(
                 "还没填仓库地址和令牌", LogUploadClient.Action.EDIT_CONFIG, false)))
@@ -158,8 +184,28 @@ internal object LogUpload {
         val r = LogUploadPrefs.repo(c)
         val t = LogUploadPrefs.token(c)
         if (t.isBlank()) { emit(State.NeedReauth); return@withContext }
+        if (items.isNotEmpty() && !consent) {
+            emit(State.Failed(LogUploadClient.UiError(
+                "带图上传前请先勾选「已确认截图内不含密钥 / 手机号 / 内网路径」",
+                LogUploadClient.Action.RETRY_LATER, true)))
+            return@withContext
+        }
 
         emit(State.Uploading)
+        // 图片与注释全在本地准备完才发第一个 PUT；压不下 / 注释命中黑名单
+        // 就整次中止，不静默丢图，也不会留下「传了一半」的会话目录。
+        val prep = when (val p = LogUploadImages.prepare(c, items)) {
+            is LogUploadImages.Prep.Ok -> p
+            is LogUploadImages.Prep.Fail -> {
+                EventLog.ui("LOG_UPLOAD_ATTACH_FAIL", "stage=prepare")
+                emit(State.Failed(LogUploadClient.UiError(
+                    p.hint, LogUploadClient.Action.RETRY_LATER, true)))
+                return@withContext
+            }
+        }
+        val imgParts = prep.parts
+        val imgTotal = prep.totalBytes
+
         val raw = EventLog.exportBundle(c)
         val cleaned = sanitize(raw)
         val clean = cleaned.text
@@ -183,6 +229,7 @@ internal object LogUpload {
         val session = sessionId(c)
         val dir = dirPrefix(session)
         val dh = deviceHash(c)
+        val actionId = UUID.randomUUID().toString().replace("-", "").take(16)
         val mainName = session + "_" + APP_ID + "_v" + version() + "_" + dh + "_main.log"
         val cli = LogUploadClient(o, r, "main", t)
 
@@ -209,20 +256,62 @@ internal object LogUpload {
             return@withContext
         }
 
+        // R422 · 图片逐张 PUT；任一张失败整次中止，_session.json 不写。
+        for (p in imgParts) {
+            val ir = cli.putFile(dir + "attachments/" + p.fileName, p.bytes,
+                "R422 附件 " + session + " · " + p.fileName)
+            if (ir !is LogUploadClient.Res.Ok) {
+                EventLog.ui("LOG_UPLOAD_FAIL", "stage=attachment idx=${p.index}")
+                val ie = when (ir) {
+                    is LogUploadClient.Res.Http -> LogUploadClient.classify(ir,
+                        if (ir.code == 404) cli.repoExists() else null)
+                    is LogUploadClient.Res.Net -> LogUploadClient.classify(ir)
+                    else -> null
+                }
+                if (ie != null && ie.action == LogUploadClient.Action.REAUTH) {
+                    LogUploadPrefs.markAuthBad(c)
+                    emit(State.NeedReauth)
+                } else emit(State.Failed(ie ?: LogUploadClient.UiError(
+                    "第 ${p.index} 张图没传上去，可重试一次或导出文件",
+                    LogUploadClient.Action.RETRY_LATER, true)))
+                return@withContext
+            }
+        }
+
         // _session.json 最后传，以它成功作为整次上传的判定（RULES 第 6 章）
+        val attachArr = JSONArray()
+        val fileArr = JSONArray().put(JSONObject()
+            .put("name", mainName).put("bytes", body.size))
+        for (p in imgParts) {
+            attachArr.put(JSONObject()
+                .put("file", p.fileName)
+                .put("bytes", p.bytes.size)
+                .put("sha256", p.sha256)
+                .put("caption", p.caption)
+                .put("ocr_skipped", true))
+            fileArr.put(JSONObject()
+                .put("name", "attachments/" + p.fileName)
+                .put("bytes", p.bytes.size)
+                .put("sha256", p.sha256.take(12))
+                .put("caption", p.caption))
+        }
         val sess = JSONObject().apply {
-            put("schema_version", 1)
+            put("schema_version", 2)
             put("app_id", APP_ID); put("package", PACKAGE)
             put("version_name", version()); put("version_code", BuildConfig.VERSION_CODE)
             put("session_id", session); put("device_hash", dh)
+            put("action_id", actionId)
             put("uploaded_at", SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.US)
                 .apply { timeZone = tz() }.format(Date()))
             put("os", "Android " + android.os.Build.VERSION.RELEASE)
             put("device_model", android.os.Build.BRAND + " " + android.os.Build.MODEL)
             put("locale", Locale.getDefault().toString())
-            put("files", JSONArray().put(JSONObject()
-                .put("name", mainName).put("bytes", body.size)))
-            put("totals_bytes", body.size)
+            put("files", fileArr)
+            put("attachments", attachArr)
+            put("attachments_total_bytes", imgTotal)
+            put("attachment_consent", consent)
+            put("ocr_skipped", items.isNotEmpty())
+            put("totals_bytes", body.size + imgTotal)
             put("trigger", "user_manual")
             put("sanitize_pass", SANITIZE_PASS)
             put("truncated", truncated)
@@ -230,7 +319,7 @@ internal object LogUpload {
         }
         val sessRes = cli.putFile(dir + "_session.json",
             sess.toString(2).toByteArray(Charsets.UTF_8),
-            "R419 会话单 " + session)
+            "R422 会话单 " + session)
         if (sessRes !is LogUploadClient.Res.Ok) {
             EventLog.ui("LOG_UPLOAD_FAIL", "stage=session")
             emit(State.Failed(LogUploadClient.UiError(
@@ -246,18 +335,20 @@ internal object LogUpload {
             put("uploaded_at", sess.getString("uploaded_at"))
             put("version_name", version())
             put("repo_path", dir)
-            put("files", JSONArray().put(JSONObject()
-                .put("name", mainName).put("bytes", body.size)))
-            put("totals_bytes", body.size)
+            put("files", fileArr)
+            put("attachment_count", imgParts.size)
+            put("attachments_total_bytes", imgTotal)
+            put("totals_bytes", body.size + imgTotal)
             put("result", "ok"); put("fail_reason", "")
         }
         cli.putFile(APP_ID + "/manifest.json", man.toString(2).toByteArray(Charsets.UTF_8),
-            "R419 更新最近上传清单 " + session)
+            "R422 更新最近上传清单 " + session)
 
         LogUploadPrefs.markOk(c)
         EventLog.ui("LOG_UPLOAD_OK",
-            "session=$session bytes=${body.size} truncated=$truncated dropped=${cleaned.dropped}")
-        emit(State.Done(mainName, body.size, ""))
+            "session=$session bytes=${body.size} imgs=${imgParts.size} imgbytes=$imgTotal " +
+                "truncated=$truncated dropped=${cleaned.dropped}")
+        emit(State.Done(mainName, body.size + imgTotal, ""))
     }
 
     /** 给 UI 的会话目录说明，不含任何正文。 */
