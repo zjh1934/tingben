@@ -96,7 +96,9 @@ def selftest():
     # R356 · hub 里同串出现多处，只摘第一处判据仍绿，须全量替换（注入更严）
     # R407 · 空间不足分支新增了第二处 HUB_RESUME_BLOCKED，单处替换会先摘新增的，
     # 旧那处还在 → 判据仍绿，CI 真编译抓到漏放。三条都改全量替换。
-    FULL = {"收尾判断被摘", "被拦不给反馈", "被拦不记账"}
+    # R427 · EventLog 新增 recentLines 里第二处 " | ERROR | "，单处替换先摘新增的，
+    # allErrors 那处还在 → 判据仍绿（rc #332 抓到）。这条也改全量替换，判据不放宽。
+    FULL = {"收尾判断被摘", "被拦不给反馈", "被拦不记账", "错误汇总不按 ERROR 捞"}
     for name, key, needle, repl in cuts:
         g = dict(f)
         g[key] = (f[key].replace(needle, repl) if name in FULL

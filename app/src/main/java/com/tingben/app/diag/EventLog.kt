@@ -450,4 +450,49 @@ object EventLog {
             Level.TRACE else Level.INFO
         log(k, action, detail, level = lv)
     }
+
+    /**
+     * R427 · 日志归位：把「这一刻 App 处在什么状态」也写进事件流。
+     * 以前运行快照只在导出时现算，事件流里看不到报错之前软件是什么状态，
+     * 维护者只能拿离散事件反推。这里补一条可检索的 RUNTIME_STATE。
+     * 字段全是内部状态与数值，书名 / 正文 / 音色 / Token 一个不进（R225 口径不动）。
+     */
+    fun runtimeStateLine(c: Context): String {
+        fun <T> safe(block: () -> T): String = try {
+            block().toString()
+        } catch (t: Throwable) { "不可用（" + t.javaClass.simpleName + "）" }
+        return buildString {
+            append("session=").append(currentSession)
+            append(" · ver=").append(BuildConfig.VERSION_NAME)
+            append(" · 制作=").append(safe {
+                val s = Producer.state.value
+                s.stage + " " + s.done + "/" + s.total
+            })
+            append(" · 队列=").append(safe { TaskResume.queueSize(c) })
+            append(" · 播放=").append(safe {
+                val s = PlayQueue.state.value
+                (if (s.isPlaying) "播" else "停") + " " +
+                    s.positionMs + "/" + s.durationMs + "ms"
+            })
+            append(" · 模型=").append(safe { ModelStore.installedModes(c).size })
+            append(" · 书架=").append(safe { BookStore.list(c).size })
+            append(" · 成品=").append(safe { AudioLibrary.list(c).size })
+            append(" · 空间=").append(safe { c.filesDir.usableSpace / 1024 / 1024 })
+                .append("MB")
+        }
+    }
+
+    /** 由 UI 在查看日志时显式调用一次，不自动轮询、不后台常驻。 */
+    fun logRuntimeState(c: Context) {
+        log(Kind.AUDIT, "RUNTIME_STATE", runtimeStateLine(c))
+    }
+
+    /** 给「运行日志」卡片读：最近 n 行事件，errorsOnly 时只留 ERROR / WARN / CRASH。 */
+    fun recentLines(n: Int = 200, errorsOnly: Boolean = false): String = try {
+        val lines = readDetail().lines()
+        val picked = if (errorsOnly) lines.filter {
+            " | ERROR | " in it || " | WARN | " in it || " | CRASH | " in it
+        } else lines
+        picked.takeLast(n).joinToString("\n")
+    } catch (_: Throwable) { "" }
 }

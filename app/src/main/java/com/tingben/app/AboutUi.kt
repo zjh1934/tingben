@@ -37,7 +37,9 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.tingben.app.core.UpdateChecker
 import com.tingben.app.diag.EventLog
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.security.MessageDigest
 
@@ -304,6 +306,59 @@ internal fun AboutScreen(c: Context, onClose: () -> Unit) {
                             }
                         }
 
+                        // R427 · 运行日志：日志归位到「运行时状态」，版本变化流水账不再占日志的名。
+                        // 直接读 EventLog 的事件流 / 报错 / 运行快照，可筛选、可一键贴给维护者；
+                        // 文本只显示最近若干行，靠外层唯一一层滚动，不嵌第二层 verticalScroll（R383）。
+                        var logTab by remember { mutableStateOf(0) }
+                        var logText by remember { mutableStateOf("") }
+                        val logLabels = listOf("最近事件", "只看报错", "运行快照")
+                        fun refreshLog() {
+                            logText = when (logTab) {
+                                1 -> EventLog.recentLines(60, errorsOnly = true)
+                                2 -> EventLog.runtimeStateLine(c)
+                                else -> EventLog.recentLines(30)
+                            }
+                        }
+                        LaunchedEffect(Unit) {
+                            withContext(Dispatchers.IO) {
+                                EventLog.logRuntimeState(c)
+                                refreshLog()
+                            }
+                        }
+                        AboutCard("运行日志") {
+                            Text("近 24 小时的运行时状态、报错与事件；只存本机，不含书名 / 正文 / 音色 / Token。",
+                                fontSize = HiCaptionSp, color = p.sub)
+                            Spacer(Modifier.height(6.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                logLabels.forEachIndexed { i, label ->
+                                    TextButton(onClick = {
+                                        logTab = i
+                                        scope.launch(Dispatchers.IO) { refreshLog() }
+                                    }) {
+                                        Text(label, fontSize = HiCaptionSp,
+                                            color = if (logTab == i) p.primary else p.sub)
+                                    }
+                                }
+                            }
+                            Spacer(Modifier.height(4.dp))
+                            SelectionContainer {
+                                Text(logText.ifBlank { "（近 24 小时没有匹配的记录）" },
+                                    fontSize = HiMicroSp, color = p.text)
+                            }
+                            Spacer(Modifier.height(6.dp))
+                            AboutAction("刷新并记一条当前状态") {
+                                scope.launch(Dispatchers.IO) {
+                                    EventLog.logRuntimeState(c)
+                                    refreshLog()
+                                }
+                            }
+                            AboutAction("复制诊断摘要", primary = true) {
+                                copy(EventLog.exportSummary(c), "已复制，可直接贴给维护者")
+                            }
+                            Text("版本变化另在「更新记录」，不混进日志；完整 .md 在 设置 → 开发者工具。",
+                                fontSize = HiMicroSp, color = p.sub)
+                        }
+
                         // R419 · 上传诊断日志：手动触发 / 首次填一次仓库与令牌 /
                         // 401 优雅降级到重新输入。卡片自带状态机，不碰本页其它入口。
                         LogUploadCard(c)
@@ -319,20 +374,7 @@ internal fun AboutScreen(c: Context, onClose: () -> Unit) {
                             AboutAction("分享链接") { share(REPO) }
                         }
 
-                        // ⑤ 发版说明（随包，离线可读；历史更新常驻按钮，不藏小问号）
-                        val sections = remember { changelogSections(c) }
-                        AboutCard("发版说明") {
-                            val cur = sections.firstOrNull()
-                            Text(cur?.first ?: "v" + BuildConfig.VERSION_NAME,
-                                fontSize = HiBodySp, fontWeight = FontWeight.SemiBold, color = p.text)
-                            Spacer(Modifier.height(4.dp))
-                            Text((cur?.second ?: "").lineSequence().take(6).joinToString("\n"),
-                                fontSize = HiCaptionSp, color = p.sub)
-                            Spacer(Modifier.height(6.dp))
-                            AboutAction("查看完整更新记录（共 " + sections.size + " 条）") { showLog = true }
-                        }
-
-                        // ⑥ 开源组件（手写静态列表，不引 AboutLibraries）
+                        // ⑤ 开源组件（手写静态列表，不引 AboutLibraries）
                         AboutCard("开源组件") {
                             AboutRow("界面", "Jetpack Compose · Apache-2.0")
                             AboutRow("设计", "Material3 · Apache-2.0")
@@ -340,6 +382,20 @@ internal fun AboutScreen(c: Context, onClose: () -> Unit) {
                             AboutRow("异步", "kotlinx-coroutines · Apache-2.0")
                             Text("全部在本地运行；默认零出站，网络能力只用于你手动开启的功能。",
                                 fontSize = HiMicroSp, color = p.sub)
+                        }
+
+                        // ⑥ 更新记录（随包，离线可读）。R427 起版本变化流水账不再冒充「日志」：
+                        // 日志归「运行日志」卡片，这里只留按版本倒序的更新记录，降到页尾。
+                        val sections = remember { changelogSections(c) }
+                        AboutCard("更新记录") {
+                            val cur = sections.firstOrNull()
+                            Text(cur?.first ?: "v" + BuildConfig.VERSION_NAME,
+                                fontSize = HiBodySp, fontWeight = FontWeight.SemiBold, color = p.text)
+                            Spacer(Modifier.height(4.dp))
+                            Text((cur?.second ?: "").lineSequence().take(6).joinToString("\n"),
+                                fontSize = HiCaptionSp, color = p.sub)
+                            Spacer(Modifier.height(6.dp))
+                            AboutAction("查看历史版本记录（共 " + sections.size + " 条）") { showLog = true }
                         }
                     }
                 }
@@ -410,14 +466,14 @@ internal fun AboutScreen(c: Context, onClose: () -> Unit) {
                     }
                 }
 
-                // 完整更新记录（随包，离线可读）
+                // 历史更新记录（随包，离线可读）
                 if (showLog) {
                     Box(Modifier.fillMaxSize().background(p.text.copy(alpha = 0.45f))
                         .clickable { showLog = false }) { }
                     Surface(Modifier.fillMaxSize().padding(24.dp), color = p.card,
                         shape = RoundedCornerShape(HiCardRadius)) {
                         Column(Modifier.padding(HiCardPad)) {
-                            Text("完整更新记录", fontSize = HiTitleSp,
+                            Text("历史更新记录", fontSize = HiTitleSp,
                                 fontWeight = FontWeight.Bold, color = p.text)
                             Spacer(Modifier.height(8.dp))
                             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {

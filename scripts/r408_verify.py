@@ -235,8 +235,11 @@ BAD = [
         '这台设备暂时打不开网页', '', 1))),
     ('兜底少一个出口', lambda d: d.update(about=d['about'].replace(
         'AboutAction("复制诊断信息"', 'AboutAction(""'))),
+    # R427 · 关于页多了一处「运行日志」的 SelectionContainer，只摘兜底面板那一处
+    # 会让 about.count 仍 >= 2 → 注入假生效。按 R157 同款坑改全量替换，判据不放宽。
     ('完整链接不可选中', lambda d: d.update(about=d['about'].replace(
-        'SelectionContainer {\n                                Text(url', 'Text(url', 1))),
+        'SelectionContainer {', 'NoSelectContainer {').replace(
+        'NoSelectContainer {\n                                Text(url', 'Text(url'))),
     ('Snackbar 退回 Toast', lambda d: d.update(about=d['about'].replace(
         'Snackbar(modifier = Modifier.align(Alignment.BottomCenter)',
         'android.widget.Toast.makeText(c, snack, 1).show()\n                    Box(modifier = Modifier.align(Alignment.BottomCenter)', 1))),
@@ -320,9 +323,9 @@ def check(s):
     if 'Intent(Intent.ACTION_VIEW' in chrome: e.append('抽屉又变回纯外链')
     if chrome.count('Modifier.weight(1f).height(44.dp)') != 2:
         e.append('抽屉两枚 44dp 等宽令牌被改')
-    # ② 关于页六块
+    # ② 关于页主卡片（R427 · 版本流水账由「发版说明」改叫「更新记录」，等值替换不删断言）
     for tok in ['"检查更新"', '"版本信息"', '"诊断信息"', '"项目主页"',
-                '"发版说明"', '"开源组件"', '关于听本', 'statusBarsPadding()',
+                '"更新记录"', '"开源组件"', '关于听本', 'statusBarsPadding()',
                 'navigationBarsPadding()', 'verticalScroll(rememberScrollState())',
                 'heightIn(min = 48.dp)', 'contentDescription = "返回"']:
         if tok not in about: e.append('关于页缺: ' + tok[:58])
