@@ -63,10 +63,14 @@ def check(s):
                      ('BOOT_COMPLETED', r'BOOT_COMPLETED')):
         if re.search(pat, ui) or re.search(pat, up):
             e.append('上传链路出现自动触发写法 ' + bad)
-    if 'picker.launch("image/*")' not in ui:
-        e.append('选图没走系统选择器')
+    # R426 · 选图按层见 0.9.11 修复后的形态改准：系统 Photo Picker 默认构造
+    # + 旧机型 GetMultipleContents 兜底；塞 maxItems 超大数会直接抛异常闪退。
+    if 'PickMultipleVisualMedia()' not in ui:
+        e.append('选图没走系统 Photo Picker 默认构造')
     if 'GetMultipleContents' not in ui:
-        e.append('选图契约不是 GetMultipleContents（会引新权限/新依赖）')
+        e.append('缺旧机型兜底选择器 GetMultipleContents')
+    if re.search(r'PickMultipleVisualMedia\s*\(\s*\d', ui) or re.search(r'maxItems\s*=', ui):
+        e.append('Photo Picker 塞了 maxItems（层见 0.9.11 闪退坑）')
 
     # ── 2. 图片：v1.2 不限张数、16MiB 预算、320KB 目标、不静默丢 ───
     for tok in ('SESSION_LIMIT_BYTES = 16 * 1024 * 1024',
@@ -165,7 +169,7 @@ BAD = [
     ('gate 埋点被摘', lambda d: d.__setitem__('upload', d['upload'].replace('LOG_UPLOAD_GATE', 'NO_GATE')), '手动闸门'),
     ('action_id 被摘', lambda d: d.__setitem__('upload', d['upload'].replace('action_id', 'click_id')), '手动闸门'),
     ('UI 多一个自动调用', lambda d: d.__setitem__('uploadUi', d['uploadUi'] + '\n// LaunchedEffect(Unit) { LogUpload.uploadSession(c, {}, emptyList(), false, true) }\n'), 'LaunchedEffect'),
-    ('选图回调直接传', lambda d: d.__setitem__('uploadUi', d['uploadUi'].replace('picker.launch("image/*")', 'picker.launch("image/*"); LogUpload.uploadSession(c, {}, emptyList(), false, true)')), '调用点应为 1'),
+    ('选图回调直接传', lambda d: d.__setitem__('uploadUi', d['uploadUi'].replace('fun addUris(uris: List<Uri>) {', 'fun addUris(uris: List<Uri>) { LogUpload.uploadSession(c, {}, emptyList(), false, true)')), '调用点应为 1'),
     ('fromUserClick 被改 false', lambda d: d.__setitem__('uploadUi', d['uploadUi'].replace(', consent, true)', ', consent, false)')), 'fromUserClick'),
     ('16MiB 预算被改', lambda d: d.__setitem__('images', d['images'].replace('SESSION_LIMIT_BYTES = 16 * 1024 * 1024', 'SESSION_LIMIT_BYTES = 8 * 1024 * 1024')), 'SESSION_LIMIT_BYTES'),
     ('320KB 目标被改', lambda d: d.__setitem__('images', d['images'].replace('TARGET_BYTES = 320 * 1024', 'TARGET_BYTES = 2 * 1024 * 1024')), 'TARGET_BYTES'),

@@ -127,8 +127,9 @@ def check(s):
 
     # ── 7. 发版对齐 ─────────────────────────────────────────────────
     ver = s['ver'].strip()
-    if ver != '1.1.75':
-        e.append('版本真值源不是 1.1.75')
+    # R426 · 不绑死某个修订号（一升版就恒红）；仍要求四份文档都含当前真值。
+    if not re.match(r'^1\.1\.\d+$', ver):
+        e.append('版本真值源格式不对')
     for k in ('readme', 'status', 'roadmap', 'changelog'):
         if ver not in s[k]:
             e.append('版本串没对齐 ' + k)

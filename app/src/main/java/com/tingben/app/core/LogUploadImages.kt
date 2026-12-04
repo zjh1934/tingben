@@ -145,6 +145,31 @@ internal object LogUploadImages {
     }
 
     /**
+     * R426 · 只给「关于听本 → 上传诊断日志」列表里那一排小图看一眼。
+     *
+     * 选图回调里立刻做：复用同一套 decode（bounds 采样 / EXIF 转正 / 白底），
+     * 再缩到 256 长边压成 q72 的小 JPEG。**不进上传会话、零网络、不写索引**；
+     * 真正上传仍走 prepare() 的 1080 / q82 / 320KB / 16 MiB 口径，一字不动。
+     * 读不出来返回 null，由 UI 在那一排原地留红字，绝不静默丢图。
+     */
+    suspend fun thumbnail(c: Context, uri: Uri): ByteArray? = withContext(Dispatchers.IO) {
+        val bmp = decode(c, uri, 1.0) ?: return@withContext null
+        val longest = max(bmp.width, bmp.height).toFloat()
+        val small = if (longest > 256f) {
+            val k = 256f / longest
+            Bitmap.createScaledBitmap(
+                bmp, (bmp.width * k).toInt().coerceAtLeast(1),
+                (bmp.height * k).toInt().coerceAtLeast(1), true)
+        } else bmp
+        val bos = ByteArrayOutputStream()
+        val ok = try { small.compress(Bitmap.CompressFormat.JPEG, 72, bos) }
+        catch (_: Throwable) { false }
+        if (small !== bmp) small.recycle()
+        bmp.recycle()
+        if (ok) bos.toByteArray() else null
+    }
+
+    /**
      * 只做本地准备，零网络。按 16 MiB 预算截取前缀：装得下的进本次会话，
      * 装不下 / 读不出 / 注释不合格的原样留在 App 列表里，机主再点一次接着传。
      */

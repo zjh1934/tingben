@@ -57,6 +57,10 @@ internal object LogUpload {
             val url: String,
             val kept: List<Pair<Uri, String>> = emptyList(),
             val hint: String = "",
+            // R426 · 回执展示用真值：会话目录与本次真正传上去的附图张数，
+            // 都在业务层现成算好，UI 不拼、不猜、不编仓库路径。
+            val dir: String = "",
+            val imageCount: Int = 0,
         ) : State()
         data class Failed(val err: LogUploadClient.UiError) : State()
         object NeedReauth : State()
@@ -369,7 +373,8 @@ internal object LogUpload {
             "session=$session bytes=${body.size} imgs=${imgParts.size} " +
                 "imgbytes=$imgTotal kept=${prep.remaining.size} " +
                 "truncated=$truncated dropped=${cleaned.dropped}")
-        emit(State.Done(mainName, totals, "", prep.remaining, prep.hint))
+        emit(State.Done(mainName, totals, "", prep.remaining, prep.hint,
+            dir, imgParts.size))
     }
 
     /** 给 UI 的会话目录说明，不含任何正文。 */
