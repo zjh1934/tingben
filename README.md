@@ -6,7 +6,7 @@
 
 > 本地离线把 txt / md / epub 变成能听的音频。端侧合成、正文一字不改、模型自己导入、默认零联网；本机网关与跨网中继要你手动开启，抽屉里点版本号进「关于听本」可手动检查更新（只读公开订阅文件，不上传任何信息）。
 
-[![版本](https://img.shields.io/badge/version-1.1.74-4F46E5)](https://github.com/zjh1934/tingben/releases/latest)
+[![版本](https://img.shields.io/badge/version-1.1.75-4F46E5)](https://github.com/zjh1934/tingben/releases/latest)
 [![CI](https://github.com/zjh1934/tingben/actions/workflows/ci.yml/badge.svg)](https://github.com/zjh1934/tingben/actions/workflows/ci.yml)
 [![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84)](https://www.android.com/)
 [![许可](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
@@ -21,25 +21,25 @@
 
 ## 下载
 
-**当前版本 `1.1.74`**（Android 8.0+ / arm64-v8a，固定签名，覆盖安装保留模型与已做好的音频）：
+**当前版本 `1.1.75`**（Android 8.0+ / arm64-v8a，固定签名，覆盖安装保留模型与已做好的音频）：
 
 R391 起安装包文件名带**软件名 + 版本号**，下载器里再也不用在一堆 `app-debug.apk` 里猜哪个项目：
 
 ```
-https://github.com/zjh1934/tingben/releases/download/v1.1.74/tingben-v1.1.74.apk
+https://github.com/zjh1934/tingben/releases/download/v1.1.75/tingben-v1.1.75.apk
 ```
 
 同内容的直链（同样带版本名）：
 
 ```
-https://cdn.jsdelivr.net/gh/zjh1934/ting-ben-apk@main/tingben-v1.1.74.apk
+https://cdn.jsdelivr.net/gh/zjh1934/ting-ben-apk@main/tingben-v1.1.75.apk
 ```
 
 兼容旧直链 `.../main/app-debug.apk` 仍是同一份字节，只给没刷新的老链接兜底；订阅源已改推上面带版本名的文件。
 
-抽屉底部点「v1.1.74」进**关于听本**：检查更新、版本信息（含 Git 短哈希与构建时间）、一键复制诊断信息、**上传诊断日志**、项目主页（打不开网页时给可复制/可重试/可分享的面板）、随包发版说明与开源组件。
+抽屉底部点「v1.1.75」进**关于听本**：检查更新、版本信息（含 Git 短哈希与构建时间）、一键复制诊断信息、**上传诊断日志**、项目主页（打不开网页时给可复制/可重试/可分享的面板）、随包发版说明与开源组件。
 
-> 1.1.74 账号下新建多软件共用的私有诊断日志仓并写死使用规则，听本先占一个位置；关于页加「上传诊断日志」，第一次填仓库地址和令牌、以后免填，令牌失效给可点的中文提示；**手动上传可带不限张数的图片并给每张写一句注释**（单次会话 16 MiB、长边 1080、JPEG q82 起、目标 320 KB，装不下的留在列表再点一次；确认勾选可选，绝不自动上传）；设置里新开「剪贴板朗读球」悬浮窗，点红喇叭读剪贴板、按小说切块逻辑合成、追加到首页粘贴朗读并顺序播放。
+> 1.1.75 账号下新建多软件共用的私有诊断日志仓并写死使用规则，听本先占一个位置；关于页加「上传诊断日志」，第一次填仓库地址和令牌、以后免填，令牌失效给可点的中文提示；**手动上传可带不限张数的图片并给每张写一句注释**（单次会话 16 MiB、长边 1080、JPEG q82 起、目标 320 KB，装不下的留在列表再点一次；确认勾选可选，绝不自动上传）；设置里新开「剪贴板朗读球」悬浮窗，点红喇叭读剪贴板、按小说切块逻辑合成、追加到首页粘贴朗读并顺序播放；长文本中断后再点一次只补缺失块，不整段重做，失败块记短码不假装完整。
 >
 > 1.1.70 按真机日志收掉续跑归零的最后一处根子：点「继续」一路显示真实进度、下球跟着当前章、远端开始两下与完成长震动分得清；设置首页去掉两行重复信息，版本号进「关于听本」看。
 >

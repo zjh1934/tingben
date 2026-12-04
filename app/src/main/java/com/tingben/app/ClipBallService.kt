@@ -31,7 +31,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import java.util.UUID
 
 /**
  * R419 · 常驻悬浮剪贴板朗读球的前台服务（specialUse）。
@@ -236,8 +235,10 @@ class ClipBallService : Service() {
         val v = root ?: return
         v.setState(ClipBallState.SYNTH, 0, 0)
         val synthStartAt = System.currentTimeMillis()
-        val id = UUID.randomUUID().toString().replace("-", "").take(8)
-        EventLog.ui("CLIP_BALL_TASK", "id=${id.take(6)} chars=${text.length}")
+        // R424 · 只在「点球」这一次手势里按文本哈希复用未完成任务；
+        // 不扫描启动、不自动续跑、不排队重放，一次点击仍等于一次事务。
+        val id = ClipTaskRunner.pickTaskKey(this, text)
+        EventLog.ui("CLIP_BALL_TASK", "id=${id.take(6)} chars=${text.length} resume=1")
         scope.launch {
             val res = ClipTaskRunner.run(this@ClipBallService, text, id,
                 cancelled = { cancelled },
@@ -245,7 +246,8 @@ class ClipBallService : Service() {
                     main.post {
                         if (!cancelled) root?.setState(ClipBallState.SYNTH, done, total)
                     }
-                })
+                },
+                policy = ClipTaskRunner.ResumePolicy.RESUME)
             main.post {
                 val parts = res.getOrNull()
                 if (parts == null || cancelled) {
@@ -266,7 +268,12 @@ class ClipBallService : Service() {
     /** 全部分块就绪才开始播（规划 §5.2：不边合成边播）。 */
     private fun startPlaying(parts: ClipTaskRunner.Parts, id: String, text: String) {
         if (finishing || cancelled) return
-        val item = ClipLibrary.createParts(this, text, parts.files)
+        // R424 · 缺块跳过但绝不假装完整：落死信埋点 + 条目 reason 短码可回看。
+        if (parts.dead.isNotEmpty()) {
+            EventLog.ui("CLIP_BALL_DEAD",
+                "key=${id.take(6)} n=${parts.dead.size} idx=${parts.dead.joinToString(",")}")
+        }
+        val item = ClipLibrary.createParts(this, text, parts.files, parts.dead.size)
         playingParts = parts.files.size
         val tracks = parts.files.mapIndexed { i, f ->
             Track(f, "剪贴板朗读 · " + (i + 1) + "/" + parts.files.size,

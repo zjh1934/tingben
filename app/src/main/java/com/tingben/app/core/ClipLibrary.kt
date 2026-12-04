@@ -132,12 +132,14 @@ object ClipLibrary {
      * R419 · 悬浮朗读球专用：一次点击只登记一条；多块 wav 已经全部落盘才调它。
      * file 取第一块（老播放器/导出/重做仍拿得到一个真实文件），parts 管顺序播放。
      */
-    fun createParts(c: Context, text: String, files: List<File>): Item? {
+    fun createParts(c: Context, text: String, files: List<File>, deadCount: Int = 0): Item? {
         if (files.isEmpty()) return null
         val id = shortId()
         val name = displayName(text)
+        // R424 · 有死信块时 reason 记短码，列表里能看出「缺了 N 块」，不假装完整。
+        val reason = if (deadCount > 0) "dead:$deadCount" else ""
         val it = Item(id, name, files[0].absolutePath, "done", text.length,
-            System.currentTimeMillis(), "", files.map { f -> f.absolutePath })
+            System.currentTimeMillis(), reason, files.map { f -> f.absolutePath })
         try { textFile(c, id).writeText(text) } catch (_: Throwable) { }
         save(c, listOf(it) + rawList(c))
         EventLog.ui("CLIP_ADD_PARTS", "id=${id.take(6)} parts=${files.size} chars=${text.length}")
