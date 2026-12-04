@@ -3,6 +3,22 @@
 本文件按版本倒序记录用户能感知的变化。版本真值在 [`version.txt`](version.txt)，
 完整 Release 与 APK 在 [Releases](https://github.com/zjh1934/tingben/releases)。
 
+## [1.1.74] - 2026-12-04
+
+### R423 · 按日志仓远端权威 v1.2 对齐「图片 + 注释」
+
+1.1.73 已发出后，按补上下文铁律查一手发现 `zjh1934/diagnostic-vault` 已被更新到 **v1.2**（层见侧同步）：附图不设张数、单次会话 16 MiB、单图目标 320 KB、注释 200 字、`img_{nn}_{sha8}.jpg`、`schema_version=3`、根目录固定 `main.log / device.json / _session.json`。没有拿本地旧副本覆盖远端，直接按远端权威重做，递增一版完整发出。
+
+- **不设固定张数上限**：按 16 MiB 会话预算装图；装不下的图、读不出的图、注释超 200 字或命中凭证黑名单的图，**原样留在 App 列表里并给红字提示**，机主再点一次接着传，每次仍是一个完整会话目录、一个新的 `action_id`。绝不静默丢图。
+- **图片参数对齐 registry**：长边 1080、JPEG q82 起、目标 320 KB；压不到目标也收最终那份，但必须 ≤2 MiB；EXIF/GPS 随重编码丢掉；文件名 `img_01_<sha8>.jpg` 顺排，完整 SHA-256 / sha8 都进会话单。
+- **注释与勾选**：每张图 ≤200 字注释，只进 `_session.json.attachments[].caption`；过同源凭证黑名单但不套长中文行丢弃；图片内文字不做 OCR。确认勾选改成**可选**：不勾也照传，`attachment_consent` 如实写 `false`。
+- **会话结构**：根目录 `main.log / device.json / _session.json`，附件在 `attachments/`；`schema_version=3`，补 `image_count / images_bytes / action_id / attachment_consent / ocr_skipped`；`_session.json` 仍最后写，manifest 成功后才覆盖。
+- **手动性不变**：一次点击 = 一个 `action_id` = 一次上传事务；非用户点击调用栈被 `LOG_UPLOAD_GATE` 挡回；无网络恢复自动发起、无队列重放、无崩溃补传、选图回调不传。
+- **零新依赖**：压缩用平台自带 `BitmapFactory / Canvas / android.media.ExifInterface`，选图用既有 `GetMultipleContents`；Manifest 不加读图权限，出站仍只有 `api.github.com`。
+- **维护**：私有日志仓 RULES 去掉重复空标题、补 v1.2.1 变更记录，registry 的听本最低版本改 1.1.74；仓库内 `contracts/诊断日志仓附件规范.md`、r422 守门、本地 RULES/registry/README 副本全部以远端为准。
+
+**明确没做**：没有自动 / 后台上传，没放开「任意截图原图」（必须主动选、重编码、带注释、受预算约束），没做图片 OCR，没把未勾选确认改成必选，没改令牌与配置链路。真机手感（多图压缩耗时、16 MiB 边界、装不下留列表后续传）仍待回执。
+
 ## [1.1.73] - 2026-12-04
 
 ### R422 · 手动上传日志可以带「图片 + 文字注释」

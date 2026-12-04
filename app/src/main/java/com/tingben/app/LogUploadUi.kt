@@ -27,16 +27,13 @@ import kotlinx.coroutines.launch
 /**
  * R419 · 「关于听本 → 上传诊断日志」卡片。
  *
- * R422 · 用户补的口径：日志不是自动上传，是手动上传；还要能带
- * 「图片 + 文字注释」。选图与写注释只是上传前的本地编辑态，
- * 不进 LogUpload.State、不触发任何网络；唯一发起点仍是下面那颗按钮的 onClick。
+ * R423 · 按 diagnostic-vault 远端权威 v1.2：手动上传可带图片 + 逐图注释，
+ * 不设固定张数，按单次 16 MiB 装；装不下 / 读不出的图原样留在列表里，
+ * 机主再点一次接着传。选图、写注释、勾选都只是上传前的本地编辑态，
+ * 不发任何网络请求；唯一发起点仍是下面那颗按钮的 onClick。
  *
- * 用户口径：第一次点上传要填「仓库地址 + 令牌」，填一次就记住；
- * 后面点上传不再填；令牌过期给一条可点的中文提示，重新输入后继续。
- *
- * 状态机在 core/LogUpload.kt，UI 只消费枚举、不碰状态码、不拼服务端原文。
- * 令牌用掩码框、不进 rememberSaveable、不进任何日志；保存前先 probe + 验仓，
- * 全绿才落盘，失败不清用户已输内容。
+ * 第一次点上传要填「仓库地址 + 令牌」，填一次就记住；后面不再填；
+ * 令牌过期给一条可点的中文提示，重新输入后继续。
  */
 @Composable
 internal fun LogUploadCard(c: Context) {
@@ -52,8 +49,7 @@ internal fun LogUploadCard(c: Context) {
     var inlineErr by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
 
-    // R422 · 上传前编辑态：选进来的图 + 每张图一句注释 + 一次性确认。
-    // 用 mutableStateListOf 改下标，避免 TextField 每敲一字重建整表丢焦点。
+    // 上传前编辑态：选进来的图 + 每张图一句注释 + 可选确认。
     val attachments = remember { mutableStateListOf<Attachment>() }
     var consent by remember { mutableStateOf(false) }
     var attachErr by remember { mutableStateOf("") }
@@ -61,14 +57,8 @@ internal fun LogUploadCard(c: Context) {
     val picker = rememberLauncherForActivityResult(
         ActivityResultContracts.GetMultipleContents()) { uris ->
         if (uris.isEmpty()) return@rememberLauncherForActivityResult
-        val room = LogUploadImages.MAX_IMAGES - attachments.size
-        if (room <= 0) {
-            attachErr = "一次最多带 " + LogUploadImages.MAX_IMAGES + " 张图"
-            return@rememberLauncherForActivityResult
-        }
-        attachments.addAll(uris.take(room).map { Attachment(it, "") })
-        attachErr = if (uris.size > room)
-            "一次最多带 " + LogUploadImages.MAX_IMAGES + " 张图，多余的没加进来" else ""
+        attachments.addAll(uris.map { Attachment(it, "") })
+        attachErr = ""
     }
 
     fun openConfig(reason: String) {
@@ -117,7 +107,7 @@ internal fun LogUploadCard(c: Context) {
     }
 
     // 唯一上传入口：只在用户点「上传诊断日志」时进到这里。
-    // 选图回调、注释输入、LaunchedEffect、网络恢复、失败重放一律不碰它。
+    // 选图回调、注释输入、网络恢复、失败重放一律不碰它。
     fun doUpload() {
         if (!LogUploadPrefs.configured(c)) {
             openConfig("第一次使用，请填一次仓库地址和令牌；以后点上传不用再填")
@@ -127,17 +117,15 @@ internal fun LogUploadCard(c: Context) {
             openConfig("令牌已失效，请重新填入新令牌；仓库地址沿用")
             return
         }
-        if (attachments.isNotEmpty() && !consent) {
-            attachErr = "带图上传前请先勾选确认"
-            return
-        }
         attachErr = ""
         scope.launch {
             LogUpload.uploadSession(c, { st ->
                 state = st
                 if (st is LogUpload.State.Done) {
                     attachments.clear()
-                    consent = false
+                    attachments.addAll(st.kept.map { Attachment(it.first, it.second) })
+                    attachErr = st.hint
+                    if (st.kept.isEmpty()) consent = false
                 }
             }, attachments.map { it.uri to it.caption }, consent, true)
         }
@@ -150,7 +138,8 @@ internal fun LogUploadCard(c: Context) {
                 fontWeight = FontWeight.Bold, color = p.text)
             Spacer(Modifier.height(6.dp))
             Text("只在你点这一下才上传。24 小时内的脱敏日志传到自己的私有仓库；"
-                + "不含书名、章节、朗读正文、Token、设备标识。可以带图片并给每张图写一句注释。",
+                + "不含书名、章节、朗读正文、Token、设备标识。可以带图片并给每张图写一句注释；"
+                + "单次会话 ≤16 MiB，装不下的图留在列表里，再点一次接着传。",
                 fontSize = HiCaptionSp, color = p.sub)
             Spacer(Modifier.height(6.dp))
             Text(LogUploadPrefs.statusText(c), fontSize = HiCaptionSp,
@@ -173,6 +162,9 @@ internal fun LogUploadCard(c: Context) {
                     Spacer(Modifier.height(8.dp))
                     Text("已上传 " + s.name + "（" + s.bytes / 1024 + " KB）",
                         fontSize = HiCaptionSp, color = p.good)
+                    if (s.hint.isNotEmpty()) {
+                        Text(s.hint, fontSize = HiCaptionSp, color = p.warn)
+                    }
                 }
                 is LogUpload.State.NeedReauth -> {
                     Spacer(Modifier.height(8.dp))
@@ -187,14 +179,14 @@ internal fun LogUploadCard(c: Context) {
                 is LogUpload.State.Idle -> Unit
             }
 
-            // ── R422 · 图片 + 文字注释编辑区（纯本地，零网络） ──────────
+            // 图片 + 文字注释编辑区（纯本地，零网络）
             Spacer(Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = { picker.launch("image/*") }) {
                     Text("添加图片", fontSize = HiCaptionSp)
                 }
                 Spacer(Modifier.width(8.dp))
-                Text("已选 " + attachments.size + " / " + LogUploadImages.MAX_IMAGES + " 张",
+                Text("已选 " + attachments.size + " 张 · 不设张数上限 · 单次 ≤16 MiB",
                     fontSize = HiMicroSp, color = p.sub)
             }
             for (i in attachments.indices) {
@@ -205,18 +197,19 @@ internal fun LogUploadCard(c: Context) {
                     OutlinedTextField(
                         value = a.caption,
                         onValueChange = { s -> attachments[i] = a.copy(caption = s) },
-                        placeholder = { Text("给这张图写一句注释（≤120 字）", fontSize = HiMicroSp) },
+                        placeholder = { Text("给这张图写一句注释（≤200 字）", fontSize = HiMicroSp) },
                         singleLine = false, maxLines = 2,
                         modifier = Modifier.weight(1f))
-                    TextButton(onClick = { attachments.remove(a); if (attachments.isEmpty()) consent = false }) {
-                        Text("移除", fontSize = HiMicroSp)
-                    }
+                    TextButton(onClick = {
+                        attachments.remove(a)
+                        if (attachments.isEmpty()) consent = false
+                    }) { Text("移除", fontSize = HiMicroSp) }
                 }
             }
             if (attachments.isNotEmpty()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = consent, onCheckedChange = { consent = it })
-                    Text("已确认截图内不含密钥 / 手机号 / 内网路径（图片内文字不做识别）",
+                    Text("可选：已确认截图内不含密钥 / 手机号 / 内网路径。图片内文字不做 OCR，不勾也照传，字段如实记录。",
                         fontSize = HiMicroSp, color = p.sub)
                 }
             }

@@ -17,38 +17,43 @@ import java.util.Locale
 import kotlin.math.max
 
 /**
- * R422 · 「手动上传诊断日志」的图片与文字注释准备层。
+ * R423 · 「手动上传诊断日志」的图片与文字注释准备层。
  *
- * 用户口径（R422 原话）：日志不是自动上传，是手动上传；还要能上传
- * 「图片加注文字注释」。所以这一层只做「用户点上传之后、任何 PUT 之前」
- * 的本地准备：选进来的图压到 RULES 单文件上限内、每张图的注释过一遍
- * 凭证黑名单，任何一张不合格就整次会话中止并给可点的中文提示，
- * 绝不静默丢图、绝不先传一半再补。
+ * 按 diagnostic-vault/RULES.md v1.2（远端权威规范）：
+ *  · 附图不设固定张数上限，按单次会话 16 MiB 装，装不下的留在 App 列表再点一次；
+ *  · 单图长边 1080、JPEG q82 起、目标 320 KB，压不到目标也收最终那份，
+ *    只有超过单文件 2 MiB 才留在列表里，绝不静默丢图；
+ *  · 文件名 img_{nn}_{sha8}.jpg，注释 ≤200 字进 _session.json.attachments[].caption；
+ *  · 图片内文字不做 OCR；读不出来的图原地留红字提示，不替用户丢掉。
  *
- * 零新依赖：平台自带 BitmapFactory / Canvas / android.media.ExifInterface
- * （API 24+，minSdk 26 可用），不引 androidx.exifinterface、不引 Coil。
- * 全程不读剪贴板、不监听网络、不排重试队列、不做 OCR。
+ * 零新依赖：平台自带 BitmapFactory / Canvas / android.media.ExifInterface。
+ * 只做本地准备，不做任何网络、不排重试队列、不读剪贴板、不监听网络。
  */
 internal object LogUploadImages {
 
-    // R422 · 配额取 diagnostic-vault/registry.json 已有真值，不另立一套：
-    // image_max_per_session=3 / image_max_single_kb=600 / image_long_edge=1080 /
-    // image_role=shot01,shot02,shot03 / session_files=8 / session_mb=8。
-    const val MAX_IMAGES = 3
-    private const val IMAGE_LIMIT_BYTES = 600 * 1024  // 单图硬限 600 KB（registry）
-    private const val MAX_EDGE = 1080                 // 解码长边，先 bounds 后采样防 OOM
-    private const val CAPTION_MAX = 120               // 与 RULES 第 6/8 章 note ≤120 字同口径
+    const val SESSION_LIMIT_BYTES = 16 * 1024 * 1024   // RULES v1.2 第 9 章：单次会话 ≤16 MiB
+    const val SESSION_RESERVE_BYTES = 64 * 1024        // 给 _session.json / manifest 留余量
+    private const val SINGLE_HARD_BYTES = 2 * 1024 * 1024 // RULES 单文件 ≤2 MiB
+    private const val TARGET_BYTES = 320 * 1024        // registry: image_max_single_kb
+    private const val MAX_EDGE = 1080                  // registry: image_long_edge
+    private const val CAPTION_MAX = 200                // registry: image_caption_max
 
     internal data class ImagePart(
         val index: Int,
         val fileName: String,
         val bytes: ByteArray,
+        val sha8: String,
         val sha256: String,
         val caption: String,
     )
 
     internal sealed class Prep {
-        data class Ok(val parts: List<ImagePart>, val totalBytes: Int) : Prep()
+        data class Ok(
+            val parts: List<ImagePart>,
+            val totalBytes: Int,
+            val remaining: List<Pair<Uri, String>>,
+            val hint: String,
+        ) : Prep()
         data class Fail(val hint: String) : Prep()
     }
 
@@ -66,7 +71,6 @@ internal object LogUploadImages {
         Regex("^[A-Za-z0-9_\\-]{32,}$"),
     )
 
-    /** 完整 SHA-256：会话单 attachments[] 记全值，files[] 取前 12（RULES 第 6 章）。 */
     private fun sha256(b: ByteArray): String =
         MessageDigest.getInstance("SHA-256").digest(b)
             .joinToString("") { String.format(Locale.US, "%02x", it) }
@@ -114,7 +118,7 @@ internal object LogUploadImages {
             val m = Matrix().apply { postRotate(deg) }
             Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, m, true)
         }
-        // 统一铺白底再转 JPEG，避免带 alpha 的 PNG 压出黑底
+        // 统一铺白底再转 JPEG，避免带 alpha 的 PNG 压出黑底；EXIF/GPS 随重编码丢掉。
         val flat = Bitmap.createBitmap(turned.width, turned.height, Bitmap.Config.ARGB_8888)
         Canvas(flat).apply {
             drawColor(Color.WHITE)
@@ -125,61 +129,88 @@ internal object LogUploadImages {
         return flat
     }
 
+    /** q82 起逐级降质；压不到 320 KB 也收最终那份，但必须压进 2 MiB。 */
     private fun compress(bmp: Bitmap): ByteArray? {
-        val ladder = intArrayOf(92, 77, 62, 47)
+        val ladder = intArrayOf(82, 70, 55, 40)
         var best: ByteArray? = null
         for (q in ladder) {
             val bos = ByteArrayOutputStream()
             val ok = bmp.compress(Bitmap.CompressFormat.JPEG, q, bos)
             if (!ok) continue
             val arr = bos.toByteArray()
-            if (arr.size <= IMAGE_LIMIT_BYTES) return arr
+            if (arr.size <= TARGET_BYTES) return arr
             if (best == null || arr.size < best!!.size) best = arr
         }
         return best
     }
 
     /**
-     * 只做本地准备，零网络。全部成功才返回 Ok；任何一张失败都整次 Fail，
-     * 调用方据此根本不发起 PUT，天然不会留下「传了一半」的残目录。
+     * 只做本地准备，零网络。按 16 MiB 预算截取前缀：装得下的进本次会话，
+     * 装不下 / 读不出 / 注释不合格的原样留在 App 列表里，机主再点一次接着传。
      */
-    suspend fun prepare(c: Context, items: List<Pair<Uri, String>>): Prep =
+    suspend fun prepare(c: Context, items: List<Pair<Uri, String>>, budgetBytes: Int): Prep =
         withContext(Dispatchers.IO) {
-            if (items.size > MAX_IMAGES) {
-                return@withContext Prep.Fail("一次最多带 $MAX_IMAGES 张图，请先少选几张")
+            if (budgetBytes <= 0) {
+                return@withContext Prep.Ok(emptyList(), 0, items,
+                    "这次会话预算已满，图留在列表里，再点一次接着传")
             }
-            val parts = ArrayList<ImagePart>(items.size)
-            var total = 0
+            val parts = ArrayList<ImagePart>()
+            val rest = ArrayList<Pair<Uri, String>>()
+            var used = 0
+            var hint = ""
+            var stopped = false
             for ((i, item) in items.withIndex()) {
+                if (stopped) { rest.add(item); continue }
                 val n = i + 1
                 val caption = item.second.trim()
                 if (caption.length > CAPTION_MAX) {
-                    return@withContext Prep.Fail("第 $n 张图的注释超过 $CAPTION_MAX 字，请精简后再传")
+                    rest.add(item)
+                    hint = "第 $n 张图的注释超过 $CAPTION_MAX 字，已留在列表里，请精简后再传"
+                    continue
                 }
                 if (CAPTION_BLACK.any { it.containsMatchIn(caption) }) {
-                    return@withContext Prep.Fail(
-                        "第 $n 张图的注释疑似含令牌 / 邮箱 / 手机号 / 书名 / 路径，请改写后再传")
+                    rest.add(item)
+                    hint = "第 $n 张图的注释疑似含令牌 / 邮箱 / 手机号 / 书名 / 路径，已留在列表里，请改写后再传"
+                    continue
                 }
                 var bmp = decode(c, item.first, 1.0)
-                    ?: return@withContext Prep.Fail("第 $n 张图读不出来（可能是 HEIC 或已失效），请换一张")
+                if (bmp == null) {
+                    rest.add(item)
+                    hint = "第 $n 张图读不出来，已留在列表里，请换一张或移除"
+                    continue
+                }
                 var bytes = compress(bmp)
-                if (bytes == null || bytes.size > IMAGE_LIMIT_BYTES) {
+                if (bytes == null || bytes.size > SINGLE_HARD_BYTES) {
                     bmp.recycle()
                     bmp = decode(c, item.first, 0.75)
-                        ?: return@withContext Prep.Fail("第 $n 张图太大，压不到 600 KB，请裁一下再传")
+                    if (bmp == null) {
+                        rest.add(item)
+                        hint = "第 $n 张图二次解码失败，已留在列表里，请换一张或移除"
+                        continue
+                    }
                     bytes = compress(bmp)
                 }
                 bmp.recycle()
                 val arr = bytes
-                    ?: return@withContext Prep.Fail("第 $n 张图太大，压不到 600 KB，请裁一下再传")
-                if (arr.size > IMAGE_LIMIT_BYTES) {
-                    return@withContext Prep.Fail("第 $n 张图太大，压不到 600 KB，请裁一下再传")
+                if (arr == null || arr.size > SINGLE_HARD_BYTES) {
+                    rest.add(item)
+                    hint = "第 $n 张图压不到单文件 2 MiB，已留在列表里，请裁一下再传"
+                    continue
                 }
-                val sha = sha256(arr)
-                val name = String.format(Locale.US, "shot%02d.jpg", n)
-                parts.add(ImagePart(n, name, arr, sha, caption))
-                total += arr.size
+                if (used + arr.size > budgetBytes) {
+                    rest.add(item)
+                    hint = "16 MiB 会话预算已装满，剩下的图留在列表里，再点一次接着传"
+                    stopped = true
+                    continue
+                }
+                val full = sha256(arr)
+                val short = full.take(8)
+                val name = String.format(Locale.US, "img_%02d_%s.jpg", parts.size + 1, short)
+                parts.add(ImagePart(parts.size + 1, name, arr, short, full, caption))
+                used += arr.size
             }
-            Prep.Ok(parts, total)
+            if (rest.isNotEmpty() && hint.isEmpty())
+                hint = "还有 " + rest.size + " 张图留在列表里，点一次上传接着传"
+            Prep.Ok(parts, used, rest, hint)
         }
 }
