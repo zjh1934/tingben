@@ -333,6 +333,31 @@ internal fun ChapterHubScreen(
         idx.coerceIn(0, (chapters.size - 1).coerceAtLeast(0))
     }
     val liveChapter: Int? = if (bookRunning) makingChapter else null
+    // R443 · 两张真机截图实证「第 5 章 61/82 没做完，却在第 6 章 0/33 转圈」。
+    // makingChapter 取「最靠前 v<1f 的章」，v 来自磁盘固化态与内存逐章表；
+    // 哪一章被判 1f 会让圈圈整章跳过去。这里只把判定依据写成只读日志，
+    // 下一份真机日志就能钉死是磁盘态还是内存态把那章标满——判定链一字不动，
+    // 不拿截图猜着改 covered / chapterSealed / restoredDone。
+    LaunchedEffect(book.id, bookRunning, makingChapter) {
+        if (!bookRunning) return@LaunchedEffect
+        val snap = st.chapterProgress
+        // 与上面 makingChapter 的 scope 完全同口径，别自己造第二份范围判定
+        val scope = task?.takeIf { it.bookId == book.id }?.only
+        val firstUnmerged = ui.firstOrNull {
+            (scope == null || it.index in scope) &&
+                it.audio == null && !it.playable
+        }?.index
+        val near = ui.take(8).joinToString(" ") { r ->
+            val disk = if (r.audio != null || r.playable) 1 else 0
+            val live = snap[r.index]?.let { "${(it * 100).toInt()}%" } ?: "-"
+            "ch${r.index + 1}:d$disk/l$live"
+        }
+        // 先算成普通字符串，别在模板表达式里再嵌一层双引号
+        val firstLabel = firstUnmerged?.let { (it + 1).toString() } ?: "-"
+        EventLog.log(EventLog.Kind.PIPELINE, "CHAPTER_MAKING_TRACE",
+            "选中第 ${makingChapter + 1} 章 · 最靠前未固化=$firstLabel · $near",
+            level = EventLog.Level.TRACE, fields = mapOf("src" to "ui"))
+    }
     // R253 · 长按章行弹就地菜单（像桌面右键），与「勾选后进底部批量条」是两组操作。
     var menuChapter by rememberSaveable(book.id) { mutableStateOf<Int?>(null) }
     var segMulti by rememberSaveable(book.id) { mutableStateOf(false) }
@@ -1132,6 +1157,9 @@ internal fun ChapterHubScreen(
                                 SegGridHead(chapterSegs, segMulti, segChecked.size,
                                     chapterNo = r.index + 1, running = bookRunning,
                                     spaceFull = spaceFull,
+                                    // R443 · 与收尾条 busyHere 同源：只有当前制作章
+                                    // 才写「正在往下做」，回看章写「这章待续做」。
+                                    isLive = bookRunning && r.index == liveChapter,
                                     // R433 · 章行「已完成」与格子头「已生成 N/M」同源。
                                     chapterDone = shownChapterDone,
                                     onRedo = {
@@ -2033,6 +2061,11 @@ private fun RowScope.HubActChip(
 private fun SegGridHead(
     segs: List<SegRow>, multi: Boolean, picked: Int,
     chapterNo: Int, running: Boolean, spaceFull: Boolean,
+    // R443 · 两张 1.1.80 后真机截图实证：制作中回看「第 5 章」，网格头仍写
+    //「正在往下做」，顶部却写「正在制作第 6 章」。旧实现只接全局 bookRunning，
+    // 不区分这一章是不是当前制作章，用户会以为回看的那章还在做。
+    // 与收尾条 busyHere（r.index == liveChapter）同一口径，判定链不动。
+    isLive: Boolean,
     // R433 · 章音频已固化时，网格头不再把「留档小块少几段」写成还差一段没做。
     chapterDone: Boolean,
     onAll: () -> Unit, onTrial: () -> Unit, onRedo: () -> Unit, onDelete: () -> Unit
@@ -2054,8 +2087,11 @@ private fun SegGridHead(
                 fontWeight = FontWeight.Bold, color = palette.text)
             Spacer(Modifier.weight(1f))
             // R401 · 暂停态（主按钮「继续制作」）不能再说「正在往下做」。
+            // R443 · 制作中回看别的章：那一章没在跑，写「这章待续做」，
+            // 不再和顶部「正在制作第 N 章」打架。
             Text(if (spaceFull) "空间不足"
                  else if (!running) "已暂停 · 等续做"
+                 else if (!isLive) "这章待续做"
                  else if (redoing > 0) "重做中 $redoing 段" else "正在往下做",
                 fontSize = 11.sp, color = HubSub)
         }

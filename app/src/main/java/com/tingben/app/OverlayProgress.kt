@@ -258,7 +258,20 @@ object OverlayProgress {
                 // 校正一次（设置里拖动滑杆后不用重开浮窗就能看见变化）。
                 val alphaNow = Prefs.overlayAlpha(app)
                 if (root == null) {
-                    val params = lp().apply { alpha = alphaNow }
+                    val params = lp().apply {
+                        alpha = alphaNow
+                        // R443 · 真机截图：两枚进度球初始就压在目录页最右一列段号上。
+                        // R436 把「贴边 / 贴边半隐藏 / 大小」接到了松手拖动与新建尺寸，
+                        // 却漏了初始落点——用户在设置里开了半隐藏，不拖一下球也不生效。
+                        // 这里让新建窗口与拖动同一套 policy：默认（吸附开、半隐藏关）
+                        // 落点与 R313 逐字等价，改了大小/半隐藏当场生效。lp() 本体不动。
+                        val ball = OverlayLayoutPolicy.ballPx(app)
+                        if (Prefs.overlaySnap(app)) {
+                            x = OverlayLayoutPolicy.edgeX(
+                                app, false, ball, Prefs.overlayEdgeHide(app))
+                        }
+                        y = OverlayLayoutPolicy.clampY(app, y, ball)
+                    }
                     val v = build(app)
                     wm.addView(v, params)
                     root = v

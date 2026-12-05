@@ -761,6 +761,16 @@ jobs:
         run: python3 scripts/r441_verify.py
       - name: R441 续跑目标与进度对账守门（反向注入）
         run: python3 scripts/r441_verify.py --selftest
+      # R443 · 两张真机截图「看截图找问题」：回看章文案 / 悬浮球初始落点 / makingChapter 逐章诊断
+      - name: R443 截图问题落地守门（正向）
+        run: python3 scripts/r443_verify.py
+      - name: R443 截图问题落地守门（反向注入）
+        run: python3 scripts/r443_verify.py --selftest
+      # R444 · 跳章制作必须解决：半成品章运行时自证 + covered/chapterSealed 接入 + 两球并存
+      - name: R444 跳章实修与两球并存守门（正向）
+        run: python3 scripts/r444_verify.py
+      - name: R444 跳章实修与两球并存守门（反向注入）
+        run: python3 scripts/r444_verify.py --selftest
       # R393 · 审计发现：下面这些早期批次守门在 CI 里只跑 --selftest（反向注入），
       # 正向 check() 从没执行过 —— CI 绿只能证明「守门自己没坏」，不能证明源码合规。
       # 本地实测 46 个正向全绿，用一个批量步骤补齐，不新增文件、不重排已有步骤。

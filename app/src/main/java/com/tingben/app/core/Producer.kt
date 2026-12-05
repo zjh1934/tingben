@@ -884,6 +884,48 @@ object Producer {
         // 还没做，带着残留重做标记把整章小块又合成一遍，主循环卡在旧章不往前走。
         var doneChapterFiles: Map<Int, File> =
             try { AudioTree.readDone(work) } catch (_: Throwable) { emptyMap() }
+        // R444 · 用户 01:34 两张真机截图 + 「跳章制作太难受，必须解决掉」：
+        // 第 5 章 61/82 停住、第 6 章 0/33 转圈。根因是主循环 covered 只看
+        //「章音频文件在不在」，不校验那份章音频当初拼了几段——只拼了 61 块
+        // 的半成品章照样把整章剩余段全部跳过，章边界 chapterSealed 也认它完成，
+        // makingChapter 就跳到下一章。R438 等了三轮的 `拼S计划P` 实证不再等：
+        // 这里改成运行时用磁盘真值自证，判据只对「确定缺段」的章生效。
+        //  ① 有 R437 元数据：segments < planned 才是半成品（精确）；
+        //  ② 旧记录无元数据：只有「散 wav 部分残留」（0 < have < need）才认，
+        //     完整章删光小块 / 保留全部小块 / 强杀残留整章小块 都不进集合，
+        //     不会让已做好的章被整章重做。need 扣掉 SegDrops 手工删的段。
+        // 判据命中后 covered / chapterSealed / already 才失效，别的算法一字不动。
+        val chapterSegsAtStart = LinkedHashMap<Int, MutableList<Int>>()
+        segChapter.forEachIndexed { idx, ch ->
+            chapterSegsAtStart.getOrPut(ch) { mutableListOf() }.add(idx)
+        }
+        val dropSnap = SegDrops.snapshot(c, book.id)
+        val dropText = { i: Int -> annotated[i].text.take(200) }
+        val dropWav = { i: Int -> String.format("direct_%04d.wav", i) }
+        val doneMetaAtStart = try { AudioTree.readDoneMeta(work) }
+            catch (_: Throwable) { emptyMap() }
+        val incompleteChapters = mutableSetOf<Int>()
+        val incompleteDetail = mutableListOf<String>()
+        for ((ci, f) in doneChapterFiles) {
+            if (!f.isFile || f.length() <= 44) continue
+            val segs = chapterSegsAtStart[ci].orEmpty()
+            val need = segs.count { j ->
+                !SegDrops.matches(dropSnap, dropWav(j), dropText(j)) }
+            val have = segs.count { j ->
+                !SegDrops.matches(dropSnap, dropWav(j), dropText(j)) &&
+                    File(work, dropWav(j)).let { it.isFile && it.length() > 44 } }
+            val m = doneMetaAtStart[ci]
+            val bad = if (m != null && m.planned > 0) m.segments < m.planned
+                      else have > 0 && have < need
+            if (bad) incompleteChapters.add(ci)
+            incompleteDetail.add("ch=${ci + 1}:" +
+                (m?.let { "拼${it.segments}/计划${it.planned}" } ?: "旧记录") +
+                "/散$have/需$need" + if (bad) "/半成品" else "/完整")
+        }
+        EventLog.log(EventLog.Kind.PIPELINE, "CHAPTER_INCOMPLETE_TRACE",
+            "半成品章数=${incompleteChapters.size} · " +
+                (incompleteDetail.take(12).joinToString(" ")),
+            level = EventLog.Level.TRACE, fields = mapOf("src" to "start"))
         val usedDoneChapters = mutableSetOf<Int>()
         val wavs = mutableListOf<File>()
         var synthFails = 0
@@ -895,10 +937,8 @@ object Producer {
         var cursorBytes = 0L
         val perChapterTotal = segChapter.groupingBy { it }.eachCount()
         val perChapterDone = mutableMapOf<Int, Int>()
-        // R233 · 一次读入「用户删掉的段」，循环与拼章共用，不逐段读盘
-        val dropSnap = SegDrops.snapshot(c, book.id)
-        val dropText = { i: Int -> annotated[i].text.take(200) }
-        val dropWav = { i: Int -> String.format("direct_%04d.wav", i) }
+        // R233 · 一次读入「用户删掉的段」，循环与拼章共用，不逐段读盘。
+        // R444 · dropSnap / dropText / dropWav 已上移到开局半成品章判定处共用一份。
         // R235 · 开跑时先读一次「段级重做」标记，空间预算把这些段算进待合成
         val redoAtStart = SegPlan.pending(work)
         // R413 · 真机实证：关闭 / 更新后再续跑，第一章已拼好转码完、实际在第二章
@@ -917,7 +957,10 @@ object Producer {
         // R414 · 已经固化成章音频的章，段被章成品覆盖、小块已删，不能进增量
         // 计数：1.1.66 真机第一段做完后当前章被 putAll 灌满 → clamp 到 1f →
         // 下球永远 100%。它们由 restoredChapter 直接标 1f，UI 磁盘真值也认。
-        val sealedChapters = doneChapterFiles.keys.toSet()
+        // R444 · 半成品章不再算「已固化」：restoredChapter / chapterSnapshot
+        // 对它们改用真实散 wav 比例，makingChapter 才不会跳过这一章。
+        // 进度回到真值（缺的段确实没做），不是倒退。
+        val sealedChapters = doneChapterFiles.keys.toSet() - incompleteChapters
         var pending = 0
         // R441 · 用户说的「不知道去合成哪里」：扫盘本来就在逐段判待做，
         // 顺手记下第一个待合成段与它所属章，让通知 / 运行日志一次说清
@@ -929,8 +972,9 @@ object Producer {
             val dropped = SegDrops.matches(dropSnap, wavName, dropText(i))
             val hasWav = File(work, wavName).let { it.exists() && it.length() > 44 }
             val ci = segChapter.getOrElse(i) { -1 }
-            val covered = ci >= 0 && doneChapterFiles[ci]
-                ?.let { it.isFile && it.length() > 44 } == true
+            val covered = ci >= 0 && ci !in incompleteChapters &&
+                doneChapterFiles[ci]
+                    ?.let { it.isFile && it.length() > 44 } == true
             val redo = "seg:$i" in redoAtStart
             // R440 · 与主循环 1299 行同口径（章文件在、散 wav 不在）记一份
             // 开局覆盖账，只记数，不改 pending / restoredDone 任何算法。
@@ -1056,6 +1100,7 @@ object Producer {
         // 这是唯一事实口径：本次即时拼好的章也在册；运行中目录页手动拼章
         // 靠主循环每段刷新 doneChapterFiles 认出来，不会漏。
         fun chapterSealed(ci: Int): Boolean = ci >= 0 &&
+            ci !in incompleteChapters &&
             (ci in mergedThisRun ||
                 doneChapterFiles[ci]?.let { it.isFile && it.length() > 44 } == true)
         // R346 · 固化后残留的孤儿重做标记只清、绝不重做：小块早删了，
@@ -1092,8 +1137,12 @@ object Producer {
                 deferredChapters.add(ci)
                 return
             }
-            val already = doneChapterFiles[ci]?.let { it.isFile && it.length() > 44 } == true ||
-                (app != null && AudioLibrary.hasChapterAudio(app, book.id, ci))
+            // R444 · 半成品章的旧登记（chapter_done + 音频库）都不许挡住
+            //「补齐缺口段后重新拼成完整章」；拼成功会在下面 remove(ci)，
+            // 本轮不会反复重拼。
+            val already = ci !in incompleteChapters &&
+                (doneChapterFiles[ci]?.let { it.isFile && it.length() > 44 } == true ||
+                    (app != null && AudioLibrary.hasChapterAudio(app, book.id, ci)))
             if (already) {
                 mergedThisRun.add(ci); deferredChapters.remove(ci); chaptersSkipped++
                 return
@@ -1123,6 +1172,9 @@ object Producer {
                 // 拼好即清标记：这一章已合成，就没有「小块重做」这回事了
                 chapterSegIndices[ci].orEmpty().forEach { j -> SegPlan.clearRedo(work, "seg:$j") }
                 mergedThisRun.add(ci); deferredChapters.remove(ci); chaptersMade++
+                // R444 · 补齐并重拼成功后这章已是完整章，本轮后续段不再按
+                // 半成品口径重算，避免主循环每段重读 doneChapterFiles 时再判一遍。
+                incompleteChapters.remove(ci)
                 emit("正在生成声音", at + 1, annotated.size, gateFails + synthFails,
                     "第 ${ci + 1} 章已拼好，接着做下一章",
                     chapterProgress = _state.value.chapterProgress)
@@ -1352,7 +1404,10 @@ object Producer {
                 val ci = segChapter.getOrElse(i) { -1 }
                 val sealedCi = chapterSealed(ci)
                 val doneWav = if (ci >= 0) doneChapterFiles[ci] else null
+                // R444 · 半成品章音频不再整章覆盖跳过：缺的段没有散 wav 时
+                // covered 为 false，会真的重新合成；已有散 wav 的段仍走 already。
                 val covered = doneWav != null && doneWav.isFile && doneWav.length() > 44 &&
+                    ci !in incompleteChapters &&
                     !(wav.exists() && wav.length() > 44)
                 val already = wav.exists() && wav.length() > 44
                 // R235 · 运行中也可能刚标记重做，逐段重读 redo.json

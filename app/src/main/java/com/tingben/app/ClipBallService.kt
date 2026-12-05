@@ -38,7 +38,7 @@ import kotlinx.coroutines.launch
  * 只做四件事：让球活着、点球取词、按小说切块逻辑合成、追加到首页粘贴朗读并顺序播。
  * 不读后台剪贴板（取词走 ClipReadLauncher 的透明中转页 + L2 通知兜底）；
  * 不抢远端优先级（ClipTaskRunner 里走 OWNER_CLIP 的 awaitAndAcquire）；
- * 不打断书的断点续跑（制作中把球让位隐藏，但服务不退出、通知常驻）。
+ * 不打断书的断点续跑（R436/R444 起制作中两球并存，服务不退出、通知常驻）。
  *
  * 启动只来自用户在设置页点开关（前台手势）；不承诺开机自启（Android 15+
  * SAW 豁免收窄为「当前有可见叠加窗」）。销毁顺序：停动画 → removeViewImmediate
@@ -148,7 +148,16 @@ class ClipBallService : Service() {
         val wm = getSystemService(Context.WINDOW_SERVICE) as? WindowManager ?: return
         // R436 · 两球共用同一套大小与不透明度口径，不再各写一个 56。
         val ball = OverlayLayoutPolicy.ballPx(this)
-        val (dx, dy) = OverlayLayoutPolicy.default(this, ball)
+        val (dx0, dy) = OverlayLayoutPolicy.default(this, ball)
+        // R444 · 用户纠正：「那个红球不是听本的，是别的悬浮球」；并指出
+        // 听本的朗读球跟「跟进度的悬浮球」不能共存。R436 已去掉制作中把
+        // 朗读球 alpha 设 0 的主动互斥，但初始落点仍各写各的：R443 让进度球
+        // 新建时读贴边 / 半隐藏，朗读球这里还固定用 default() 的右侧安全区，
+        // 两球一个贴边一个不贴边，看着就像「不能共存」。现在同一套设置口径，
+        // 两球仍按 25% / 40% 高度错开，制作中并存不再互相顶掉。
+        val dx = if (Prefs.overlaySnap(this))
+            OverlayLayoutPolicy.edgeX(this, false, ball, Prefs.overlayEdgeHide(this))
+            else dx0
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
@@ -312,7 +321,7 @@ class ClipBallService : Service() {
         main.postDelayed({ if (!finishing) watchPlayback() }, 800L)
     }
 
-    /** 整本制作期间让位隐藏；窗口仍在（Android 15 可见叠加窗前提），服务不退出。 */
+    /** R436/R444 · 两球并存：窗口常在，每 5 秒把设置里的不透明度应用到已显示的窗口。 */
     private fun scheduleYieldCheck() {
         if (finishing) return
         // R436 · 用户口径「进度的悬浮窗和剪贴板朗读的悬浮窗为什么不能并存」：
