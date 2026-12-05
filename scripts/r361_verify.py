@@ -37,7 +37,7 @@ POS = {
         "val kept = if (autoDel) deleteAll(parts) else parts.size",
         "if (autoDel) AudioTree.forget(c, killedPaths)",
         "if (enc.converted) enc.wav.delete()",
-        "AudioTree.markDone(it, chapter, enc.file)",
+        "AudioTree.markDone(it, chapter, enc.file, parts.size, planned)",
         "if (!marked)",
         '"CHAPTER_MERGE_CLEAN"',
         "按设置保留",

@@ -144,19 +144,51 @@ object AudioTree {
         } catch (_: Throwable) { emptyMap() }
     }
 
-    private fun writeDone(dir: File, cur: Map<Int, File>): Boolean {
+    /** R437 · 章成品的「拼入小块数 / 该章计划段数」元数据。
+     *  旧记录没有这两个字段 → 一律按「未知」处理，续跑口径不变，绝不回归。
+     *  它是只读诊断真值：下一轮钉「半成品章音频把整章判完成、续跑跳章」
+     *  时不用再猜，直接看 segments 是否小于 planned。 */
+    data class DoneMeta(val segments: Int, val planned: Int)
+
+    fun readDoneMeta(dir: File): Map<Int, DoneMeta> {
+        val body = when (val r = AtomicJson.read(doneFile(dir))) {
+            is AtomicJson.Read.Ok -> r.text
+            else -> return emptyMap()
+        }
+        return try {
+            val a = JSONArray(body)
+            (0 until a.length()).mapNotNull { i ->
+                val o = a.optJSONObject(i) ?: return@mapNotNull null
+                val ch = o.optInt("index", -1)
+                if (ch < 0) return@mapNotNull null
+                val seg = o.optInt("segments", -1)
+                val plan = o.optInt("planned", -1)
+                if (seg < 0 || plan < 0) return@mapNotNull null
+                ch to DoneMeta(seg, plan)
+            }.toMap()
+        } catch (_: Throwable) { emptyMap() }
+    }
+
+    private fun writeDone(dir: File, cur: Map<Int, File>,
+                          meta: Map<Int, DoneMeta> = readDoneMeta(dir)): Boolean {
         val a = JSONArray()
         cur.toSortedMap().forEach { (k, f) ->
-            a.put(JSONObject().put("index", k).put("file", f.absolutePath))
+            val o = JSONObject().put("index", k).put("file", f.absolutePath)
+            meta[k]?.let { o.put("segments", it.segments).put("planned", it.planned) }
+            a.put(o)
         }
         return AtomicJson.write(doneFile(dir), a.toString())
     }
 
-    fun markDone(dir: File, chapter: Int, file: File): Boolean {
+    /** R437 · segments/planned 默认 -1＝未知；调用方拼章时把真实值带进来。 */
+    fun markDone(dir: File, chapter: Int, file: File,
+                 segments: Int = -1, planned: Int = -1): Boolean {
         if (AtomicJson.read(doneFile(dir)) is AtomicJson.Read.Corrupt) return false
         val cur = readDone(dir).toMutableMap()
         cur[chapter] = file
-        return writeDone(dir, cur)
+        val meta = readDoneMeta(dir).toMutableMap()
+        if (segments >= 0 && planned >= 0) meta[chapter] = DoneMeta(segments, planned)
+        return writeDone(dir, cur, meta)
     }
 
     fun clearDone(c: Context, bookId: String, chapter: Int) {

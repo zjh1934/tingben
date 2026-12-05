@@ -43,8 +43,12 @@ POS = {
     "hub": [
         "var hubByChapter by remember(book.id)",
         "var liveSegsFor by remember(book.id)",
-        "LaunchedEffect(book.id, st.running, localTick, task?.bookId,",
-        "LaunchedEffect(book.id, st.running, localTick, task?.bookId, liveChapter) {",
+        # R437 · 整本计划只在切书 / 重分章 / 运行翻转 / 任务切换时重读。
+        # 旧 key 带 localTick 与 liveChapter，每删一段、每切一章都全量扫
+        # 2 万+ 段逐文件 stat，是目录页卡的主要来源。判据按现状迁移，
+        # 并加一条负空间：旧形态不许回潮。
+        "LaunchedEffect(book.id, st.running, refresh, task?.bookId) {",
+        "LaunchedEffect(book.id, st.running, refresh, planTick, task?.bookId) {",
         "Workbench.segments(c, t) to Workbench.segChapters(c, t)",
         "val chapterSegs = remember(shownChapter, liveSegs, liveSegsFor, hubByChapter, redoKeys, ui)",
         "var beatTick by remember { mutableStateOf(0) }",
@@ -95,6 +99,9 @@ BAN = {
     ],
     "hub": [
         "segs.chunked(10).forEach",  # 一次性组合几千个格子 → 大书卡死
+        # R437 · 整本计划不许再被 localTick / liveChapter / st.done 驱动重扫
+        "LaunchedEffect(book.id, st.running, localTick, task?.bookId, liveChapter)",
+        "LaunchedEffect(book.id, st.running, localTick, task?.bookId)",
     ],
 }
 
@@ -271,9 +278,12 @@ def selftest():
         ("段章映射被摘", "hub", "var liveSegsFor by remember(book.id)", ""),
         ("第一列派生被摘", "hub",
          "val chapterSegs = remember(shownChapter, liveSegs, liveSegsFor, hubByChapter, redoKeys, ui)", ""),
-        ("展开态刷新退化成每段全扫", "hub",
-         "LaunchedEffect(book.id, st.running, localTick, task?.bookId, liveChapter)",
+        ("整本计划退化成每段全扫", "hub",
+         "LaunchedEffect(book.id, st.running, refresh, planTick, task?.bookId)",
          "LaunchedEffect(book.id, st.running, localTick, task?.bookId, st.done)"),
+        ("整本计划退化成切章全扫", "hub",
+         "LaunchedEffect(book.id, st.running, refresh, planTick, task?.bookId)",
+         "LaunchedEffect(book.id, st.running, localTick, task?.bookId, liveChapter)"),
         ("心跳刷新被摘", "hub", "var beatTick by remember { mutableStateOf(0) }", ""),
         ("引擎动作被摘", "hub", "EventLog.lastEngine()", ""),
         ("看台区块被摘", "hub", "if (r.index == shownChapter) {", ""),

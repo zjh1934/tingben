@@ -1102,6 +1102,11 @@ object Producer {
         var skipChapter = 0
         var skipFirst = -1
         var skipLast = -1
+        // R437 · 真机反馈「点继续制作，上一章还没做完就跳到下一章转圈」。
+        // 代码里 covered（该章已有章音频）会让这一章剩余段全部跳过。
+        // 这里按章汇总一份只读诊断：被覆盖跳过的是哪几章、各跳过几段、
+        // 那份章音频当初拼了几块 / 计划几块。行为一字不改，日志量仍是 O(章数)。
+        val coveredByChapter = mutableMapOf<Int, Int>()
         fun flushSkip() {
             val n = skipWav + skipChapter
             if (n <= 0) return
@@ -1109,6 +1114,19 @@ object Producer {
                 "跳过 $n 段已有音频 · 段 $skipFirst~$skipLast · wav=$skipWav chapter=$skipChapter",
                 level = EventLog.Level.TRACE,
                 fields = mapOf("src" to "summary"))
+            if (skipChapter > 0) {
+                val meta = try { AudioTree.readDoneMeta(work) }
+                    catch (_: Throwable) { emptyMap() }
+                val detail = coveredByChapter.toSortedMap().entries.joinToString(" ") { (ch, cnt) ->
+                    val m = meta[ch]
+                    "ch=${ch + 1}:跳$cnt" +
+                        (if (m != null) "/拼${m.segments}计划${m.planned}" else "/旧记录无元数据")
+                }
+                EventLog.log(EventLog.Kind.PIPELINE, "CHAPTER_COVERED_SKIP",
+                    "章音频覆盖跳过 $skipChapter 段 · $detail",
+                    level = EventLog.Level.TRACE, fields = mapOf("src" to "covered"))
+            }
+            coveredByChapter.clear()
             skipWav = 0
             skipChapter = 0
             skipFirst = -1
@@ -1291,7 +1309,11 @@ object Producer {
                 // 用户之前报过「愣住、不知道后面进哪张」，这条日志误导也占一份。
                 if (skip) {
                     // R278 · 不再逐段写盘；攒够一批或收尾时打一条汇总
-                    if (covered) skipChapter++ else skipWav++
+                    if (covered) {
+                        skipChapter++
+                        val cci = segChapter.getOrElse(i) { -1 }
+                        if (cci >= 0) coveredByChapter[cci] = (coveredByChapter[cci] ?: 0) + 1
+                    } else skipWav++
                     if (skipFirst < 0) skipFirst = i + 1
                     skipLast = i + 1
                     if (skipWav + skipChapter >= 500) flushSkip()

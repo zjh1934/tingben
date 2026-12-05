@@ -5,16 +5,16 @@
 > 🔒 **手写铁律（R418-b，用户硬规矩）**：代码一律手写逐字落盘，不允许用脚本写；脚本只允许只读核对，一律不得写回代码。六处同源见 `AGENTS.md` 进门处 / `工程文件地图.md` 铁律节 / workspace 方案 §0 与 §5.7 / 自主推进看板板头 / aoci 认知第 9 段。
 > 🧭 **补上下文铁律（R421，用户硬规矩）**：做重要决策前自己按需补上下文——项目文件 / 对话原话 / GitHub 线上 / 代码真值源，查一手再下结论；不许凭一次失败或截图 OCR 就判「凭证失效 / 功能坏了」。六处同源同上。
 
-**当前版本 `1.1.78` · 用户真机基线 `1.1.69`（2026-11-28 14:00:01 诊断日志「环境」块实证；R417 据此对埋点，1.1.70~1.1.78 已发待真机回执）**
+**当前版本 `1.1.79` · 用户真机基线 `1.1.69`（2026-11-28 14:00:01 诊断日志「环境」块实证；R417 据此对埋点，1.1.70~1.1.78 已发待真机回执）**
 
 | 项 | 值 |
 |---|---|
-| 版本 | `1.1.78` |
+| 版本 | `1.1.79` |
 | 基线 | 用户真机安装的 `1.1.69`（2026-11-28 14:00:01 诊断日志「环境」块实证）；后续以用户贴回的日志为准自己改，不追问。**顶部与此处必须一致**（R416 修掉顶部 1.1.63 / 表格 1.1.57 的自相矛盾） |
 | 版本真值源 | 根目录 `version.txt`；Gradle、CI、Release 标签与名称都从它读 |
-| 直链 | `https://cdn.jsdelivr.net/gh/zjh1934/ting-ben-apk@main/tingben-v1.1.78.apk`（R391 起带软件名+版本；`app-debug.apk` 同字节兼容） |
+| 直链 | `https://cdn.jsdelivr.net/gh/zjh1934/ting-ben-apk@main/tingben-v1.1.79.apk`（R391 起带软件名+版本；`app-debug.apk` 同字节兼容） |
 | 诊断日志仓 | `zjh1934/diagnostic-vault`（私有、多软件共用，RULES.md 定规则，听本占 `tingben/`） |
-| 发版状态 | 本地 `1.1.78` 已全量对齐；是否发出**以线上 Release / 订阅源为准**，不在本文件写待发或已发（R421：这类结论去 GitHub 查一手）。仓库外凭证可用，`repo` + `workflow` 权限齐全 |
+| 发版状态 | 本地 `1.1.79` 已全量对齐；是否发出**以线上 Release / 订阅源为准**，不在本文件写待发或已发（R421：这类结论去 GitHub 查一手）。仓库外凭证可用，`repo` + `workflow` 权限齐全 |
 | 源码仓 / 安装包仓 | `zjh1934/tingben` / `zjh1934/ting-ben-apk` |
 | 包名 / 签名 | `com.tingben.app` · 固定签名，覆盖装保留模型与音频 |
 | 平台 | Android · Kotlin + Compose 单 Activity · JNI/C++ · minSdk 26 / targetSdk 35 · 仅 arm64-v8a |
@@ -98,6 +98,13 @@
 - **R432 · 暂停后继续唯一真值（用户主攻，已随 1.1.78 出包上线）**：研究员协作勘察后按 `听本_断点续跑与目录页_代码勘察报告.md` 批次 A 收口。真根因是停机/异常出口各写各的——`halted()` 及八处停机出口 new Progress 不带 `chapterProgress`，`_state` 被换成空逐章表，下次 `start()` 的 `prior.chapterProgress` 就是空表（开局三帧全空、目录页转圈钉回第一章、下球退化单球哨兵）；段失败出口把 done 写成循环下标 `i`（续跑前 N 段已落盘，进度倒退）且丢逐章表；`markInterrupted` / `abortBeforeStart` 无条件把用户已 stopped 的档案改写成 interrupted / blocked → 冷启动自动续跑；`stop()` 旧顺序先写内存后落盘，夹在中间被杀时档案仍 running 被 restore 转成 interrupted。**本轮**：八处 halted 同源、段失败走 halted、空间用完/按章整理/catch/abort 全带逐章表、两处 phase 守卫、落盘先于内存；开局三帧（R417）与 R413 扫盘顺序一字不动，正文/拼章链/让路链不动。新增 `r432_verify.py`（纯内存复刻三类旧 bug + 20 组反向注入）挂 CI 正反向。**静态绿 ≠ Kotlin 编译过**，出包必须走 rc 真编译。
 - **R433 · 目录页状态收敛（用户主攻批次 B，已随 1.1.78 出包上线）**：按 `听本_断点续跑与目录页_代码勘察报告.md` 批次 B 收口两件真 Bug。① 交互态跨配置变更丢态：`multiMode` / `segMulti` / `segChecked` / `menuChapter` / `peekChapter` / `mergingChapter` / `exportMenu` / `showResplit` / `resplitBusy` 全用 `remember(book.id)`，旋屏、深色、200% 大字一变整组重置，改 `rememberSaveable`（`Set<Int>` 沿用同页 `selected` 已上线多版的 autoSaver 形态）；磁盘派生快照（load / disk / hubByChapter / liveSegs / liveSegsFor / redoKeys / mergeReady / resplitPreview）仍 `remember`，重建即对。② 章行「已完成 · 章音频」与网格头「已生成 54/55 段」长期打架：`chapterSegs` 与 `segBusyIndex` 各判一遍 `audio != null || playable`、`SegGridHead` 又按小段 WAV 数一遍 `hasAudio`；新增单一计算点 `shownChapterDone`，三处共用，网格头在章已固化且留档小块少于段数时补「章音频已拼好，缺的是留档小块」。九条入口与**全部 onClick 回调体一字未动**（r396 双因子零差异），`ui` 派生与 stalled 传参、R413 扫盘顺序、正文 / 拼章链 / 让路链 / R432 唯一真值一条没削。新增 `r433_verify.py`（两类旧 bug 纯内存复刻 + 27 组反向注入）挂 CI 正反向；r132 / r134 / r231 / r413 绑定锚点**等值迁移**（改准不放宽，反向注入仍抓得到状态被摘）。**静态绿 ≠ Kotlin 编译过**，出包必须走 rc 真编译。
 - **R434 · 目录页断点态单一真值（用户主攻批次 C，已随 1.1.78 出包上线）**：逐行复核确认勘察报告第 4 章那条 P2 是真 Bug，而且是 **R403 漏掉的半边**——R403 当年只把主按钮 `stalledTask` 改成「档案 phase 优先 + 旧 stage 集合兜底」，同一页 `ui` 派生里的 `stalled` 没跟上，仍只认 `st.stage in listOf("没完成", "已停止", "出错了")`。于是冷启 `restore()` 把 stage 写成「上次中断」时按钮已是「继续制作」、章行却还显示「等待中」；「空间用完」也只被按钮认、不被章行认。**本轮**把 `ui` 的 stalled 收敛到同一口径（phase 真值优先 + 旧三态兜底 + `st.stage == "空间用完"`），两处 `task?.phase in listOf(...)` 同源；实参直接读 `st` / `task`，`derivedStateOf` 的 State 跟踪不丢（R112）。**不动** `ui` 的 remember key、任何 onClick 回调体（r396 双因子零差异）、R432/R433 单一真值、正文与拼章链。判据改准不放宽：`r403` 从「phase 串存在」升级为「恰好两处同源」，反向注入改全量替换并新增「只删一处」分家用例（R427 的 r209 / R433 反复踩过的「第二处同名锚」坑，不改就是假绿）；r113 / r74 / r150 / r404 / r407 / r401 锚点一字未动。新增 `r434_verify.py`（8 场景纯内存复刻旧分家 + 26 组反向注入）挂 CI 正反向。**复核后不改**：批次 C 初稿另列「resumePos 与已暂停文案」「心跳与通知」两条，打开确认 R401 已给断点写明「断点 2:13」的来源、R407 已统一让路态页内口径，无可确证 Bug，不为凑批次改没坏的代码，守门锁住这两条口径仍在。**静态绿 ≠ Kotlin 编译过**，出包必须走 rc 真编译。
+- **R436 · 用户六条反馈的第一批（1.1.79 出包内容）**：① 上传日志从「关于听本 / 版本」页移到**设置 → 开发者工具 → 导出日志区**，紧跟「一键复制摘要 / 导出完整 .md」，关于页只留去处指引；`r420` 判据按用户口径等值迁移（摘卡片照样红）+ 加「关于页不许回潮」负空间。② 上传配置里仓库地址**预填 `zjh1934/diagnostic-vault`、可删可改**，令牌仍手动填一次由本机加密记住，明文令牌零落盘、零进包。③ 两枚悬浮球**并存**：`ClipBallService.scheduleYieldCheck` 原先在制作中把朗读球 alpha 设 0（主动互斥），改成只读设置里的不透明度；两服务前台通知 ID 本就不同，不再互相顶掉。④ 悬浮窗**不透明度 / 大小 / 松手贴边 / 贴边半隐藏**四项进 `Prefs`，收口到 `OverlayLayoutPolicy`，进度球与朗读球共用，设置页外观子页加控件（R430 两级封顶不破）；默认沿用升级前手感，零权限、零新依赖。新增 `r436_verify.py`（35 组反向注入）挂 CI 正反向与现行清单，UI 守恒计数与回调体哈希同步维护。
+- **R437 · 同轮另两条真机反馈（1.1.79 出包内容）**：用户口述「点继续制作，之前在做的那一章还没做完，程序把那一章已有的音频小块合成一块（合没合完不确定），然后跳到下一章转圈」；以及「书籍目录页非常非常卡」。
+  - **卡顿实修（代码可证）**：`diskKey` 去掉 `st.stage`（阶段只是通知/按钮文案，一变就全盘 `chapterSnapshot` + 级联重算 `ui/chapterSegs/segBusyIndex`）；`mergeReady` 与整本计划两个 effect 去掉 `localTick` / `liveChapter`，改成切书 / 重分章（`planTick`，补上这个 key 顺带修了「重新分章后目录页格子还是旧计划」的真 bug）/ 运行翻转 / 任务切换才重扫；心跳去掉 `localTick` 重启并 1s→2s（`liveChapter` 必须留，它是普通 val 不是 State，去掉就一直 stat 旧章）；`segBusyIndex` 去掉 `st.done` key。全是降频率 / 去 key，业务语义一字未动。
+  - **跳章不猜着改主循环，先把真值钉死**：已确证的机制是 Producer 主循环 `covered`（该章已有章音频）把该章剩余段全部跳过、`ChapterHub.makingChapter` 又把 `r.audio != null || r.playable` 当 `diskDone=1f`，于是圈圈跳下一章；但「那份章音频是不是半成品、谁生成的」尚无真机日志，R432 的教训就是「停机出口各写各的」，不拿猜的换猜的。本批只加**只读诊断**：`AudioTree` 的 `chapter_done.json` 写 `segments/planned` 元数据（旧记录按未知处理，零回归）、手动/自动两条拼章路径都留「拼入块数 vs 计划段数」对照日志、Producer 的 `covered` 跳过按章汇总 `CHAPTER_COVERED_SKIP`。下一轮真机回执一到就能判「拼入块数 < 计划段数」是不是真因，再改主循环。`covered` / `skip` / `chapterSealed` / `halted` 判定链一字未动。
+  - **判据改准不放宽**：`r112` 从「diskKey 必须含 stage」翻成「不许含 stage/done 且仍须含 running」并补三条分家注入；`r151` 整本计划 key 换新锚 + 旧形态负空间 + 两条退化注入；`r257` 段列表定位按新 key 迁移，仍守「段列表 effect 不许挂回溯补拼」。新增 `r437_verify.py`（46 组反向注入）挂 CI 正反向与现行清单；`r100_chain` / `r346` / `r361` / `r231` 四份绑死 `markDone` 旧签名的老守门按新签名等值迁移，注入改全量替换（手动/自动两条路径各一份同名锚，只删一处会假绿）。
+  - **静态绿 ≠ 编译过**：本批动了 `ChapterHub.kt` / `AudioTree.kt` / `AudioOps.kt` / `Producer.kt` 四个 Kotlin 文件，出包那轮 rc 真编译不能省。`version.txt` 仍 1.1.78，**未升版本、未出包**。用户真机基线仍按日志实证记 1.1.69，本轮口述未附日志、不擅自改。
+- **R438 前置 · 跳章诊断判据预备（1.1.79 出包内容）**：主循环仍一字未动，等真机日志。新增 `r438_diag_verify.py`，把 R437 埋的只读诊断做成**纯内存复刻**：`chapter_done.json` 的 `segments/planned` 读写语义（旧记录按未知、`writeDone` 不丢别的章、`markDone` 默认 -1/-1 不抹已有真值）、`plannedSegmentsOf` 读不到返回 -1、`CHAPTER_COVERED_SKIP` 日志行解析（`ch=N:跳X/拼S计划P` 与「旧记录无元数据」），以及结论口径——**只有 S/P 都已知且 S<P 才下「半成品」结论**，未知 / S==P / S>P / 坏值一律不下结论、沿用旧口径。8 组逻辑用例 + 35 组反向注入（27 组源码注入 + 8 组用例预期变异）全拦，挂 CI 正反向与现行清单。中途 5 条自注入漏放已改严：脚本文本里既有真实现也有判据字符串与注入字面量，光查子串会被同名锚顶替成假绿，加「隔离 exec 注入后源码 + verdict/run_cases 行为探针」才真拦住（R427 / R433 的老坑）。能力边界写死在脚本里：纯 Python 复刻的是 JSON 语义与日志格式，不是 Kotlin 运行时行为，不许拿它当真机证据。真机日志一到，R438 直接套这套判据改 `covered` / `chapterSealed` / `makingChapter`，配 rc 真编译。
 - **recoverScope 「2 倍」阈值在整本真跑场景偏脆**、**心跳之外的 P2 口径**（进度分子跨态 max、重做插队段无让路点）：等真机截图再定级。
 
 ## R426（随 1.1.76 发版）

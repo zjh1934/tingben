@@ -736,6 +736,21 @@ jobs:
         run: python3 scripts/r434_verify.py
       - name: R434 断点态单一真值守门（反向注入）
         run: python3 scripts/r434_verify.py --selftest
+      # R436 · 上传日志归导出区 / 仓库预填 / 两球并存 / 悬浮窗外观四项
+      - name: R436 入口与悬浮窗收口守门（正向）
+        run: python3 scripts/r436_verify.py
+      - name: R436 入口与悬浮窗收口守门（反向注入）
+        run: python3 scripts/r436_verify.py --selftest
+      # R437 · 目录页 IO 降频 + 跳章诊断真值（r112/r151/r257 判据等值迁移）
+      - name: R437 目录页降频与跳章诊断守门（正向）
+        run: python3 scripts/r437_verify.py
+      - name: R437 目录页降频与跳章诊断守门（反向注入）
+        run: python3 scripts/r437_verify.py --selftest
+      # R438 前置 · 跳章诊断真值纯内存复刻（不改主循环，等真机日志）
+      - name: R438 前置诊断判据守门（正向）
+        run: python3 scripts/r438_diag_verify.py
+      - name: R438 前置诊断判据守门（反向注入）
+        run: python3 scripts/r438_diag_verify.py --selftest
       # R393 · 审计发现：下面这些早期批次守门在 CI 里只跑 --selftest（反向注入），
       # 正向 check() 从没执行过 —— CI 绿只能证明「守门自己没坏」，不能证明源码合规。
       # 本地实测 46 个正向全绿，用一个批量步骤补齐，不新增文件、不重排已有步骤。

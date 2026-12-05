@@ -8,6 +8,7 @@ import android.media.MediaFormat
 import android.media.MediaMuxer
 import android.net.Uri
 import com.tingben.app.diag.EventLog
+import org.json.JSONArray
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.io.File
@@ -15,6 +16,14 @@ import java.io.RandomAccessFile
 
 object AudioOps {
     data class Result(val ok: Boolean, val file: File? = null, val reason: String = "", val kept: Int = 0)
+
+    /** R437 · 这一章按本次分段计划该有多少段。Producer 开跑时把章号数组写进
+     *  work/seg_chapters.json，读不到就返回 -1（旧书 / 兜底路径一律按未知，
+     *  不改变任何既有判定）。只用来给章成品登记留一份可核对的真值。 */
+    fun plannedSegmentsOf(work: File, chapter: Int): Int = try {
+        val a = JSONArray(File(work, "seg_chapters.json").readText())
+        (0 until a.length()).count { a.optInt(it, -1) == chapter }
+    } catch (_: Throwable) { -1 }
 
     /**
      * R308 · 章级拼接/转码的实时阶段。
@@ -329,12 +338,20 @@ object AudioOps {
             return Result(true, enc.file, kept = parts.size,
                 reason = "整章已拼好，但成品登记没成功，文件仍在「我的音频」里；原来的小块先留着")
         }
-        val marked = parts.firstOrNull()?.parentFile
-            ?.let { AudioTree.markDone(it, chapter, enc.file) } ?: false
+        val manualWork = parts.firstOrNull()?.parentFile
+        val planned = manualWork?.let { plannedSegmentsOf(it, chapter) } ?: -1
+        // R437 · 手动「拼接并转码」是用户明确认可的动作，段不齐也放行；
+        // 但把「拼了几块 / 计划几块」留档，续跑真出跳章时能一眼分辨，
+        // 不靠猜。旧口径一行不动，只多两个字段与一条对照日志。
+        val marked = manualWork
+            ?.let { AudioTree.markDone(it, chapter, enc.file, parts.size, planned) } ?: false
         if (!marked) {
             return Result(true, enc.file, kept = parts.size,
                 reason = "整章已拼好，但章状态没记上，原来的小块先留着")
         }
+        EventLog.log(EventLog.Kind.PIPELINE, "CHAPTER_MERGE_META",
+            "ch=${chapter + 1} · 拼入 ${parts.size} 块 · 计划 $planned 块 · 手动拼接",
+            level = EventLog.Level.TRACE, fields = mapOf("src" to "manual"))
         if (enc.converted) enc.wav.delete()
         val killedPaths = parts.map { it.absolutePath }
         // R361 · 新规则优先：小块删不删只认设置开关，不再写死「固化即删」。
@@ -387,10 +404,18 @@ object AudioOps {
             return Result(true, enc.file, kept = parts.size,
                 reason = "整章已拼好，但成品登记没成功，章状态与小块先留着")
         }
-        EventLog.log(EventLog.Kind.PIPELINE, "CHAPTER_MERGE_ONE",
-            "ch=${chapter + 1} · ${parts.size} 块 · ${enc.file.length()} 字节")
         val work = parts.firstOrNull()?.parentFile
-        val marked = work?.let { AudioTree.markDone(it, chapter, enc.file) } ?: false
+        val planned = work?.let { plannedSegmentsOf(it, chapter) } ?: -1
+        // R437 · 章边界即时拼 / 回溯补拼都走这里。把「拼入块数 vs 计划段数」
+        // 写进 chapter_done.json 并留一条日志，下一轮真机回执就能确证
+        // 「半成品章音频 → covered 跳过整章剩余段 → 圈圈跳下一章」这条链，
+        // 不用再靠猜。判定逻辑一行未动。
+        EventLog.log(EventLog.Kind.PIPELINE, "CHAPTER_MERGE_ONE",
+            "ch=${chapter + 1} · ${parts.size} 块 · 计划 $planned 块 · ${enc.file.length()} 字节",
+            fields = mapOf("src" to "auto"))
+        val marked = work?.let {
+            AudioTree.markDone(it, chapter, enc.file, parts.size, planned)
+        } ?: false
         if (!marked) {
             return Result(true, enc.file, kept = parts.size,
                 reason = "整章已拼好，但章状态没记上，中间小块先留着")

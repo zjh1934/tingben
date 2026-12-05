@@ -69,7 +69,7 @@ POS = {
     "audioops": [
         "private fun clearRedoOfParts(parts: List<File>) {",
         "SegPlan.clearSegs(work, idxs)",
-        "AudioTree.markDone(it, chapter, enc.file)",
+        "AudioTree.markDone(it, chapter, enc.file, parts.size, planned)",
         "deleteAll(parts)",
     ],
     "segplan": [

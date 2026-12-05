@@ -77,6 +77,12 @@ object Prefs {
     private const val KEY_OVERLAY_PROGRESS = "overlayProgress"
     // R419 · 常驻悬浮剪贴板朗读球，默认关；与悬浮进度共用「显示在其他应用上层」权限
     private const val KEY_CLIP_BALL = "clipBall"
+    // R436 · 两枚悬浮球共用一套外观口径：不透明度 / 直径 / 贴边吸附 / 贴边半隐藏。
+    // 默认值＝升级前手感（不透明 56dp、松手贴边、不缩进），老用户零感知。
+    private const val KEY_OVERLAY_ALPHA = "overlayAlpha"
+    private const val KEY_OVERLAY_SIZE_DP = "overlaySizeDp"
+    private const val KEY_OVERLAY_SNAP = "overlaySnap"
+    private const val KEY_OVERLAY_EDGE_HIDE = "overlayEdgeHide"
     // R231 · 拼接偏好：按章自动拼成品 / 接缝淡入淡出时长
     private const val KEY_MERGE_AUTO = "mergeAutoChapter"
     private const val KEY_MERGE_DECLICK = "mergeDeclickMs"
@@ -110,6 +116,22 @@ object Prefs {
     fun clipBall(c: Context) = sp(c).getBoolean(KEY_CLIP_BALL, false)
     fun setClipBall(c: Context, v: Boolean) =
         sp(c).edit().putBoolean(KEY_CLIP_BALL, v).apply()
+
+    // R436 · 两球共用：范围夹住，坏值不会把窗口画成 0 尺寸或全透明找不到。
+    fun overlayAlpha(c: Context) =
+        sp(c).getFloat(KEY_OVERLAY_ALPHA, 1f).coerceIn(0.3f, 1f)
+    fun setOverlayAlpha(c: Context, v: Float) =
+        sp(c).edit().putFloat(KEY_OVERLAY_ALPHA, v.coerceIn(0.3f, 1f)).apply()
+    fun overlaySizeDp(c: Context) =
+        sp(c).getInt(KEY_OVERLAY_SIZE_DP, 56).coerceIn(40, 88)
+    fun setOverlaySizeDp(c: Context, v: Int) =
+        sp(c).edit().putInt(KEY_OVERLAY_SIZE_DP, v.coerceIn(40, 88)).apply()
+    fun overlaySnap(c: Context) = sp(c).getBoolean(KEY_OVERLAY_SNAP, true)
+    fun setOverlaySnap(c: Context, v: Boolean) =
+        sp(c).edit().putBoolean(KEY_OVERLAY_SNAP, v).apply()
+    fun overlayEdgeHide(c: Context) = sp(c).getBoolean(KEY_OVERLAY_EDGE_HIDE, false)
+    fun setOverlayEdgeHide(c: Context, v: Boolean) =
+        sp(c).edit().putBoolean(KEY_OVERLAY_EDGE_HIDE, v).apply()
 
     // R231 · 默认开：每章小块齐了就单独出一份这一章的音频。
     // 存 Prefs 而非 ProduceConfig —— 改它不该让已做好的段换套归档。

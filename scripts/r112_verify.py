@@ -37,10 +37,14 @@ def check(f):
     key = disk_key_body(f["hub"])
     if key is None:
         e.append("章节页没有磁盘读 key")
-    elif "st.done" in key:
-        e.append("磁盘读 key 仍随每段 done 变化")
-    elif "running" not in key or "stage" not in key:
-        e.append("磁盘读 key 缺完成/阶段维度")
+    elif "st.done" in key or "stage" in key:
+        # R437 · 阶段只是通知/按钮文案，制作中频繁变；把它塞进 diskKey 会
+        # 每次文案变化全盘 chapterSnapshot + 级联重算 ui/chapterSegs。
+        # 判据改准不放宽：原先「必须有 stage」翻成「不许有 stage」，
+        # st.done 仍旧禁，running 翻转仍必须保留。
+        e.append("磁盘读 key 把段进度/阶段文案当成磁盘变化信号（R437 卡顿根因）")
+    elif "running" not in key:
+        e.append("磁盘读 key 缺运行状态维度")
     for s in POS:
         if s not in f["hub"]:
             e.append("缺正向: " + s[:60])
@@ -65,10 +69,18 @@ def main():
              lambda t: dict(t, hub=t["hub"].replace(
                  "var disk by remember(book.id, refresh)",
                  "var disk by remember(book.id, refresh, diskKey)"))),
+            ("读盘 key 又绑阶段文案",
+             lambda t: dict(t, hub=t["hub"].replace(
+                 'val diskKey = "${!st.running}"',
+                 'val diskKey = "${!st.running}|${st.stage}"'))),
             ("读盘 key 又逐段变化",
              lambda t: dict(t, hub=t["hub"].replace(
-                 'val diskKey = "${!st.running}|${st.stage}"',
-                 'val diskKey = "${st.running}|${st.stage}|${st.done}"'))),
+                 'val diskKey = "${!st.running}"',
+                 'val diskKey = "${!st.running}|${st.done}"'))),
+            ("读盘 key 丢运行状态",
+             lambda t: dict(t, hub=t["hub"].replace(
+                 'val diskKey = "${!st.running}"',
+                 'val diskKey = "book.id"'))),
             ("撤掉磁盘读防抖",
              lambda t: dict(t, hub=t["hub"].replace("if (disk != null) delay(350)", ""))),
             ("退回组合期同步读整本",

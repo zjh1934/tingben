@@ -146,7 +146,8 @@ class ClipBallService : Service() {
     private fun showView() {
         if (root != null) return
         val wm = getSystemService(Context.WINDOW_SERVICE) as? WindowManager ?: return
-        val ball = (56 * resources.displayMetrics.density).toInt()
+        // R436 · 两球共用同一套大小与不透明度口径，不再各写一个 56。
+        val ball = OverlayLayoutPolicy.ballPx(this)
         val (dx, dy) = OverlayLayoutPolicy.default(this, ball)
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
@@ -158,6 +159,7 @@ class ClipBallService : Service() {
         ).apply {
             gravity = Gravity.TOP or Gravity.START
             x = dx; y = dy
+            alpha = Prefs.overlayAlpha(this@ClipBallService)
         }
         val v = ClipBallView(this)
         v.posX = dx
@@ -313,10 +315,13 @@ class ClipBallService : Service() {
     /** 整本制作期间让位隐藏；窗口仍在（Android 15 可见叠加窗前提），服务不退出。 */
     private fun scheduleYieldCheck() {
         if (finishing) return
-        val busy = try { Producer.isBusy() } catch (_: Throwable) { false }
+        // R436 · 用户口径「进度的悬浮窗和剪贴板朗读的悬浮窗为什么不能并存」：
+        // 原来这里在制作中把朗读球 alpha 设 0（完全隐形），是主动互斥。
+        // 现在两球并存，只跟着设置里的不透明度走；制作中不再偷偷藏球。
+        // 每 5 秒顺带把设置里改过的 alpha 应用到已显示的窗口上。
         val p = lp; val v = root
         if (p != null && v != null) {
-            val want = if (busy) 0f else 1f
+            val want = Prefs.overlayAlpha(this)
             if (p.alpha != want) {
                 p.alpha = want
                 try {

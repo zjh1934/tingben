@@ -252,7 +252,9 @@ def selftest():
         ("按章拼没登记", "ops", "only = setOf(chapter),", ""),
         # R255 · 旧注入往函数里塞 forget 看是否变红；现在 forget 本就在，
         # 换成摘掉「先写章状态」与「失败保留」两处真约束。
-        ("清小块没写章状态", "ops", "AudioTree.markDone(it, chapter, enc.file)", ""),
+        # R437 · 章状态写入多带 segments/planned，注入锚按现状迁移；
+        # 仍是全量替换，两条拼章路径都摘掉才判红，不放宽。
+        ("清小块没写章状态", "ops", "AudioTree.markDone(it, chapter, enc.file, parts.size, planned)", ""),
         ("章状态失败没兜底", "ops", "if (!marked) {", "if (false) {"),
         ("收尾绕过开关强拼", "producer", "force = false)", "force = true)"),
         ("收尾条被摘", "hub", 'item(key = "merge_footer_${r.index}")', ""),

@@ -157,7 +157,10 @@ object OverlayProgress {
     }
 
     private fun build(c: Context): LinearLayout {
+        // R436 · 大小跟随设置；默认 56dp 仍走 R345 那颗基准球，老锚点一字不动。
         val size = (RING_DP * c.resources.displayMetrics.density).toInt()
+            .takeIf { Prefs.overlaySizeDp(c) == 56 }
+            ?: OverlayLayoutPolicy.ballPx(c)
         val top = RingView(c, size)
         val bottom = RingView(c, size).apply { visibility = View.GONE }
         val box = LinearLayout(c).apply {
@@ -209,8 +212,16 @@ object OverlayProgress {
                         // R313 · 贴到最近边缘，但整块留在屏内：缩进一半会让百分比看不全
                         val left = params.x + w / 2 < sw / 2
                         val maxX = (sw - w).coerceAtLeast(0)
-                        moveTo(v, (if (left) 0 else maxX).coerceIn(0, maxX),
-                            params.y.coerceIn(0, maxY))
+                        val baseX = (if (left) 0 else maxX).coerceIn(0, maxX)
+                        // R436 · 贴边吸附 / 贴边半隐藏都从设置读：默认（吸附开、
+                        // 半隐藏关）与 R313 逐字一致；半隐藏时才把球推出屏外露 1/3。
+                        val finalX = when {
+                            !Prefs.overlaySnap(v.context) -> params.x.coerceIn(0, maxX)
+                            Prefs.overlayEdgeHide(v.context) ->
+                                OverlayLayoutPolicy.edgeX(v.context, left, w, true)
+                            else -> baseX
+                        }
+                        moveTo(v, finalX, params.y.coerceIn(0, maxY))
                     }
                 }
                 return true
@@ -243,13 +254,23 @@ object OverlayProgress {
             try {
                 val wm = app.getSystemService(Context.WINDOW_SERVICE) as? WindowManager
                     ?: return@post
+                // R436 · 不透明度：新建窗口带当前值，已显示的窗口每段 update
+                // 校正一次（设置里拖动滑杆后不用重开浮窗就能看见变化）。
+                val alphaNow = Prefs.overlayAlpha(app)
                 if (root == null) {
-                    val params = lp()
+                    val params = lp().apply { alpha = alphaNow }
                     val v = build(app)
                     wm.addView(v, params)
                     root = v
                     lp = params
                     EventLog.log(EventLog.Kind.UI, "OVERLAY_SHOW", "悬浮进度已显示")
+                } else {
+                    val p = lp
+                    val v = root
+                    if (p != null && v != null && p.alpha != alphaNow) {
+                        p.alpha = alphaNow
+                        try { wm.updateViewLayout(v, p) } catch (_: Throwable) { }
+                    }
                 }
                 val doneNow = target.done
                 val totalNow = target.total

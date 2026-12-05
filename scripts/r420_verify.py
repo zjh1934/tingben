@@ -99,10 +99,15 @@ def check(s):
     ui = s['uploadUi']
     for tok in ('LogUploadCard(c)', '保存并验证', '留空则不修改', '清除配置',
                 '令牌已失效', 'PasswordVisualTransformation', 'configured(c)'):
-        if tok not in ui and tok not in s['about']:
+        if tok not in ui and tok not in s['about'] and tok not in s['settings']:
             e.append('上传 UI 缺 ' + tok)
-    if 'LogUploadCard(c)' not in s['about']:
-        e.append('关于页没挂上传日志卡片')
+    # R436 · 用户口径「上传日志不要放在版本/关于这里，要放在导出日志那里」：
+    # 判据等值迁移到「设置 → 开发者工具」的导出区，并加一条负空间防回潮。
+    # 不是放宽：摘卡片照样红，只是摘的位置换了；关于页再挂也红。
+    if 'LogUploadCard(c)' not in s['settings']:
+        e.append('开发者工具导出区没挂上传日志卡片')
+    if 'LogUploadCard(c)' in s['about']:
+        e.append('上传日志卡片回潮到关于页')
     if 'sharedpref' not in s['backup'] or 'data-extraction-rules' not in s['backup']:
         e.append('备份排除规则被摘')
 
@@ -184,7 +189,8 @@ BAD = [
     ('relay 包硬编码令牌', lambda d: d.__setitem__('client', d['client'] + '\n// ghp_abcdefghijklmnopqrstuvwxyz0123456789\n'), '令牌字面量'),
     ('域名白名单被摘', lambda d: d.__setitem__('client', d['client'].replace('只允许连 api.github.com', 'allow any')), '域名白名单'),
     ('404 不复验', lambda d: d.__setitem__('client', d['client'].replace('repoExists', 'noRepoCheck')), '404'),
-    ('关于页摘卡片', lambda d: d.__setitem__('about', d['about'].replace('LogUploadCard(c)', '')), '关于页'),
+    ('开发者工具摘上传卡片', lambda d: d.__setitem__('settings', d['settings'].replace('LogUploadCard(c)', '')), '开发者工具导出区没挂'),
+    ('上传卡片回潮关于页', lambda d: d.__setitem__('about', d['about'] + '\nLogUploadCard(c)\n'), '回潮到关于页'),
     ('UI 回显令牌', lambda d: d.__setitem__('uploadUi', d['uploadUi'].replace('PasswordVisualTransformation', 'PlainVisualTransformation')), 'PasswordVisualTransformation'),
     ('服务直读剪贴板', lambda d: d.__setitem__('service', d['service'] + '\n// getPrimaryClip()\n'), '直读'),
     ('三态缺 PLAYING', lambda d: d.__setitem__('view', d['view'].replace('PLAYING', 'ZZZ')), 'PLAYING'),

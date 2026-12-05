@@ -6,7 +6,7 @@
 
 > 本地离线把 txt / md / epub 变成能听的音频。端侧合成、正文一字不改、模型自己导入、默认零联网；本机网关与跨网中继要你手动开启，抽屉里点版本号进「关于听本」可手动检查更新（只读公开订阅文件，不上传任何信息）。
 
-[![版本](https://img.shields.io/badge/version-1.1.78-4F46E5)](https://github.com/zjh1934/tingben/releases/latest)
+[![版本](https://img.shields.io/badge/version-1.1.79-4F46E5)](https://github.com/zjh1934/tingben/releases/latest)
 [![CI](https://github.com/zjh1934/tingben/actions/workflows/ci.yml/badge.svg)](https://github.com/zjh1934/tingben/actions/workflows/ci.yml)
 [![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84)](https://www.android.com/)
 [![许可](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
@@ -21,24 +21,26 @@
 
 ## 下载
 
-**当前版本 `1.1.78`**（Android 8.0+ / arm64-v8a，固定签名，覆盖安装保留模型与已做好的音频）：
+**当前版本 `1.1.79`**（Android 8.0+ / arm64-v8a，固定签名，覆盖安装保留模型与已做好的音频）：
 
 R391 起安装包文件名带**软件名 + 版本号**，下载器里再也不用在一堆 `app-debug.apk` 里猜哪个项目：
 
 ```
-https://github.com/zjh1934/tingben/releases/download/v1.1.78/tingben-v1.1.78.apk
+https://github.com/zjh1934/tingben/releases/download/v1.1.79/tingben-v1.1.79.apk
 ```
 
 同内容的直链（同样带版本名）：
 
 ```
-https://cdn.jsdelivr.net/gh/zjh1934/ting-ben-apk@main/tingben-v1.1.78.apk
+https://cdn.jsdelivr.net/gh/zjh1934/ting-ben-apk@main/tingben-v1.1.79.apk
 ```
 
 兼容旧直链 `.../main/app-debug.apk` 仍是同一份字节，只给没刷新的老链接兜底；订阅源已改推上面带版本名的文件。
 
-抽屉底部点「v1.1.78」进**关于听本**：检查更新、版本信息（含 Git 短哈希与构建时间）、一键复制诊断信息、**运行日志**（近 24 小时的运行时状态 / 报错 / 事件，可筛选、可复制）、**上传诊断日志**、项目主页（打不开网页时给可复制/可重试/可分享的面板）、更新记录与开源组件。
+抽屉底部点「v1.1.79」进**关于听本**：检查更新、版本信息（含 Git 短哈希与构建时间）、一键复制诊断信息、**运行日志**（近 24 小时的运行时状态 / 报错 / 事件，可筛选、可复制）、项目主页（打不开网页时给可复制/可重试/可分享的面板）、更新记录与开源组件。**导出完整日志 / 复制诊断摘要 / 上传诊断日志**都在 设置 → 开发者工具 → 导出日志区。
 
+> 1.1.79 六条反馈收口：上传日志归到 设置 → 开发者工具 的「导出日志」区、仓库地址预填好可删可改、进度悬浮窗与剪贴板朗读球能并存、悬浮窗不透明度 / 大小 / 贴边 / 半隐藏都能设置；书籍目录页不再每段每段全盘重扫（顺带修好重新分章后还显示旧计划）；「点继续制作跳到下一章」先埋好可核对的章成品段数记录，主循环等真机日志再改，没拿猜的换猜的。
+>
 > 1.1.78 暂停后继续与目录页收口：一本书点「停止」再「继续」，进度不再倒退、逐章表不再清空，用户主动停止的任务也不会冷启动偷偷自动跑起来；目录页旋屏 / 深色 / 大字不再清空勾选与展开态，章音频已拼好时网格头不再显示成「还差一段没做」，断点态的按钮与章行两处同源。另外设置页按任务分成四组、抽屉分书架与全局两段、页面同步加了离线校验。
 >
 > 1.1.77 日志归位：关于页新增「运行日志」，直接看近 24 小时的运行时状态、报错与事件（最近事件 / 只看报错 / 运行快照三态），一键复制诊断摘要贴给维护者；日志流里补 `RUNTIME_STATE`，把「报错前软件处于什么状态」也记下来。原来按版本倒序的「发版说明」改名「更新记录」降到页尾——那是更新记录，不是日志。24 小时保留、脱敏、零出站一条没动。

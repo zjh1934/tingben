@@ -77,7 +77,10 @@ def check(f):
         if k not in f[where]: e.append("脱敏接线缺[%s]: %s" % (where, k[:52]))
     # ④ 拼章去抖：段列表 effect 不拼章、补齐 effect 独立且制作中跳过
     h = f["hub"]
-    seg = h.split("LaunchedEffect(book.id, st.running, localTick, task?.bookId,")
+    # R437 · 整本计划 effect 的 key 收敛为「切书 / 重分章 / 运行翻转 / 任务切换」，
+    # 不再被 localTick / liveChapter 驱动。判据按现状等值迁移，仍守同一件事：
+    # 段列表 effect 里不许挂回溯补拼（真机 50 次 0/338 白烧 IO）。
+    seg = h.split("LaunchedEffect(book.id, st.running, refresh, planTick, task?.bookId) {")
     if len(seg) != 2: e.append("段列表 LaunchedEffect 定位不到")
     else:
         body = seg[1].split("LaunchedEffect(book.id, st.running)")[0]

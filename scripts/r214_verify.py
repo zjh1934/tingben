@@ -118,7 +118,11 @@ def selftest():
     bad = 0
     for name, key, needle, repl in cuts:
         g = dict(f)
-        g[key] = (f[key].replace(needle, repl) if name == "任务页跳转被摘"
+        # R436 · OverlayProgress 新增透明度实时校正后，updateViewLayout(v, p)
+        # 有了第二处同名锚；只删一处会被另一处顶替成假绿（R427 的 r209 /
+        # R433 反复踩过的坑）。这两条一律全量替换，判据一条没放宽。
+        g[key] = (f[key].replace(needle, repl)
+                  if name in ("任务页跳转被摘", "updateViewLayout 被摘")
                   else f[key].replace(needle, repl, 1))
         got = check(g)
         if got: print("  反向注入 %-22s 拦下 %d 条" % (name, len(got)))

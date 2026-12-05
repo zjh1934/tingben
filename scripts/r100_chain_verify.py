@@ -60,7 +60,9 @@ RULES = [
      'AudioLibrary.register(c, bookId, bookTitle, only = setOf(chapter),',
      'R272 登记：每章成品写 index.json'),
     ('app/src/main/java/com/tingben/app/core/AudioOps.kt',
-     'val marked = work?.let { AudioTree.markDone(it, chapter, enc.file) } ?: false', 'R272 登记：先写章状态再清中间小块'),
+     # R437 · markDone 多带 segments/planned 元数据，判据按现状等值迁移，
+     # 仍守「先写章状态再清中间小块」这条顺序，不放宽。
+     'AudioTree.markDone(it, chapter, enc.file, parts.size, planned)', 'R272 登记：先写章状态再清中间小块'),
     ('app/src/main/java/com/tingben/app/core/AudioLibrary.kt',
      'fun chapterStartMs(c: Context, item: AudioItem, chapterIndex: Int): Long',
      '播放：单章起点有唯一真值来源'),
@@ -156,7 +158,10 @@ def main():
         inject_fail = 0
         for rel, snip, label in RULES:
             t = dict(texts)
-            t[rel] = t[rel].replace(snip, '', 1)
+            # R437 · markDone 锚在手动 / 自动两条拼章路径各出现一次，
+            # 只删第一处会被第二处顶替成假绿（R427/R433 的老坑）。
+            # 全量替换，判据一条没放宽。
+            t[rel] = t[rel].replace(snip, '')
             got = verify(t)
             if label not in got:
                 inject_fail += 1

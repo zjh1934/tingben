@@ -604,6 +604,57 @@ internal fun SettingsScreen(c: Context, refresh: Int, onModels: () -> Unit,
             }
             OverlayProgressRow(c)
             ClipBallRow(c)
+            // R436 · 悬浮窗外观：不透明度 / 大小 / 松手贴边 / 贴边半隐藏，
+            // 两枚球共用同一套 Prefs，改一项两枚一起变。控件直接落在子页里，
+            // 不新开第三级入口（R430 两级封顶）。
+            Spacer(Modifier.height(8.dp))
+            Text("悬浮窗外观（两枚球共用）", fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold, color = Primary)
+            var ovAlpha by remember { mutableStateOf(Prefs.overlayAlpha(c)) }
+            var ovSize by remember { mutableStateOf(Prefs.overlaySizeDp(c)) }
+            var ovSnap by remember { mutableStateOf(Prefs.overlaySnap(c)) }
+            var ovHide by remember { mutableStateOf(Prefs.overlayEdgeHide(c)) }
+            Text("不透明度 · 当前 ${(ovAlpha * 100).toInt()}%",
+                fontSize = 11.sp, color = Sub)
+            Row(Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                listOf(0.4f, 0.6f, 0.8f, 1f).forEach { v ->
+                    TextButton(onClick = {
+                        Prefs.setOverlayAlpha(c, v); ovAlpha = v
+                    }) {
+                        Text("${(v * 100).toInt()}%", fontSize = 11.sp,
+                            color = if (ovAlpha == v) Primary else Sub)
+                    }
+                }
+            }
+            Text("大小 · 当前 ${ovSize}dp（关掉再打开悬浮窗生效）",
+                fontSize = 11.sp, color = Sub)
+            Row(Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                listOf(44 to "小", 56 to "标准", 68 to "大", 80 to "特大").forEach { (v, label) ->
+                    TextButton(onClick = {
+                        Prefs.setOverlaySizeDp(c, v); ovSize = v
+                    }) {
+                        Text(label, fontSize = 11.sp,
+                            color = if (ovSize == v) Primary else Sub)
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = {
+                    val nv = !ovSnap; Prefs.setOverlaySnap(c, nv); ovSnap = nv
+                }) {
+                    Text("松手贴边：${if (ovSnap) "开" else "关"}",
+                        fontSize = 11.sp, color = if (ovSnap) Primary else Sub)
+                }
+                TextButton(onClick = {
+                    val nv = !ovHide; Prefs.setOverlayEdgeHide(c, nv); ovHide = nv
+                }) {
+                    Text("贴边半隐藏：${if (ovHide) "开" else "关"}",
+                        fontSize = 11.sp, color = if (ovHide) Primary else Sub)
+                }
+            }
             // R320 · 图 46：不透明圆球的双球是「上＝整本、下＝这一章」，
             // 旧图里两个环叠在一起没有说明，谁也认不出哪个是哪个。浮窗本体
             // 仍按 R214 口径不写字，图例只放设置页里。
@@ -792,6 +843,11 @@ internal fun SettingsScreen(c: Context, refresh: Int, onModels: () -> Unit,
                     Text("导出完整 .md", fontSize = 12.sp)
                 }
             }
+            // R436 · 用户口径：上传日志归到「导出日志」这一块，跟「一键复制摘要 /
+            // 导出完整 .md」同一处，不再藏在「版本 → 关于听本」里。卡片自带状态机，
+            // 仍是唯一手动发起点；唯一改动是位置，上传链路一字未动。
+            Spacer(Modifier.height(8.dp))
+            LogUploadCard(c)
         }
         }
         }

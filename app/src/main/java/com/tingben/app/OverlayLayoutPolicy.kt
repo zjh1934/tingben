@@ -3,6 +3,7 @@ package com.tingben.app
 import android.content.Context
 import android.os.Build
 import android.view.WindowManager
+import com.tingben.app.core.Prefs
 import kotlin.math.max
 
 /**
@@ -54,13 +55,25 @@ object OverlayLayoutPolicy {
         return y.coerceIn(lo, hi)
     }
 
-    /** 松手贴左右边，整块留在屏内；y 过一次 clamp，旋转/折叠后不跑进挖孔。 */
-    fun snap(c: Context, x: Int, y: Int, ballPx: Int): Pair<Int, Int> {
+    /** R436 · 两球共用的直径：设置里改大小后新建的浮窗即用新值。 */
+    fun ballPx(c: Context) =
+        (Prefs.overlaySizeDp(c) * c.resources.displayMetrics.density).toInt()
+
+    /** R436 · 贴边半隐藏时只露出 1/3 球；关掉则整块留在屏内。 */
+    fun edgeX(c: Context, left: Boolean, ballPx: Int, edgeHide: Boolean): Int {
         val (w, _) = screen(c)
         val pad = (16 * c.resources.displayMetrics.density).toInt()
-        val right = max(0, w - ballPx - pad)
-        val left = pad
-        val tx = if (x + ballPx / 2 < w / 2) left else right
+        return if (!edgeHide) (if (left) pad else max(0, w - ballPx - pad))
+        else if (left) -ballPx + ballPx / 3 else w - ballPx / 3
+    }
+
+    /** 松手贴左右边，整块留在屏内；y 过一次 clamp，旋转/折叠后不跑进挖孔。
+     *  R436 · 贴边吸附与半隐藏都读 Prefs：默认（吸附开 / 半隐藏关）行为一字不变。 */
+    fun snap(c: Context, x: Int, y: Int, ballPx: Int): Pair<Int, Int> {
+        val (w, _) = screen(c)
+        val left = x + ballPx / 2 < w / 2
+        val tx = if (!Prefs.overlaySnap(c)) x.coerceIn(0, max(0, w - ballPx))
+            else edgeX(c, left, ballPx, Prefs.overlayEdgeHide(c))
         return tx to clampY(c, y, ballPx)
     }
 }

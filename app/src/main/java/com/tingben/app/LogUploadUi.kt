@@ -64,7 +64,9 @@ internal fun LogUploadCard(c: Context) {
     var state by remember { mutableStateOf<LogUpload.State>(LogUpload.State.Idle) }
     var showConfig by remember { mutableStateOf(false) }
     var configReason by remember { mutableStateOf("") }
-    var repoInput by remember { mutableStateOf("") }
+    // R436 · 用户口径：这软件就自己用，仓库地址预填好、可删可改；
+    // 令牌仍手动填一次（本机加密记住），明文令牌绝不写进代码或 APK。
+    var repoInput by remember { mutableStateOf(LogUpload.REPO_HINT) }
     var tokenInput by remember { mutableStateOf("") }
     var inlineErr by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
@@ -136,7 +138,7 @@ internal fun LogUploadCard(c: Context) {
 
     fun openConfig(reason: String) {
         repoInput = if (LogUploadPrefs.owner(c).isNotBlank())
-            LogUploadPrefs.repoLabel(c) else ""
+            LogUploadPrefs.repoLabel(c) else LogUpload.REPO_HINT
         tokenInput = ""
         inlineErr = ""
         configReason = reason

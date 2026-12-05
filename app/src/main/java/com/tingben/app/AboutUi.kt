@@ -355,13 +355,11 @@ internal fun AboutScreen(c: Context, onClose: () -> Unit) {
                             AboutAction("复制诊断摘要", primary = true) {
                                 copy(EventLog.exportSummary(c), "已复制，可直接贴给维护者")
                             }
-                            Text("版本变化另在「更新记录」，不混进日志；完整 .md 在 设置 → 开发者工具。",
+                            // R436 · 用户口径：上传日志不放在「版本 / 关于」这里，
+                            // 归到「导出日志」那一块（设置 → 开发者工具）。
+                            Text("版本变化另在「更新记录」，不混进日志；导出完整 .md、复制摘要与上传诊断日志都在 设置 → 开发者工具。",
                                 fontSize = HiMicroSp, color = p.sub)
                         }
-
-                        // R419 · 上传诊断日志：手动触发 / 首次填一次仓库与令牌 /
-                        // 401 优雅降级到重新输入。卡片自带状态机，不碰本页其它入口。
-                        LogUploadCard(c)
 
                         // ④ 项目主页（外链降级 + 失败兜底，不再有死路 toast）
                         AboutCard("项目主页") {

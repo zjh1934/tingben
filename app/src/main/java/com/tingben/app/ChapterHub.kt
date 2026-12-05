@@ -259,7 +259,12 @@ internal fun ChapterHubScreen(
     // R308 · 章级「拼接中 / 转码中」的实时阶段，章名蒙层与格子转圈都读它。
     val mergeBusy by AudioOps.mergeBusy.collectAsState()
 
-    val diskKey = "${!st.running}|${st.stage}"
+    // R437 · stage 只是给通知/按钮看的文案，制作中它会频繁变（「正在生成声音」
+    // →「第 N 章已拼好」→「正在按章整理」…）。旧口径把它塞进 diskKey，等于
+    // 每次文案变化都重跑一次 AudioLibrary.chapterSnapshot 全盘扫，再级联重算
+    // ui / chapterSegs / segBusyIndex。磁盘真值只在「运行↔停止」翻转或显式
+    // localTick（拼章、删段、手动刷新）时才需要重读，这里只认运行态翻转。
+    val diskKey = "${!st.running}"
     var disk by remember(book.id, refresh) {
         mutableStateOf<Pair<Map<Int, AudioItem>, Set<Int>>?>(null)
     }
@@ -406,13 +411,22 @@ internal fun ChapterHubScreen(
     // R297 · 批量标记放 IO，主线程只管界面反馈，勾几十段也不卡。
     val redoScope = rememberCoroutineScope()
     val pqSeg by PlayQueue.previewState.collectAsState()
-    LaunchedEffect(book.id, st.running, localTick, task?.bookId) {
+    // R437 · AudioTree.load 会扫全部成品目录与逐章小块，旧 key 带 localTick，
+    // 每次删段 / 拼章 / 手动刷新都全量来一遍，和下面那份整本计划扫叠加就是
+    // 「目录页非常卡」的主要 IO 来源。小块份数只在运行状态翻转、切书、显式
+    // 刷新时才变，制作中的当前章格子由心跳单独刷新，不需要它跟着每秒跑。
+    LaunchedEffect(book.id, st.running, refresh, task?.bookId) {
         mergeReady = withContext(Dispatchers.IO) {
             AudioTree.load(c).firstOrNull { it.bookId == book.id }
                 ?.chapters?.associate { it.chapter to it.segments.size } ?: emptyMap()
         }
     }
-    LaunchedEffect(book.id, st.running, localTick, task?.bookId, liveChapter) {
+    // R437 · 整本计划（2 万+ 段逐文件 stat）只在切书 / 重分章 / 运行状态翻转
+    // / 任务切换时重读。旧 key 里的 liveChapter 让每切一章全扫一次，
+    // localTick 让每删一段也全扫一次；两者都不是计划变化的信号。
+    // 计算体本身不读 liveChapter，去掉它不会让格子串章（liveSegsFor 守着）。
+    // 补上 planTick：重新分章后计划已变，旧 key 反而不会重读，是个真 bug。
+    LaunchedEffect(book.id, st.running, refresh, planTick, task?.bookId) {
         hubByChapter = withContext(Dispatchers.IO) {
             val t = task?.takeIf { it.bookId == book.id } ?: TaskResume.byBook(c, book.id)
             val all = Workbench.segments(c, t)
@@ -484,7 +498,10 @@ internal fun ChapterHubScreen(
     // R308 · 制作中这一章，第一个还没生成的小块就是「正在合成」的那一格；
     // 重做中的格子由 pendingRedo 单独认。两者都在格子内转圈，不再让用户
     // 对着一片灰格子猜进度走到哪了。
-    val segBusyIndex = remember(chapterSegs, st.running, st.done, shownChapter, liveChapter, ui) {
+    // R437 · st.done 每完成一段就变，把它当 key 等于每段都重算这份派生；
+    // 真正决定「转圈落在哪格」的 chapterSegs / shownChapter / chapterDone
+    // 都已在 key 里，st.done 不参与判定，去掉不丢语义。
+    val segBusyIndex = remember(chapterSegs, st.running, shownChapter, liveChapter, ui) {
         // R433 · 与 chapterSegs / SegGridHead 共用 shownChapterDone，单一真值。
         val chapterDone = shownChapterDone
         // R333 · 回看的是上一章待固化小块时，不该把「正在合成」套在它头上。
@@ -495,12 +512,17 @@ internal fun ChapterHubScreen(
     var beatTick by remember { mutableStateOf(0) }
     // R287 · 每秒除读 redo.json，只 stat 当前制作章的小段（几百个文件）。
     // 整本 segmap 不重读、26678 次 stat 不再发生；只有格子转绿/切章才写回状态。
-    LaunchedEffect(book.id, st.running, localTick, liveChapter, hubByChapter) {
+    // R437 · localTick 变化本不该重启心跳协程（重启会丢 lastFlags/lastCh，
+    // 下一次必然整章重写状态，多一次无谓重组）。liveChapter 必须留：它是普通
+    // val 而非 State，协程捕获的是启动那一刻的值，切章不重启就会一直 stat 旧章。
+    // 频率 1s → 2s：格子转绿最多晚 1 秒，换来每秒少一轮 redo.json 读盘、
+    // 少一轮当前章几百次 File.exists()，制作时主线程明显松一档。
+    LaunchedEffect(book.id, st.running, liveChapter, hubByChapter) {
         if (!st.running) return@LaunchedEffect
         var lastFlags = emptyList<Boolean>()
         var lastCh: Int? = null
         while (true) {
-            delay(1000); beatTick++
+            delay(2000); beatTick++
             val t = TaskResume.byBook(c, book.id)
             val w = Workbench.workDir(c, t)
             redoKeys = if (w == null) emptySet()
