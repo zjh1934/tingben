@@ -78,8 +78,10 @@ def checks(base=ROOT):
 
     ci = read(base / '.github/workflows/ci.yml')
     deps = set(re.findall(r'python3 scripts/([\w\.]+)', ci)) | set(re.findall(r'\./scripts/([\w\.]+)', ci))
+    # R429 · 指向旧仓 tingben-android 的同步件已归档到 dev/（不挂 CI、不进认知），
+    # 依赖补集不再登记它；归档件是史实，不是现行脚本。
     deps |= {'build_native.sh', 'r45_common.py', 'check_structure.py', 'publish_apk.py',
-             'check_docs.py', 'sync_remote.py', 'retired_pages.py'}
+             'check_docs.py', 'retired_pages.py'}
     for d in deps:
         if not (base / 'scripts' / d).exists():
             errs.append('CI 依赖脚本缺失：scripts/%s' % d)

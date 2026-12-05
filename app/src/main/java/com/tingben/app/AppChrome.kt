@@ -310,7 +310,15 @@ internal fun AppDrawerSheet(
             ) {
                 Text("＋ 导入一本书", fontSize = HiSectionSp)
             }
+            // R430 · 抽屉只做导航层级，不再是一整块书单直接顶到底部按钮：
+            // 上面「书架」是内容段，下面「全局」是目的地段，两段各自有小标题。
+            Text("书架", fontSize = 11.sp, color = sub,
+                modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 6.dp))
             Box(Modifier.weight(1f)) { content() }
+            // R430 · 「全局」段：设置是主目的地，关于/版本是次要信息入口。
+            // 两个小标题把三段（标题+导入 / 书架 / 全局）分开，抽屉层级一眼可数。
+            Text("全局", fontSize = 11.sp, color = sub,
+                modifier = Modifier.padding(horizontal = 16.dp).padding(top = 10.dp, bottom = 6.dp))
             // R357 / R408 · 设置与版本号同一行、各占一半宽，44dp 视觉令牌守恒。
             // R408 起点版本号进「关于听本」页：不再把唯一出口押在外部浏览器上，
             // 无浏览器机型也不会再被一句无法操作的提示挡在门外。
@@ -321,8 +329,9 @@ internal fun AppDrawerSheet(
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(Modifier.weight(1f).height(44.dp)
-                    .background(primary.copy(alpha = 0.10f), RoundedCornerShape(HiChipRadius))
+                    .background(primary.copy(alpha = 0.18f), RoundedCornerShape(HiChipRadius))
                     .clickable { onSettings() }
+                    .semantics { contentDescription = "打开设置，进入设置首页" }
                     .padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Center) {
@@ -330,9 +339,12 @@ internal fun AppDrawerSheet(
                     Spacer(Modifier.width(8.dp))
                     Text("设置", fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                         color = primary)
+                    // R430 · 主目的地带进级箭头，与右侧「关于/版本」信息入口分清层级
+                    Spacer(Modifier.width(4.dp))
+                    Text("›", fontSize = 14.sp, color = primary)
                 }
                 Row(Modifier.weight(1f).height(44.dp)
-                    .background(primary.copy(alpha = 0.10f), RoundedCornerShape(HiChipRadius))
+                    .background(primary.copy(alpha = 0.06f), RoundedCornerShape(HiChipRadius))
                     .clickable { showAbout = true }
                     .semantics {
                         contentDescription = "关于听本，版本 " +

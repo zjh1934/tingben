@@ -518,23 +518,26 @@ internal fun SettingsScreen(c: Context, refresh: Int, onModels: () -> Unit,
             }
         }
 
-        // R354 · 八个板块各一条入口，整行可点；前导图标与右箭头都是代码画的矢量图形。
+        // R430 · 一级设置按「用户任务」重新分层，不再把九个入口一股脑塞进
+        // 一张叫「设置分类 / 全部」的卡里。旧结构里功能页（网关 / 中继 / 请求文本）、
+        // 配置页（主题 / 制作）、内容管理（音频文件）与排查工具完全平级，
+        // 组名又是废话，用户带着一个任务进来只能逐行扫。现在四组各 2–3 行，
+        // 组名用名词短语，按「听之前 → 做出来 → 管文件 → 查权限」的时序排：
+        //   听与显示 → 制作与朗读 → 文件与记录 → 权限与排查
+        // 层级锁死两级：点任意一行只进对应子页，不出现第三层；低频与排查沉到末组。
+        // 九条入口的标题、图标、副标题与 onPageChange 一字未动（能力守恒）。
         // R390 · 点入口只上报子页变化，标题与返回由 App 层唯一的主顶栏统一处理。
-        SettingsSection("设置分类", "全部", collapsible = false) {
+        SettingsSection("听与显示", "主题 · 续跑 · 低电保护", collapsible = false) {
             SettingsEntry(UiIcon.PALETTE, "外观设置", "主题 · 悬浮进度 · 图例") {
                 onPageChange("appearance")
             }
             SettingsEntry(UiIcon.RESUME, "运行与通知", "自动续跑 · 低电量保护") {
                 onPageChange("runtime")
             }
+        }
+        SettingsSection("制作与朗读", "文字怎么变成声音", collapsible = false) {
             SettingsEntry(UiIcon.SETTINGS, "制作设置", "段间静音 · 自动拼章 · 接缝") {
                 onPageChange("produce")
-            }
-            SettingsEntry(UiIcon.SHIELD, "权限管理", "通知 · 电池优化 · 悬浮窗") {
-                onPageChange("perms")
-            }
-            SettingsEntry(UiIcon.FOLDER, "音频文件", "浏览 · 批量导出 · 删除") {
-                onPageChange("files")
             }
             // R398 · 入口副标题不声称固定开关态：网关可能已经手动开启，
             // 写死「默认关」会和 51 页状态卡打架。真值只在语音网关页读。
@@ -544,9 +547,19 @@ internal fun SettingsScreen(c: Context, refresh: Int, onModels: () -> Unit,
             SettingsEntry(UiIcon.M4A, "跨网中继", "GitHub 免费仓库 · 零付费 · 压缩音频回传") {
                 onPageChange("relay")
             }
+        }
+        SettingsSection("文件与记录", "成品音频 · 请求留存", collapsible = false) {
+            SettingsEntry(UiIcon.FOLDER, "音频文件", "浏览 · 批量导出 · 删除") {
+                onPageChange("files")
+            }
             // R390 · 请求文本：两渠道改成整宽选项卡切换，只留文字不留音频。
             SettingsEntry(UiIcon.BOOK, "请求文本", "两渠道切换 · 各 10 条 · 复制 / 多选删 / 清空") {
                 onPageChange("archive")
+            }
+        }
+        SettingsSection("权限与排查", "系统权限 · 诊断工具", collapsible = false) {
+            SettingsEntry(UiIcon.SHIELD, "权限管理", "通知 · 电池优化 · 悬浮窗") {
+                onPageChange("perms")
             }
             SettingsEntry(UiIcon.EXPORT, "开发者工具", "诊断摘要 · 完整日志") {
                 devOpen = true; onPageChange("dev")

@@ -22,7 +22,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 MAIN = "app/src/main/java/com/tingben/app/MainActivity.kt"
 DRAFT = "app/src/main/java/com/tingben/app/core/MixerDraft.kt"
 CONSERVE = [
-    "app/src/main/assets/prompt_zh.txt",
+    # R429 · 这里原先列着一份早已删除的提示词资产，全靠 .exists() 静默过滤，
+    # 是「看着像在守、其实什么都没守」的空条目；守恒清单只列真实存在的文件。
     "app/src/main/java/com/tingben/app/core/Pipeline.kt",
     "app/src/main/java/com/tingben/app/core/VoiceProfile.kt",
     # R225 · Mixer.kt / ProduceConfig.kt 是业务代码，随每轮演进；

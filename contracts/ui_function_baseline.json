@@ -1,635 +1,743 @@
 {
- "version": "R396",
- "files": {
-  "AppChrome.kt": {
-   "Button": 2,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 5,
-   "clickable": 0
-  },
-  "ArchiveUi.kt": {
-   "Button": 3,
-   "OutlinedButton": 2,
-   "TextButton": 6,
-   "onClick": 12,
-   "clickable": 1
-  },
-  "ChapterHub.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 13,
-   "onClick": 34,
-   "clickable": 5
-  },
-  "DescPresetUi.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 5,
-   "onClick": 5,
-   "clickable": 0
-  },
-  "InputReadUi.kt": {
-   "Button": 2,
-   "OutlinedButton": 0,
-   "TextButton": 2,
-   "onClick": 14,
-   "clickable": 0
-  },
-  "LibraryUi.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 6,
-   "onClick": 6,
-   "clickable": 0
-  },
-  "MainActivity.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 4,
-   "clickable": 0
-  },
-  "MixerUi.kt": {
-   "Button": 7,
-   "OutlinedButton": 0,
-   "TextButton": 9,
-   "onClick": 17,
-   "clickable": 0
-  },
-  "ModelUi.kt": {
-   "Button": 2,
-   "OutlinedButton": 0,
-   "TextButton": 13,
-   "onClick": 15,
-   "clickable": 0
-  },
-  "MultiSelect.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 5,
-   "clickable": 2
-  },
-  "OverlayProgress.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "PlayIcons.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "PlayerSheet.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 1,
-   "onClick": 6,
-   "clickable": 1
-  },
-  "ProduceOptions.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "ProduceService.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "ProduceUi.kt": {
-   "Button": 2,
-   "OutlinedButton": 0,
-   "TextButton": 7,
-   "onClick": 9,
-   "clickable": 0
-  },
-  "ResumeUi.kt": {
-   "Button": 1,
-   "OutlinedButton": 2,
-   "TextButton": 0,
-   "onClick": 3,
-   "clickable": 0
-  },
-  "SettingsUi.kt": {
-   "Button": 10,
-   "OutlinedButton": 0,
-   "TextButton": 5,
-   "onClick": 17,
-   "clickable": 1
-  },
-  "Shell.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "TaskUi.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 16,
-   "onClick": 20,
-   "clickable": 1
-  },
-  "Theme.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "TingbenApp.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "UiIcons.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "UiInsets.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "UiSpec.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "core/AnnCache.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "core/Annotator.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "core/AtomicJson.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "core/AudioDecode.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "core/AudioExport.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "core/AudioLibrary.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "core/AudioOps.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "core/AudioTree.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "core/BookStore.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "core/ChapterPlan.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "core/ChapterSplitter.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "core/ClipLibrary.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "core/ClipSynth.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "core/DescPresets.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "core/Importer.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "core/KeepAlive.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "core/ListenState.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "core/Mixer.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "core/MixerDraft.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "core/MixerPresets.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "core/ModelStore.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "core/NonVerbal.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "core/NotifPerm.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "core/ParamSpec.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "core/Pipeline.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "core/PlayNotif.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "core/PlayQueue.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "core/PlaySession.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "core/PlaybackActions.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "core/Prefs.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "core/ProduceConfig.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "core/Producer.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "core/ReadingState.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "core/RequestArchive.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "core/ResumeReceiver.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "core/SegDrops.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "core/SegPlan.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "core/ServiceResume.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "core/SiteNoise.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "core/SynthErrors.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "core/SynthInput.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "core/TaskResume.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "core/TextSplitter.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "core/TocRules.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "core/TrialFiles.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "core/UiErrors.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "core/VoiceCache.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "core/VoiceProfile.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "core/VoiceRef.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "core/WavMerger.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "core/Workbench.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "diag/EventLog.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "engine/NativeEngine.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "gateway/GatewayContract.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "gateway/GatewayHttp.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "gateway/GatewayPrefs.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "gateway/GatewayService.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "gateway/GatewaySynth.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "gateway/GatewayUi.kt": {
-   "Button": 1,
-   "OutlinedButton": 2,
-   "TextButton": 0,
-   "onClick": 3,
-   "clickable": 0
-  },
-  "relay/RelayClient.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "relay/RelayContract.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "relay/RelayHaptics.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "relay/RelayPrefs.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "relay/RelayService.kt": {
-   "Button": 0,
-   "OutlinedButton": 0,
-   "TextButton": 0,
-   "onClick": 0,
-   "clickable": 0
-  },
-  "relay/RelayUi.kt": {
-   "Button": 1,
-   "OutlinedButton": 2,
-   "TextButton": 1,
-   "onClick": 4,
-   "clickable": 0
+  "version": "R396",
+  "files": {
+    "AppChrome.kt": {
+      "Button": 2,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 5,
+      "clickable": 0
+    },
+    "ArchiveUi.kt": {
+      "Button": 3,
+      "OutlinedButton": 2,
+      "TextButton": 6,
+      "onClick": 12,
+      "clickable": 1
+    },
+    "ChapterHub.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 13,
+      "onClick": 34,
+      "clickable": 5
+    },
+    "DescPresetUi.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 5,
+      "onClick": 5,
+      "clickable": 0
+    },
+    "InputReadUi.kt": {
+      "Button": 2,
+      "OutlinedButton": 0,
+      "TextButton": 2,
+      "onClick": 14,
+      "clickable": 0
+    },
+    "LibraryUi.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 6,
+      "onClick": 6,
+      "clickable": 0
+    },
+    "MainActivity.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 4,
+      "clickable": 0
+    },
+    "MixerUi.kt": {
+      "Button": 7,
+      "OutlinedButton": 0,
+      "TextButton": 9,
+      "onClick": 17,
+      "clickable": 0
+    },
+    "ModelUi.kt": {
+      "Button": 2,
+      "OutlinedButton": 0,
+      "TextButton": 13,
+      "onClick": 15,
+      "clickable": 0
+    },
+    "MultiSelect.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 5,
+      "clickable": 2
+    },
+    "OverlayProgress.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "PlayIcons.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "PlayerSheet.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 1,
+      "onClick": 6,
+      "clickable": 1
+    },
+    "ProduceOptions.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "ProduceService.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "ProduceUi.kt": {
+      "Button": 2,
+      "OutlinedButton": 0,
+      "TextButton": 7,
+      "onClick": 9,
+      "clickable": 0
+    },
+    "ResumeUi.kt": {
+      "Button": 1,
+      "OutlinedButton": 2,
+      "TextButton": 0,
+      "onClick": 3,
+      "clickable": 0
+    },
+    "SettingsUi.kt": {
+      "Button": 10,
+      "OutlinedButton": 0,
+      "TextButton": 5,
+      "onClick": 17,
+      "clickable": 1
+    },
+    "Shell.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "TaskUi.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 16,
+      "onClick": 20,
+      "clickable": 1
+    },
+    "Theme.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "TingbenApp.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "UiIcons.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "UiInsets.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "UiSpec.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "core/AnnCache.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "core/Annotator.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "core/AtomicJson.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "core/AudioDecode.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "core/AudioExport.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "core/AudioLibrary.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "core/AudioOps.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "core/AudioTree.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "core/BookStore.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "core/ChapterPlan.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "core/ChapterSplitter.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "core/ClipLibrary.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "core/ClipSynth.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "core/DescPresets.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "core/Importer.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "core/KeepAlive.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "core/ListenState.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "core/Mixer.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "core/MixerDraft.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "core/MixerPresets.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "core/ModelStore.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "core/NonVerbal.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "core/NotifPerm.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "core/ParamSpec.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "core/Pipeline.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "core/PlayNotif.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "core/PlayQueue.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "core/PlaySession.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "core/PlaybackActions.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "core/Prefs.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "core/ProduceConfig.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "core/Producer.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "core/ReadingState.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "core/RequestArchive.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "core/ResumeReceiver.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "core/SegDrops.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "core/SegPlan.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "core/ServiceResume.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "core/SiteNoise.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "core/SynthErrors.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "core/SynthInput.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "core/TaskResume.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "core/TextSplitter.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "core/TocRules.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "core/TrialFiles.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "core/UiErrors.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "core/VoiceCache.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "core/VoiceProfile.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "core/VoiceRef.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "core/WavMerger.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "core/Workbench.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "diag/EventLog.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "engine/NativeEngine.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "gateway/GatewayContract.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "gateway/GatewayHttp.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "gateway/GatewayPrefs.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "gateway/GatewayService.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "gateway/GatewaySynth.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "gateway/GatewayUi.kt": {
+      "Button": 1,
+      "OutlinedButton": 2,
+      "TextButton": 0,
+      "onClick": 3,
+      "clickable": 0
+    },
+    "relay/RelayClient.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "relay/RelayContract.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "relay/RelayHaptics.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "relay/RelayPrefs.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "relay/RelayService.kt": {
+      "Button": 0,
+      "OutlinedButton": 0,
+      "TextButton": 0,
+      "onClick": 0,
+      "clickable": 0
+    },
+    "relay/RelayUi.kt": {
+      "Button": 1,
+      "OutlinedButton": 2,
+      "TextButton": 1,
+      "onClick": 4,
+      "clickable": 0
+    }
+  },
+  "callback_bodies": {
+    "AboutUi.kt": "1cf501d2e2eb9d51",
+    "AppChrome.kt": "ec90158b0a627a96",
+    "ArchiveUi.kt": "266c6a76f8e3c730",
+    "ChapterHub.kt": "d45e66cc47a0d3e2",
+    "ClipBallService.kt": "ce8e68c997438c2b",
+    "ClipBallView.kt": "e3b0c44298fc1c14",
+    "ClipReadActivity.kt": "e3b0c44298fc1c14",
+    "DescPresetUi.kt": "eb40b19e2020c890",
+    "InputReadUi.kt": "8372f21d2cbc7f09",
+    "LibraryUi.kt": "669e4c6e271bce08",
+    "LogUploadUi.kt": "6d984def35b92df0",
+    "MainActivity.kt": "8616258dbbd44f93",
+    "MixerUi.kt": "81d874006d6fd4f9",
+    "ModelUi.kt": "eb48e20d096a90a2",
+    "MultiSelect.kt": "5a7db14b05636043",
+    "OverlayLayoutPolicy.kt": "e3b0c44298fc1c14",
+    "OverlayProgress.kt": "e3b0c44298fc1c14",
+    "PlayIcons.kt": "e3b0c44298fc1c14",
+    "PlayerSheet.kt": "8285f41bb67d3dda",
+    "ProduceOptions.kt": "2a599443d0935553",
+    "ProduceService.kt": "e3b0c44298fc1c14",
+    "ProduceUi.kt": "568f30409f214a9d",
+    "ResumeUi.kt": "e3b0c44298fc1c14",
+    "SettingsUi.kt": "cee5cfd705b56f40",
+    "Shell.kt": "e3b0c44298fc1c14",
+    "TaskUi.kt": "cd95a775a8d7d921",
+    "Theme.kt": "e3b0c44298fc1c14",
+    "TingbenApp.kt": "e3b0c44298fc1c14",
+    "UiIcons.kt": "e3b0c44298fc1c14",
+    "UiInsets.kt": "e3b0c44298fc1c14",
+    "UiSpec.kt": "e3b0c44298fc1c14",
+    "core/AnnCache.kt": "e3b0c44298fc1c14",
+    "core/Annotator.kt": "e3b0c44298fc1c14",
+    "core/AtomicJson.kt": "e3b0c44298fc1c14",
+    "core/AudioDecode.kt": "e3b0c44298fc1c14",
+    "core/AudioExport.kt": "e3b0c44298fc1c14",
+    "core/AudioLibrary.kt": "e3b0c44298fc1c14",
+    "core/AudioOps.kt": "e3b0c44298fc1c14",
+    "core/AudioTree.kt": "e3b0c44298fc1c14",
+    "core/BatteryGate.kt": "e3b0c44298fc1c14",
+    "core/BookStore.kt": "e3b0c44298fc1c14",
+    "core/ChapterPlan.kt": "e3b0c44298fc1c14",
+    "core/ChapterSplitter.kt": "e3b0c44298fc1c14",
+    "core/ClipBridge.kt": "e3b0c44298fc1c14",
+    "core/ClipLibrary.kt": "e3b0c44298fc1c14",
+    "core/ClipReadLauncher.kt": "e3b0c44298fc1c14",
+    "core/ClipSynth.kt": "e3b0c44298fc1c14",
+    "core/ClipTaskRunner.kt": "e3b0c44298fc1c14",
+    "core/DescPresets.kt": "e3b0c44298fc1c14",
+    "core/Importer.kt": "e3b0c44298fc1c14",
+    "core/KeepAlive.kt": "e3b0c44298fc1c14",
+    "core/ListenState.kt": "e3b0c44298fc1c14",
+    "core/LogUpload.kt": "e3b0c44298fc1c14",
+    "core/LogUploadImages.kt": "e3b0c44298fc1c14",
+    "core/LogUploadPrefs.kt": "e3b0c44298fc1c14",
+    "core/Mixer.kt": "e3b0c44298fc1c14",
+    "core/MixerDraft.kt": "e3b0c44298fc1c14",
+    "core/MixerPresets.kt": "e3b0c44298fc1c14",
+    "core/ModelStore.kt": "e3b0c44298fc1c14",
+    "core/NonVerbal.kt": "e3b0c44298fc1c14",
+    "core/NotifPerm.kt": "e3b0c44298fc1c14",
+    "core/ParamSpec.kt": "e3b0c44298fc1c14",
+    "core/Pipeline.kt": "e3b0c44298fc1c14",
+    "core/PlayNotif.kt": "e3b0c44298fc1c14",
+    "core/PlayQueue.kt": "e3b0c44298fc1c14",
+    "core/PlaySession.kt": "e3b0c44298fc1c14",
+    "core/PlaybackActions.kt": "e3b0c44298fc1c14",
+    "core/Prefs.kt": "e3b0c44298fc1c14",
+    "core/ProduceConfig.kt": "e3b0c44298fc1c14",
+    "core/Producer.kt": "e3b0c44298fc1c14",
+    "core/ReadingState.kt": "e3b0c44298fc1c14",
+    "core/RequestArchive.kt": "e3b0c44298fc1c14",
+    "core/ResumeReceiver.kt": "e3b0c44298fc1c14",
+    "core/SegDrops.kt": "e3b0c44298fc1c14",
+    "core/SegPlan.kt": "e3b0c44298fc1c14",
+    "core/ServiceResume.kt": "e3b0c44298fc1c14",
+    "core/SiteNoise.kt": "e3b0c44298fc1c14",
+    "core/SynthArbiter.kt": "e3b0c44298fc1c14",
+    "core/SynthErrors.kt": "e3b0c44298fc1c14",
+    "core/SynthInput.kt": "e3b0c44298fc1c14",
+    "core/TaskResume.kt": "e3b0c44298fc1c14",
+    "core/TextSplitter.kt": "e3b0c44298fc1c14",
+    "core/TocRules.kt": "e3b0c44298fc1c14",
+    "core/TrialFiles.kt": "e3b0c44298fc1c14",
+    "core/UiErrors.kt": "e3b0c44298fc1c14",
+    "core/UpdateChecker.kt": "e3b0c44298fc1c14",
+    "core/VoiceCache.kt": "e3b0c44298fc1c14",
+    "core/VoiceProfile.kt": "e3b0c44298fc1c14",
+    "core/VoiceRef.kt": "e3b0c44298fc1c14",
+    "core/WavMerger.kt": "e3b0c44298fc1c14",
+    "core/Workbench.kt": "e3b0c44298fc1c14",
+    "diag/EventLog.kt": "e3b0c44298fc1c14",
+    "engine/NativeEngine.kt": "e3b0c44298fc1c14",
+    "gateway/GatewayContract.kt": "e3b0c44298fc1c14",
+    "gateway/GatewayHttp.kt": "e3b0c44298fc1c14",
+    "gateway/GatewayPrefs.kt": "e3b0c44298fc1c14",
+    "gateway/GatewayService.kt": "e3b0c44298fc1c14",
+    "gateway/GatewaySynth.kt": "e3b0c44298fc1c14",
+    "gateway/GatewayUi.kt": "d444294231e59793",
+    "relay/LogUploadClient.kt": "e3b0c44298fc1c14",
+    "relay/RelayClient.kt": "e3b0c44298fc1c14",
+    "relay/RelayContract.kt": "e3b0c44298fc1c14",
+    "relay/RelayHaptics.kt": "e3b0c44298fc1c14",
+    "relay/RelayPrefs.kt": "e3b0c44298fc1c14",
+    "relay/RelayService.kt": "e3b0c44298fc1c14",
+    "relay/RelayUi.kt": "9b362ddaf661ff77"
   }
- }
 }

@@ -12,10 +12,16 @@
      onClick / clickable 数量基线，UI 改动不许把回调带少；
      并守住 danger 只在确认弹窗最终按钮（常态批量动作不准警示实心）。
 
+R428 · ⑤b 回调体哈希：只数声明会被「onClick = { }」清空逻辑骗过——
+     声明数没变，计数守门全绿，功能却没了。现在把每个回调的**花括号体**
+     规范化后逐文件算 sha256 短哈希，与 contracts/ui_function_baseline.json
+     顶层的 callback_bodies 对拍；计数 + 回调体双因子，改了体必须同步基线。
+     哈希与 files 平级，其余 r3xx~r4xx 守门读 ['files'] 的口径一字不动。
+
 纯静态语义判据；沙盒无 Android SDK，静态绿 != 真编译绿。
 用法：python3 scripts/r396_verify.py [--selftest]
 """
-import pathlib, sys, json, re
+import pathlib, sys, json, re, hashlib
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 APP = ROOT / 'app/src/main/java/com/tingben/app'
@@ -73,6 +79,76 @@ def live_counts():
             'clickable': len(re.findall(r'\.clickable\s*\(', t)),
         }
     return out
+
+
+# R428 · 回调体起点：onClick = { / .clickable { / .clickable(...) { 三种写法
+CALLBACK_RE = re.compile(r'(?:onClick\s*=\s*|\.clickable\s*(?:\([^)]*\))?\s*)\{')
+
+
+def callback_bodies(t):
+    """引号 / 注释感知的花括号配对，取出每个回调的完整体，不求解析 Kotlin。"""
+    bodies = []
+    for m in CALLBACK_RE.finditer(t):
+        start = m.end() - 1
+        depth, i = 0, start
+        quote, esc = '', False
+        line_c = block_c = False
+        while i < len(t):
+            c = t[i]
+            nxt = t[i + 1] if i + 1 < len(t) else ''
+            if line_c:
+                if c == '\n': line_c = False
+                i += 1; continue
+            if block_c:
+                if c == '*' and nxt == '/': block_c = False; i += 2; continue
+                i += 1; continue
+            if quote:
+                if esc: esc = False
+                elif c == '\\': esc = True
+                elif c == quote: quote = ''
+                i += 1; continue
+            if c == '/' and nxt == '/': line_c = True; i += 2; continue
+            if c == '/' and nxt == '*': block_c = True; i += 2; continue
+            if c in ('"', "'"): quote = c; i += 1; continue
+            if c == '{': depth += 1
+            elif c == '}':
+                depth -= 1
+                if depth == 0:
+                    bodies.append(t[start + 1:i])
+                    break
+            i += 1
+    return bodies
+
+
+def callback_hash(t):
+    """规范化后按出现顺序拼串取 sha256 前 16 位：清空 / 改写回调体必变。"""
+    norm = []
+    for b in callback_bodies(t):
+        b = re.sub(r'/\*.*?\*/', '', b, flags=re.S)
+        b = re.sub(r'//[^\n]*', '', b)
+        norm.append(re.sub(r'\s+', '', b))
+    return hashlib.sha256('\n'.join(norm).encode('utf-8')).hexdigest()[:16]
+
+
+def live_bodies(overrides=None):
+    """overrides: {相对文件名: 文本}，供 selftest 在内存里注入源码而不碰盘。"""
+    overrides = overrides or {}
+    out = {}
+    for p in sorted(APP.rglob('*.kt')):
+        rel = str(p.relative_to(APP))
+        t = overrides.get(rel)
+        if t is None:
+            t = p.read_text(encoding='utf-8', errors='replace')
+        out[rel] = callback_hash(t)
+    return out
+
+
+def clear_first_onclick(t):
+    """selftest 专用：把第一个 onClick 体清空，但保留声明数（计数守门该全绿）。"""
+    m = re.search(r'onClick\s*=\s*\{', t)
+    if not m:
+        return t
+    return t[:m.start()] + 'onClick = { }' + t[m.end() + 160:]
 
 
 def check(s):
@@ -162,6 +238,28 @@ def check(s):
             if live[f].get(k) != v:
                 e.append('功能守恒: %s 的 %s %s→%s' %
                          (f, k, v, live[f].get(k)))
+
+    # ⑤b R428 · 回调体哈希：计数守门挡不住「onClick = { }」清空逻辑
+    try:
+        bodies_bl = json.loads(s['baseline']).get('callback_bodies')
+    except Exception:
+        bodies_bl = None
+    if not isinstance(bodies_bl, dict) or not bodies_bl:
+        e.append('回调体哈希基线缺失（只数声明会被清空回调体骗过）')
+    else:
+        ov = {}
+        for key, rel in (('ui_spec', 'UiSpec.kt'), ('ui_insets', 'UiInsets.kt'),
+                         ('theme', 'Theme.kt'), ('main', 'MainActivity.kt'),
+                         ('player', 'PlayerSheet.kt'), ('archive', 'ArchiveUi.kt')):
+            if key in s:
+                ov[rel] = s[key]
+        live_b = live_bodies(ov)
+        for f, h in bodies_bl.items():
+            if f not in live_b:
+                e.append('回调体基线: 文件消失 ' + f)
+            elif live_b[f] != h:
+                e.append('回调体被改但基线未维护: ' + f)
+
     if re.search(r'fun dangerAllowed\(inConfirmDialog: Boolean\): Boolean\s*=\s*true', spc):
         e.append('dangerAllowed 恒 true，常态也允许警示色')
     # 常态清空入口不得 warn 实心；确认弹窗最终按钮仍保留 warn
@@ -210,6 +308,12 @@ BAD = [
         'actionColors(UiRole.TERTIARY, palette)', 'palette.warn'))),
     ('业务隔离', lambda d: d.update(ui_spec=d['ui_spec'] + '\ninternal val leaked = "ClipSynth"')),
     ('基线', lambda d: d.update(baseline='{}')),
+    # R428 · 双因子反向注入：计数不变也能被抓
+    ('回调体哈希基线被摘', lambda d: d.update(baseline=json.dumps(
+        {'version': 'R396', 'files': json.loads(d['baseline'])['files']},
+        ensure_ascii=False))),
+    ('清空 onClick 回调体（声明数不变）', lambda d: d.update(
+        archive=clear_first_onclick(d['archive']))),
 ]
 
 
@@ -245,7 +349,9 @@ def main():
                        ('onBtnTertiary', 'btnTertiary'),
                        ('text', 'card'), ('onPrimary', 'primary')]:
             print('  %s %s/%s %.2f:1' % (nm, fg, bg, ratio(p[fg], p[bg])))
-    print(' 功能守恒 %d 个 kt 文件零差异' % len(json.loads(s['baseline'])['files']))
+    bl = json.loads(s['baseline'])
+    print(' 功能守恒 %d 个 kt 文件零差异 · 回调体哈希 %d 个零差异'
+          % (len(bl['files']), len(bl.get('callback_bodies', {}))))
     return 0
 
 

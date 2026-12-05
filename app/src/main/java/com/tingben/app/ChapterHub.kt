@@ -195,14 +195,17 @@ internal fun ChapterHubScreen(
 ) {
     var localTick by remember { mutableStateOf(0) }
     var planTick by remember { mutableStateOf(0) }
-    var showResplit by remember { mutableStateOf(false) }
+    // R433 · 交互态跨配置变更存活：旋屏 / 深色 / 字体缩放不该把弹窗与勾选态全清掉。
+    // 磁盘派生快照（load / disk / hubByChapter / liveSegs / redoKeys / mergeReady）
+    // 仍用 remember —— 它们是重建即对的派生值，存进 savedState 反而会读到旧书旧章。
+    var showResplit by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(resplitRequest) {
         if (resplitRequest > 0) {
             showResplit = true
             EventLog.ui("RESPLIT_OPEN", "from=produce_setup")
         }
     }
-    var resplitBusy by remember { mutableStateOf(false) }
+    var resplitBusy by rememberSaveable { mutableStateOf(false) }
     var resplitPreview by remember { mutableStateOf<Pair<String, Pair<Int, List<String>>>?>(null) }
     val resplitScope = rememberCoroutineScope()
     var loadDone by remember(id, refresh, planTick) { mutableStateOf(false) }
@@ -271,8 +274,16 @@ internal fun ChapterHubScreen(
     val ui by remember(chapters, disk, task) {
         derivedStateOf {
             val d = disk
+            // R434 · 与下方 stalledTask 同一口径：断点真值是档案 phase，不是
+            // 内存 stage。R403 当年只修了主按钮那一半，章行的 stalled 仍只认
+            // 「没完成 / 已停止 / 出错了」——冷启 restore 把 stage 写成
+            // 「上次中断」时按钮已是「继续制作」、章行却还显示「等待中」，
+            // 两处各说各话。补 phase 真值与「空间用完」，旧集合保留作热启兜底。
+            // 实参直接读 st / task，derivedStateOf 的 State 跟踪不丢（R112）。
             val stalled = !st.running && task?.bookId == book.id &&
-                st.stage in listOf("没完成", "已停止", "出错了")
+                (task?.phase in listOf("stopped", "interrupted", "blocked", "reconfirm") ||
+                    st.stage in listOf("没完成", "已停止", "出错了") ||
+                    st.stage == "空间用完")
             chapterStates(d?.first ?: emptyMap(), d?.second ?: emptySet(), chapters,
                 st.running, task?.bookId, task?.only, st.chapterProgress, book.id, stalled)
         }
@@ -280,7 +291,7 @@ internal fun ChapterHubScreen(
 
     // R219 · 勾选框常驻章名左侧，点一下即选中；长按仍进就地菜单。
     var selected by rememberSaveable(book.id) { mutableStateOf<Set<Int>>(emptySet()) }
-    var multiMode by remember(book.id) { mutableStateOf(false) }
+    var multiMode by rememberSaveable(book.id) { mutableStateOf(false) }
     // R264 · 制作中的那一章恒定展开：没有「展开/收起」状态、没有切换按钮、
     // 也不再靠点章名开关。liveChapter 是派生值，收工即无展开体。
     val bookRunning = st.running && task?.bookId == book.id
@@ -318,12 +329,14 @@ internal fun ChapterHubScreen(
     }
     val liveChapter: Int? = if (bookRunning) makingChapter else null
     // R253 · 长按章行弹就地菜单（像桌面右键），与「勾选后进底部批量条」是两组操作。
-    var menuChapter by remember(book.id) { mutableStateOf<Int?>(null) }
-    var segMulti by remember(book.id) { mutableStateOf(false) }
-    var segChecked by remember(book.id) { mutableStateOf(setOf<Int>()) }
+    var menuChapter by rememberSaveable(book.id) { mutableStateOf<Int?>(null) }
+    var segMulti by rememberSaveable(book.id) { mutableStateOf(false) }
+    // Set<Int> 走 rememberSaveable 的 autoSaver：同页 selected 已用同一形态上线多版，
+    // LinkedHashSet / EmptySet 都是 Serializable，Bundle 存得住，不另造自定义 Saver。
+    var segChecked by rememberSaveable(book.id) { mutableStateOf(setOf<Int>()) }
     // R315 · 勾选后菜单的「导出与另存」二级菜单开关；旧的 showQueue（目录页
     // 就地任务浮窗）随浮窗一起撤掉，队列统一进全局任务页。
-    var exportMenu by remember(book.id) { mutableStateOf(false) }
+    var exportMenu by rememberSaveable(book.id) { mutableStateOf(false) }
     // R178 · 真机日志里 17:59:40 STOP → 17:59:41 RESUME 只隔 0.3 秒，
     // R219 · 点进度条滚到正在制作的那一章，不用一章章翻
     val chapterListState = rememberLazyListState()
@@ -348,10 +361,10 @@ internal fun ChapterHubScreen(
     var mergeReady by remember(book.id) { mutableStateOf<Map<Int, Int>>(emptyMap()) }
     // R333 · 回看章：关掉自动开关后小块留着、制作已走到下一章，点章行上的
     // 「待拼」标签把这一章的小块区摊开；仍最多只展开一章，不会整本铺格子。
-    var peekChapter by remember(book.id) { mutableStateOf<Int?>(null) }
+    var peekChapter by rememberSaveable(book.id) { mutableStateOf<Int?>(null) }
     // R333 · 手动拼章进行中：点下去当场锁这一章，不等 mergeBusy 回流，
     // 防止连点把同一章重复拼 / 转码、重复删内部 WAV。
-    var mergingChapter by remember(book.id) { mutableStateOf<Int?>(null) }
+    var mergingChapter by rememberSaveable(book.id) { mutableStateOf<Int?>(null) }
     // R342 · 没拼成章音频的「中间态」章必须一直能摊开：制作走到下一章时，
     // 上一章的小块、重做、收尾条、导出入口都不许被锁死。默认仍显示正在
     // 做的那一章（实时进度不丢），用户点开的章优先；「制作中 · 返回」回默认。
@@ -373,6 +386,16 @@ internal fun ChapterHubScreen(
         }
     }
     val shownChapter: Int? = peekChapter ?: liveChapter
+    // R433 · 单一计算点：当前摊开的这一章是否已固化成章音频。
+    // 旧写法 chapterSegs / segBusyIndex 各判一遍「audio != null || playable」，
+    // SegGridHead 又按小段 WAV 数一遍 hasAudio —— 章行写「已完成 · 章音频」，
+    // 格子头却写「已生成 54/55 段」，用户以为还有一段没做（删段 / 拼章后
+    // 清空中间小块时长期并存）。三处改读这一份真值，口径不再分家。
+    // 普通 val 而非 remember：组合期按 ui + shownChapter 现算，不新增一份状态，
+    // 下游两个 remember 的 key 里本来就含 ui / shownChapter，捕获的一定是最新值。
+    val shownChapterDone = shownChapter?.let { ch ->
+        ui.firstOrNull { it.index == ch }?.let { it.audio != null || it.playable } == true
+    } ?: false
     // R343 · 这一章一旦固化成章音频，回看态自动收起，不摊着一片空格子。
     val diskNow = disk
     LaunchedEffect(peekChapter, localTick, diskNow) {
@@ -445,8 +468,8 @@ internal fun ChapterHubScreen(
         val ch = shownChapter
         // R413 · 已固化成章音频的章，残留重做标记不许再画转圈（真机：第一章
         // 拼好转码完，第一个灰格子还在转）。这些格子只作为留档显示。
-        val chapterDone = ch != null && ui.firstOrNull { it.index == ch }
-            ?.let { it.audio != null || it.playable } == true
+        // R433 · 与 segBusyIndex / SegGridHead 共用 shownChapterDone，不再各判一遍。
+        val chapterDone = shownChapterDone
         if (ch == null) emptyList()
         else (liveSegs.takeIf { liveSegsFor == ch } ?: hubByChapter[ch] ?: emptyList())
             .map { sg ->
@@ -462,9 +485,8 @@ internal fun ChapterHubScreen(
     // 重做中的格子由 pendingRedo 单独认。两者都在格子内转圈，不再让用户
     // 对着一片灰格子猜进度走到哪了。
     val segBusyIndex = remember(chapterSegs, st.running, st.done, shownChapter, liveChapter, ui) {
-        val ch = shownChapter
-        val chapterDone = ch != null && ui.firstOrNull { it.index == ch }
-            ?.let { it.audio != null || it.playable } == true
+        // R433 · 与 chapterSegs / SegGridHead 共用 shownChapterDone，单一真值。
+        val chapterDone = shownChapterDone
         // R333 · 回看的是上一章待固化小块时，不该把「正在合成」套在它头上。
         // R413 · 已固化章更不许套：真机上第一章拼好转码完还在第一个灰格子转。
         if (!st.running || chapterSegs.isEmpty() || shownChapter != liveChapter || chapterDone) null
@@ -1088,6 +1110,8 @@ internal fun ChapterHubScreen(
                                 SegGridHead(chapterSegs, segMulti, segChecked.size,
                                     chapterNo = r.index + 1, running = bookRunning,
                                     spaceFull = spaceFull,
+                                    // R433 · 章行「已完成」与格子头「已生成 N/M」同源。
+                                    chapterDone = shownChapterDone,
                                     onRedo = {
                                         val rows = chapterSegs.filter {
                                             it.index in segChecked && it.hasAudio
@@ -1987,6 +2011,8 @@ private fun RowScope.HubActChip(
 private fun SegGridHead(
     segs: List<SegRow>, multi: Boolean, picked: Int,
     chapterNo: Int, running: Boolean, spaceFull: Boolean,
+    // R433 · 章音频已固化时，网格头不再把「留档小块少几段」写成还差一段没做。
+    chapterDone: Boolean,
     onAll: () -> Unit, onTrial: () -> Unit, onRedo: () -> Unit, onDelete: () -> Unit
 ) {
     val done = segs.count { it.hasAudio }
@@ -1997,7 +2023,12 @@ private fun SegGridHead(
         // 哪种在重做、哪种被删了。这里给一行真实进度 + 一行极简图例。
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             // R401 · 55 段 / 45 段是两章不同，不写章号会被读成同一章跳变。
-            Text("第 $chapterNo 章 · 已生成 $done / ${segs.size} 段", fontSize = 12.sp,
+            Text("第 $chapterNo 章 · 已生成 $done / ${segs.size} 段" +
+                 // R433 · 章音频已拼好、中间小块按设置删过或清空时，格子里的
+                 // hasAudio 数必然小于段数；不补这句就会被读成「还有一段没做」，
+                 // 与章行「已完成 · 章音频」长期打架（删段后真机可见）。
+                 if (chapterDone && done < segs.size)
+                     " · 章音频已拼好，缺的是留档小块" else "", fontSize = 12.sp,
                 fontWeight = FontWeight.Bold, color = palette.text)
             Spacer(Modifier.weight(1f))
             // R401 · 暂停态（主按钮「继续制作」）不能再说「正在往下做」。

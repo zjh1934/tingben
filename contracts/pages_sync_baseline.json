@@ -1,0 +1,18 @@
+{
+  "version": "R431",
+  "note": "三处 Pages 上次同步时的内容指纹，2026-12-04 逐字节核对线上一手（分发仓两页 = docs/pages 真值源，私有仓 = private_variant(relay)），0 漂移。真值源改动后必须跑 python3 scripts/sync_pages.py 同步，再手写更新本文件；CI 的 --check --offline 只读取本文件，不写盘、不联网、不需要凭据。",
+  "targets": {
+    "ting-ben-apk/docs/index.html": {
+      "sha256": "b5b85ac8d19e8928439c9837b7301a896856d4d8fe35bcaf46e3148385dcd040",
+      "bytes": 3541
+    },
+    "ting-ben-apk/docs/relay.html": {
+      "sha256": "7c6ffef3370c48355de35deee3ca24e2a0cb43999d4f1b7db3aa2b8aff8e1047",
+      "bytes": 5170
+    },
+    "tingben-relay/docs/index.html": {
+      "sha256": "44267dfc0750a11ae9f365d3c9086e7c8a75a3649bb8179d2726e3723db3fd75",
+      "bytes": 5437
+    }
+  }
+}

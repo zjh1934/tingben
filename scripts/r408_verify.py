@@ -300,6 +300,13 @@ BAD = [
     ('atom 说明丢了 XML 转义', lambda d: d.update(publish=d['publish'].replace(
         'return html.escape("\\n".join(lines[:10])[:600])',
         'return "\\n".join(lines[:10])[:600]', 1))),
+    # R428 · 发版清理三条反向注入
+    ('发版不删历史主名 APK', lambda d: d.update(publish=d['publish'].replace(
+        '"sha": None', '"sha": "keep"', 1))),
+    ('历史主名清单被摘', lambda d: d.update(publish=d['publish'].replace(
+        'stale', 'old_files'))),
+    ('发版不刷 CDN 缓存', lambda d: d.update(publish=d['publish'].replace(
+        'purge.jsdelivr.net', '', 1))),
 ]
 
 def check(s):
@@ -408,6 +415,14 @@ def check(s):
     # 发版侧不转义就会把 atom 写成非法 XML，App 端必然报「格式异常」。
     if pub.count('html.escape(') < 2:
         e.append('atom 本版说明没做 XML 转义（CHANGELOG 里的尖括号会破 XML）')
+    # R428 · 发版镜像 50MB 上限：每个 APK ≈19MB，攒到 3 个新路径必 403。
+    # 删历史主名 APK（sha=None 的 tree 条目）+ 刷 jsdelivr 缓存，两条都要在。
+    if '"sha": None' not in pub and "'sha': None" not in pub:
+        e.append('发版没删历史主名 APK（会撞 jsdelivr 50MB 上限）')
+    if 'stale' not in pub:
+        e.append('发版没算历史主名 APK 清单')
+    if 'purge.jsdelivr.net' not in pub:
+        e.append('发版没刷 jsdelivr 镜像缓存')
     if 'c.assets.open("changelog.txt")' not in about:
         e.append('关于页没读随包 changelog.txt')
     # R142 闸门一条不放宽：.md 等开发者资料仍禁止进 APK

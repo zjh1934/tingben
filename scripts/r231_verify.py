@@ -102,7 +102,7 @@ def check(f):
     for k in ["@Composable\nprivate fun MergeChapterFooter(",
               'item(key = "merge_footer_${r.index}")',
               "val shownChapter: Int? = peekChapter ?: liveChapter",
-              "var mergingChapter by remember(book.id)",
+              "var mergingChapter by rememberSaveable(book.id)",
               "val canMerge = readyHere > 0 && redoHere == 0 && !busyHere",
               "r.index, parts,",
               "AudioOps.mergeChapter(c, book.id, book.title,"]:
@@ -258,7 +258,7 @@ def selftest():
         ("收尾条被摘", "hub", 'item(key = "merge_footer_${r.index}")', ""),
         ("旧大蓝条回潮", "hub",
          'item(key = "merge_footer_${r.index}")', 'item(key = "merge_bar_${r.index}")'),
-        ("防连点被摘", "hub", "var mergingChapter by remember(book.id)", ""),
+        ("防连点被摘", "hub", "var mergingChapter by rememberSaveable(book.id)", ""),
         ("R335 异常时没解锁", "hub",
          "mergingChapter = null\n                                                localTick++",
          "localTick++"),

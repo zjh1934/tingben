@@ -7,6 +7,10 @@
 都由官方维护。本脚本只做官方不重复的静态检查：
 
   · Root / Meta / Code 三卷格式、标签字典、FRAS 四段、S 配额、R 引用
+  · R428 · 标签指纹：importance 位决定 S 配额（C9-8≤600 / C7-4≤200 /
+    C3-1≤50），字典校验只管前两位，把小文件的 [XX3T] 改成 [XX9T] 就能
+    静默换 600 字配额。现在把每条 (rel, tag) 算成指纹写进官方 Baseline，
+    标签一改而基线没同步就红；--refresh 同步重算。
   · 噪声边界与私有拓扑（本机路径 / 凭据不进资产）
   · 官方负空间 exclude 规则不被整体摘掉
   · 读官方 Baseline 发现「代码改了、索引没维护」的漂移
@@ -158,6 +162,17 @@ def quota_of(tag):
     return 600 if c >= 8 else (200 if c >= 4 else 50)
 
 
+def tag_fingerprint(entries):
+    """R428 · 标签是 S 配额的授权凭据，任何标签改动都要同步基线。
+
+    parse_index 只校验前两位字典与第 4 位规模，importance 位（tag[2]）由人写，
+    改它能单方面放大配额。指纹把 (rel, tag) 全量固化进 Baseline：抬标签 /
+    降标签 / 换规模位而没维护基线，一律红。
+    """
+    raw = "\n".join("%s=%s" % (rel, tag) for rel, tag, _, _ in entries)
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
 def lookup(keyword, state=None):
     """按文件名 / 标签 / F/R/A/S 内容查地图，给「新会话先读地图」用。
 
@@ -298,6 +313,10 @@ def check(state=None):
                 rec.get("sha256") != sha_of(rel) or rec.get("size") != size_of(rel)):
             e.append("受管文件已改但索引/基线未维护：%s（按官方 aoci baseline/index 流程维护，不跑 --refresh 重烧）" % rel)
 
+    # 7b · R428 标签指纹：防「改 importance 标签换更大 S 配额」的静默绕过
+    if base.get("code_tag_fingerprint") != tag_fingerprint(entries):
+        e.append("标签变更未同步基线（抬/降 importance 换 S 配额会被拦）")
+
     # 8 · 挂进 CI 与现行清单
     if "python3 scripts/aoci_check.py --selftest" not in txt["ci"]:
         e.append("CI 没挂 aoci_check.py")
@@ -345,8 +364,10 @@ def refresh():
         files[rel] = {"role": "index", "sha256": h, "size": size_of(rel),
                       "normalized_sha256": h}
     BASELINE.parent.mkdir(parents=True, exist_ok=True)
+    entries, _ = parse_index(read(p))   # R428 · 索引定稿后连标签指纹一起固化
     atomic_write(BASELINE, json.dumps(
-        {"version": 1, "created_at": old_created, "updated_at": now, "files": files},
+        {"version": 1, "created_at": old_created, "updated_at": now, "files": files,
+         "code_tag_fingerprint": tag_fingerprint(entries)},
         ensure_ascii=False, indent=2, sort_keys=True) + "\n")
     print("刷新完成：%d 个受管对象，%s" % (len(want), BASELINE.relative_to(ROOT)))
 
@@ -376,11 +397,19 @@ def selftest():
         ("CI 漏挂", "ci", "python3 scripts/aoci_check.py --selftest", ""),
         ("现行清单漏登记", "r135", '"aoci_check.py"', '"aoci_check_OLD.py"'),
         ("基线哈希被改", "baseline", "", ""),
+        # R428 · 低配额条目把 importance 从 3 抬到 9：S 段 41 字不超任何配额，
+        # 字典/规模判据全绿，只有标签指纹能拦住这次静默授权放大
+        ("降标签绕过配额", "code", "[FV3T]", "[FV9T]"),
+        ("标签指纹被摘", "baseline", "", ""),
     ]
     bad = 0
     for name, key, needle, repl in cases:
         st = dict(base)
-        if key == "baseline":
+        if name == "标签指纹被摘":
+            b = json.loads(read(BASELINE))
+            b.pop("code_tag_fingerprint", None)
+            st["baseline"] = json.dumps(b, ensure_ascii=False)
+        elif key == "baseline":
             st[key] = json.dumps({"version": 1, "files": {}}, ensure_ascii=False)
         elif key == "cfg":
             st[key] = cfg.replace(needle, repl)

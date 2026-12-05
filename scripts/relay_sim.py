@@ -7,11 +7,23 @@
 → 结束震动 → 删请求（正文即用即删）→ 调用方取回压缩音频」跑得通。
 同时验：开始/结束/失败三种震动节奏互不相同、并发锁 1、超长与空文字的失败路径、
 状态与日志一句正文都不落。
+
+R428 · 补上 R406 审查 C 欠的「与 Kotlin 不同构」三处：
+  · 让路不再无条件：累计 yield_ms，到 SynthArbiter.awaitAndAcquire 默认的
+    180_000ms 公平上限就放本地入口，不让书干等；
+  · busy 分支写 defer_streak / yield_ms，对齐 RelayService 的 busyStreak /
+    RELAY_DEFER 与 60s 慢档，不再一轮到底看不出让了几轮；
+  · 过期 sha 重取：对齐 RelayClient.putObj 的「GET sha → PUT，422/409 重取
+    一次再 PUT」，显式开 TOCTOU 场景验证并发改过文件仍能闭环。
 用法：python3 scripts/relay_sim.py
 """
 import base64, hashlib, json, sys
 
 MAX_CHARS = 1500
+# R428 · 对齐 SynthArbiter.REMOTE_WAIT_MS / awaitAndAcquire(timeoutMs=180_000L)
+# 与 RelayContract.MAX_BACKOFF_MS=60000L 的慢档。
+YIELD_TIMEOUT_MS = 180_000
+YIELD_TICK_MS = 60_000
 START_TIMINGS = (0, 55, 90, 55)
 START_AMPS = (0, 170, 0, 170)
 DONE_TIMINGS = (0, 70, 60, 70, 60, 150)
@@ -30,6 +42,11 @@ class Repo:
         self.producer_yielded = False
         self.remote_batch = 0
         self.log = []        # 只记字符数与短原因，绝不落正文
+        # R428 · 与 Kotlin 同构的让路 / 回写状态
+        self.yield_ms = 0            # 累计让路毫秒，到 180s 公平上限放本地入口
+        self.defer_streak = 0        # 连续让路轮数，对齐 RelayService.busyStreak
+        self.stale_next_put = False  # 显式开一次「GET 之后文件被并发改过」的 TOCTOU
+        self.put_retries = 0         # 422 后重取 sha 的次数，只准一次
 
     def put(self, path, raw, sha=None):
         # R404 · GitHub Contents API：更新已存在文件必须带当前 sha，否则 422。
@@ -43,6 +60,26 @@ class Repo:
     def put_compat(self, path, raw):
         """模拟 R404 客户端：先 GET 拿 sha 再 PUT，新建/更新都走得通。"""
         return self.put(path, raw, sha=self.sha(path))
+
+    def put_with_retry(self, path, raw):
+        """R428 · 对齐 RelayClient.putObj：GET sha → PUT；422/409 重取一次再 PUT。
+
+        默认路径与 put_compat 完全一致；只有 stale_next_put 打开时才制造
+        「GET 之后文件被并发改过」的窗口，验证过期 sha 能被重取救回来。
+        非 422 的失败原样上抛，绝不静默重试（对齐 Kotlin 的 e.code 判定）。
+        """
+        sha = self.sha(path)
+        if not self.stale_next_put:
+            return self.put(path, raw, sha=sha)
+        self.stale_next_put = False
+        self.f[path] = b'concurrent-write'   # 并发方在我们 GET 之后改了文件
+        try:
+            return self.put(path, raw, sha=sha)   # 手里这把 sha 已过期
+        except AssertionError as ex:
+            if '422' not in str(ex):
+                raise
+            self.put_retries += 1
+            return self.put(path, raw, sha=self.sha(path))  # 按最新 sha 再试一次
 
     def get(self, path):
         return self.f.get(path)
@@ -104,7 +141,12 @@ def phone_cycle(repo, enabled=True, token_ok=True, preset='device-local'):
         if blob: st['sha'] = blob
         if audio: st['bytes'] = len(repo.get(audio) or b'')
         if reason: st['reason'] = reason[:80]
-        repo.put_compat('status/' + rid + '.json', json.dumps(st, ensure_ascii=False).encode('utf-8'))
+        payload = json.dumps(st, ensure_ascii=False).encode('utf-8')
+        # R428 · 默认仍是 GET sha → PUT；只有显式开了 TOCTOU 才走 422 重取模式
+        if repo.stale_next_put:
+            repo.put_with_retry('status/' + rid + '.json', payload)
+        else:
+            repo.put_compat('status/' + rid + '.json', payload)
         repo.delete(qpath, sha)              # 正文即用即删，成功失败都删
 
     if not text.strip() or chars > MAX_CHARS:
@@ -114,18 +156,32 @@ def phone_cycle(repo, enabled=True, token_ok=True, preset='device-local'):
     # R405 · 书正在做整本：不再回 busy 排队，而是让书在段边界释放引擎，
     # 这一批远端连续做完。模拟 Producer.yieldToRemoteIfNeeded 的握手结果。
     if repo.producer_running and not repo.producer_yielded:
-        repo.producer_yielded = True
-        repo.log.append('producer_yield: 书在这一小段后让路')
+        if repo.yield_ms >= YIELD_TIMEOUT_MS:
+            # R428 · 公平上限：真遇上源源不断的远端，也放书跑一段，不饿死。
+            # 对齐 Producer.yieldToRemoteIfNeeded 的 MAX_YIELD_WAIT_MS 出口。
+            repo.producer_running = False
+            repo.producer_yielded = True
+            repo.log.append('yield_timeout: 让路到 180s 上限，放本地入口')
+        else:
+            repo.producer_yielded = True
+            repo.yield_ms += YIELD_TICK_MS
+            repo.log.append('producer_yield: 书在这一小段后让路 · yield_ms=%d'
+                            % repo.yield_ms)
     if repo.busy:
         # R401 · 用户试听 / 另一条远端占着引擎（整本制作已由上面让路）：
         # 写「排队态」让调用方可预期，但**不判 failed、不删 queue、不震动**。
         # 旧版这里只保留请求、不回状态；更早的真机实现甚至走 RELAY_FAIL
         # 把请求删掉，文字白上传、音频永远拿不到。
+        # R428 · 对齐 RelayService 的 busyStreak / RELAY_DEFER 与 60s 慢档
+        repo.defer_streak += 1
+        repo.yield_ms += YIELD_TICK_MS
         st = {'state': 'busy', 'v': 1, 'chars': chars,
-              'reason': '本机正忙', 'retry_after_ms': 60000, 'ts': 0}
+              'reason': '本机正忙', 'retry_after_ms': 60000, 'ts': 0,
+              'defer_streak': repo.defer_streak, 'yield_ms': repo.yield_ms}
         repo.put_compat('status/' + rid + '.json',
                         json.dumps(st, ensure_ascii=False).encode('utf-8'))
-        repo.log.append('busy: 写排队态、保留请求、不删不震')
+        repo.log.append('busy: 写排队态、保留请求、不删不震 · 连续 %d 轮'
+                        % repo.defer_streak)
         return False
 
     repo.haptics.append(('start', START_TIMINGS, START_AMPS))
@@ -273,6 +329,42 @@ def main():
     ck('40 补做后请求文件即用即删', 'queue/' + rid5 + '.json' not in r5.f)
     ck('41 排队态不落正文', '本机正忙时来的这一句' not in
        json.dumps(st5))
+
+    # R428 · 与 Kotlin 同构：让路计时 / 180s 公平上限 / 过期 sha 重取
+    r9 = Repo(); r9.producer_running = True
+    rid9 = submit(r9, '让路计时这一句')
+    phone_cycle(r9)
+    ck('42 让路累计 yield_ms（对齐 60s 慢档）', r9.yield_ms == YIELD_TICK_MS)
+    ck('43 让路上限常量对齐 Kotlin 的 180s',
+       YIELD_TIMEOUT_MS == 180_000 and r9.yield_ms < YIELD_TIMEOUT_MS)
+    r9.producer_yielded = False
+    r9.yield_ms = YIELD_TIMEOUT_MS
+    submit(r9, '让路到上限后这一句')
+    phone_cycle(r9)
+    ck('44 到 180s 上限后不再无条件让路（公平上限）',
+       not r9.producer_running and any('yield_timeout' in x for x in r9.log))
+
+    r10 = Repo(); rid10 = submit(r10, '连续忙这一句'); r10.busy = True
+    phone_cycle(r10); phone_cycle(r10)
+    st10 = json.loads(r10.get('status/' + rid10 + '.json').decode('utf-8'))
+    ck('45 连续忙写 defer_streak / yield_ms（对齐 busyStreak / RELAY_DEFER）',
+       st10.get('defer_streak') == 2 and st10.get('yield_ms') == 2 * YIELD_TICK_MS)
+    ck('46 让路状态仍不落正文', '连续忙这一句' not in json.dumps(st10))
+
+    r11 = Repo(); rid11 = submit(r11, '过期 sha 这一句')
+    r11.stale_next_put = True
+    phone_cycle(r11)
+    st11, raw11 = client_fetch(r11, rid11)
+    ck('47 过期 sha 触发 422 后只重取一次', r11.put_retries == 1)
+    ck('48 重取后整条仍闭环：done / 音频可取 / 正文即删',
+       st11['state'] == 'done' and raw11 is not None and
+       'queue/' + rid11 + '.json' not in r11.f)
+    ck('49 重取后的 status 仍是可解析 JSON 且 sha 对得上',
+       isinstance(st11, dict) and r11.sha(st11['audio']) == st11['sha'])
+
+    r12 = Repo(); r12.put('x.json', b'old')
+    r12.put_with_retry('x.json', b'new')
+    ck('50 没有并发改动时不走重取', r12.put_retries == 0 and r12.get('x.json') == b'new')
 
     bad = [n for n, ok in results if not ok]
     print('\n汇总 %d/%d 通过' % (len(results) - len(bad), len(results)))

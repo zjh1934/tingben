@@ -143,7 +143,8 @@ for name, which, old, new in INJECT:
         print("  反向注入 %-18s 拦下 %d 条" % (name, len(got)))
 
 KEEP = [
-    "app/src/main/assets/prompt_zh.txt",
+    # R429 · 与 r40 同源：删掉的提示词资产不再列进守恒清单，
+    # 不留靠 .exists() 过滤的空条目；下面只列真实存在的文件。
     "app/src/main/java/com/tingben/app/core/Pipeline.kt",
     "app/src/main/java/com/tingben/app/core/AudioLibrary.kt",
     "app/src/main/java/com/tingben/app/core/PlayQueue.kt",

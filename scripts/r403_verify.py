@@ -156,10 +156,14 @@ def check(s):
     h, rs, pr, cl, ab, ci = (s['hub'], s['resume'], s['producer'],
                              s['clip'], s['arbiter'], s['ci'])
     # ① 断点判定：必须认档案 phase，且保留旧 stage 集合兜底
-    for tok in ['task?.phase in listOf("stopped", "interrupted", "blocked", "reconfirm")',
-                'listOf("没完成", "已停止", "出错了")']:
-        if tok not in h:
-            e.append('断点判定缺: ' + tok[:56])
+    # R434 · 判据改准不放宽：ui 的章行 stalled 也接到 phase 真值，与下方
+    # stalledTask 两处同源（章行与主按钮不再各判一遍）。从「存在」升级为
+    # 「恰好两处」，顺带锁住「第二处同名锚」——只删一处必须照样红。
+    phase_tok = 'task?.phase in listOf("stopped", "interrupted", "blocked", "reconfirm")'
+    if h.count(phase_tok) != 2:
+        e.append('断点判定没两处同源: ' + phase_tok[:56])
+    if 'listOf("没完成", "已停止", "出错了")' not in h:
+        e.append('断点判定缺旧 stage 集合兜底')
     # ② 防覆盖闸
     for tok in ['HUB_START_GUARD', 'val pending = task?.takeIf {',
                 'if (only == null && pending != null) {',
@@ -210,8 +214,12 @@ def check(s):
     return e
 
 BAD = [
+    # R434 · 两处同源后改成全量替换：只删一处会被另一处顶替成假绿
+    # （R427 的 r209 / R433 都踩过这个「第二处同名锚」坑）。
     ('断点判定退回只认 stage', lambda d: d.update(hub=d['hub'].replace(
-        'task?.phase in listOf("stopped", "interrupted", "blocked", "reconfirm") ||\n            ', '', 1))),
+        'task?.phase in listOf("stopped", "interrupted", "blocked", "reconfirm") ||', ''))),
+    ('两处断点判定分家', lambda d: d.update(hub=d['hub'].replace(
+        'task?.phase in listOf("stopped", "interrupted", "blocked", "reconfirm") ||', '', 1))),
     ('防覆盖闸被摘', lambda d: d.update(hub=d['hub'].replace(
         'HUB_START_GUARD', 'HUB_START', 1))),
     ('防覆盖闸不拦了', lambda d: d.update(hub=d['hub'].replace(

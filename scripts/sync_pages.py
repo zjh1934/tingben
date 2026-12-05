@@ -14,13 +14,22 @@
 Pages 实际托管在 **ting-ben-apk/docs/**（homepage 指向它），不是源码仓。
 私有仓那份只是仓库内备份，不托管 Pages，所以相对链接要换成绝对地址。
 
+R431 · 把「CI 里挂 --check 只读校验」这条欠账落地：
+  · --check 从「只报告」改成**有差异就非零退出**，CI 才拦得住线上漂移；
+  · 新增 --check --offline：不联网、不需要 GH_PAT，用 contracts/ 里手写固化的
+    三处内容指纹校验「真值源改了但没同步」。静态阶段每次 push 都跑，稳定可复现；
+  · 发版后另挂带 GH_PAT 的联网 --check，真查线上三处页面；两步都只读、不写。
+
 用法：
-  python3 scripts/sync_pages.py --check   # 只报告差异，不写
-  python3 scripts/sync_pages.py           # 同步（GH_PAT 环境变量，CI Secret）
+  python3 scripts/sync_pages.py --check --offline  # 离线只读，无凭据
+  python3 scripts/sync_pages.py --check           # 联网只读（GH_PAT），有差异红
+  python3 scripts/sync_pages.py                  # 同步（GH_PAT 环境变量，CI Secret）
 
 令牌只从环境变量读，不落盘、不打印。更新已存在文件必须带 sha（R404 教训）。
+指纹快照由维护者手写，脚本只读不写盘。
 """
 import base64
+import hashlib
 import json
 import os
 import pathlib
@@ -59,6 +68,60 @@ TARGETS = [
     ("tingben-relay", "docs/index.html", "@private"),
 ]
 
+# R431 · 上次同步时三处内容的指纹，手写维护（脚本只读，不写盘、不联网）。
+SNAPSHOT = ROOT / "contracts" / "pages_sync_baseline.json"
+
+
+def local_targets():
+    """三处托管位置应有的内容：两页真值源 + 私有仓备份变体。"""
+    index = (ROOT / "docs/pages/index.html").read_text(encoding="utf-8")
+    relay = (ROOT / "docs/pages/relay.html").read_text(encoding="utf-8")
+    return {
+        "ting-ben-apk/docs/index.html": index,
+        "ting-ben-apk/docs/relay.html": relay,
+        "tingben-relay/docs/index.html": private_variant(relay),
+    }
+
+
+def offline_check():
+    """R431 · 无凭据、不联网：真值源相对上次同步是否漂移。
+
+    抓的是 R411 之后最容易漏的一步——改了 docs/pages/ 却没跑同步，
+    线上 Pages 会一直停在旧内容。联网 --check 抓「线上被人改了」，
+    这一步抓「本地改了没推」，两者互补。
+    """
+    if not SNAPSHOT.exists():
+        print("缺指纹快照：contracts/pages_sync_baseline.json")
+        return 1
+    try:
+        targets = json.loads(SNAPSHOT.read_text(encoding="utf-8")).get("targets", {})
+    except (ValueError, OSError) as ex:
+        print("指纹快照不可读：%s" % ex)
+        return 1
+    local = local_targets()
+    bad = []
+    if set(targets) != set(local):
+        bad.append("快照目标清单与三处托管位置不一致：%s"
+                   % sorted(set(targets) ^ set(local)))
+    for name, want in local.items():
+        rec = targets.get(name)
+        if not isinstance(rec, dict):
+            continue
+        raw = want.encode("utf-8")
+        h = hashlib.sha256(raw).hexdigest()
+        if rec.get("sha256") != h or rec.get("bytes") != len(raw):
+            bad.append("%s 真值源已变（%dB / %s），需同步 Pages 后手写更新快照"
+                       % (name, len(raw), h[:16]))
+    if bad:
+        for x in bad:
+            print("漂移 " + x)
+        print("离线校验 FAIL %d 项（--check --offline，未写入、未联网）" % len(bad))
+        return 1
+    for name in sorted(local):
+        print("一致  %-36s %dB" % (name, len(local[name].encode("utf-8"))))
+    print("离线校验 PASS · 三处真值源与上次同步快照零漂移")
+    return 0
+
 
 def api(repo, method, path, data=None, timeout=60):
     url = "https://api.github.com/repos/zjh1934/" + repo + path
@@ -79,12 +142,16 @@ def remote(repo, path):
 
 
 def main():
-    if not T:
-        sys.exit("缺少 GH_PAT")
     check = "--check" in sys.argv
-    index = (ROOT / "docs/pages/index.html").read_text(encoding="utf-8")
-    relay = (ROOT / "docs/pages/relay.html").read_text(encoding="utf-8")
-    src = {"index.html": index, "relay.html": relay, "@private": private_variant(relay)}
+    # R431 · 离线只读校验不需要凭据、不碰网络，必须排在令牌检查前面
+    if "--offline" in sys.argv:
+        return offline_check()
+    if not T:
+        sys.exit("缺少 GH_PAT（只读离线校验用 --check --offline，不需要凭据）")
+    local = local_targets()
+    src = {"index.html": local["ting-ben-apk/docs/index.html"],
+           "relay.html": local["ting-ben-apk/docs/relay.html"],
+           "@private": local["tingben-relay/docs/index.html"]}
 
     changed = 0
     for repo, path, key in TARGETS:
@@ -111,7 +178,12 @@ def main():
                      (repo, path, st, str(d)[:180]))
         print("   已写入", st)
     print("差异 %d 处%s" % (changed, "（--check，未写入）" if check else "，已同步"))
+    # R431 · 只读校验发现漂移必须让 CI 红；以前只打印、退出码恒 0，挂了也白挂。
+    if check and changed:
+        print("只读校验 FAIL：线上 Pages 落后于 docs/pages 真值源，请跑一次同步")
+        return 1
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

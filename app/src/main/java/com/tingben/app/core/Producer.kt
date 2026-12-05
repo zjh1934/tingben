@@ -373,13 +373,17 @@ object Producer {
                 val stopped = t.copy(phase = "stopped",
                     stage = _state.value.stage, done = _state.value.done,
                     updatedAt = System.currentTimeMillis())
+                // R432 · 先落盘再同步内存：旧顺序先写内存后写盘，进程若在两者之间
+                // 被杀，档案仍是 running → restore() 把它转成 interrupted → 冷启动
+                // 自动续跑，用户「点了停止」反而被偷偷跑起来。反过来先落盘，中间
+                // 被杀档案已是 stopped，内存随进程一起没了，不存在脏态窗口。
+                TaskResume.save(c, stopped)
                 // 同步内存态：否则 finally 会按 running 再标成 interrupted，
                 // 下次开软件就被当成崩溃中断而自动续跑，违背用户主动停止的意图。
                 current = stopped
                 // R362 · 档案的内存镜像也跟着同步：目录页读 Producer.resume
                 // 拿 done / only，不同步就停在启动时的 done=0，暂停后整本条也归零。
                 _resume.value = stopped
-                TaskResume.save(c, stopped)
             }
             ProduceService.stopping(c)
         }
@@ -419,8 +423,13 @@ object Producer {
      */
     private fun halted(ignoredDone: Int, total: Int, failed: Int): Progress {
         val done = _state.value.done.coerceIn(0, total.coerceAtLeast(0))
+        // R432 · 停机出口必须把逐章表一起带过去。旧写法这里 new Progress(...) 不带
+        // chapterProgress，_state 被换成空表；下次 start() 的 prior.chapterProgress
+        // 就是空表，开局三帧全空 → 目录页转圈钉回第一章、下球退化成单球哨兵。
+        // 八处停机出口都走 halted()，这里补上就等于八处同源。
         return Progress(false, "已停止", done, total, failed,
-            "已停在 $done/$total 段，已做好的都留着。点「继续制作」从这接着跑。")
+            "已停在 $done/$total 段，已做好的都留着。点「继续制作」从这接着跑。",
+            chapterProgress = _state.value.chapterProgress)
     }
 
     fun hasProgress(c: Context, bookId: String, only: Set<Int>?) =
@@ -520,7 +529,7 @@ object Producer {
                     // 与 halted() 同源，一律以当前 _state 的 done/total 为准。
                     val p0 = _state.value
                     _state.value = Progress(false, "出错了", p0.done, p0.total, 0,
-                        "制作中断：" + (t.message ?: ""))
+                        "制作中断：" + (t.message ?: "")).copy(chapterProgress = p0.chapterProgress)
                     markInterrupted("出错中断")
                 }
             } finally {
@@ -563,8 +572,17 @@ object Producer {
         // 已做好的 203/26678 从档案里抹掉，下一轮 start() 只能从 0 开局。
         // phase/stage 仍按 R175 落 blocked，断链循环照旧防住；只留真值。
         val kept = _state.value
-        _state.value = Progress(false, stage, kept.done, kept.total, 0, msg)
+        _state.value = Progress(false, stage, kept.done, kept.total, 0, msg).copy(chapterProgress = kept.chapterProgress)
         val t = current ?: return
+        // R432 · 用户已经点过停止 / 任务已完成或待重认：异常早退不许把 phase 改写成
+        // blocked，也不许把「已停止」吞掉。旧写法无条件覆盖，停止后恰好撞上模型
+        // 缺件早退时，档案变 blocked，弹窗文案与自动续跑守卫全按错的态决策。
+        if (t.phase == "stopped" || t.phase == "done" || t.phase == "reconfirm") {
+            _state.value = kept.copy(running = false)
+            EventLog.log(EventLog.Kind.PIPELINE, "PRODUCE_ABORT_GUARDED",
+                "phase=${t.phase} · 异常早退不覆盖用户已停止的任务")
+            return
+        }
         val blocked = t.copy(phase = "blocked", stage = stage,
             done = kept.done, total = kept.total,
             updatedAt = System.currentTimeMillis())
@@ -577,6 +595,11 @@ object Producer {
     private fun markInterrupted(stage: String) {
         val c = appCtx ?: return
         val t = current ?: return
+        // R432 · 「手动停止绝不自动续跑」的最后一道闸：catch / finally 都可能
+        // 在用户点停止之后才走到这里，旧写法无条件把 phase 改写成 interrupted，
+        // 冷启动 restore() 就把它当崩溃中断自动跑起来，暂停后继续全乱。
+        // 已停止 / 没开始成功 / 待重认 / 已完成 一律不覆盖。
+        if (t.phase in setOf("stopped", "blocked", "reconfirm", "done")) return
         val fixed = t.copy(phase = "interrupted", stage = stage,
             done = _state.value.done, total = _state.value.total.coerceAtLeast(t.total),
             updatedAt = System.currentTimeMillis())
@@ -1334,13 +1357,17 @@ object Producer {
                     }
                     if (!ok) {
                         synthFails++
-                        _state.value = Progress(false, "没完成", i, annotated.size,
-                            gateFails + synthFails,
-                            "第 ${i + 1} 段没生成声音（${SynthErrors.reason(lastCode, false)}）；" +
-                                "前面 ${wavs.size} 段都留着，" +
+                        // R432 · 旧写法把 done 写成循环下标 i、逐章表整个丢掉：
+                        // 续跑时前 N 段已落盘，i 从 0 起，段一失败进度就归零；
+                        // 下次继续又从空逐章表开局。一律走 halted() 同源真值。
+                        val stoppedHere = halted(i, annotated.size, gateFails + synthFails)
+                        _state.value = stoppedHere.copy(
+                            stage = "没完成",
+                            message = "第 ${i + 1} 段没生成声音（${SynthErrors.reason(lastCode, false)}）；" +
+                                "前面 ${stoppedHere.done} 段都留着，" +
                                 "点「继续制作」从这一段接着做，不会重算切分")
                         EventLog.log(EventLog.Kind.PIPELINE, "TTS_SEG_ABORT",
-                            "seg=${i + 1} code=$lastCode kept=${wavs.size}")
+                            "seg=${i + 1} code=$lastCode kept=${stoppedHere.done}")
                         return
                     }
                     if (cancelRequested) {
@@ -1459,7 +1486,8 @@ object Producer {
                 // 点下去第一段就再撞空间预算退出，用户以为「继续」坏了。改成可辨识态。
                 _state.value = Progress(false, "空间用完", _state.value.done, annotated.size,
                     gateFails + synthFails,
-                    "空间用完了，已做好 ${_state.value.done} 段并都留着；清出空间后再点「继续制作」")
+                    "空间用完了，已做好 ${_state.value.done} 段并都留着；清出空间后再点「继续制作」",
+                    chapterProgress = _state.value.chapterProgress)
                 EventLog.log(EventLog.Kind.PIPELINE, "STORAGE_PARTIAL_STOP",
                     "kept=${wavs.size} newly=$newlyWritten total=${annotated.size} free=$freeBytes")
                 return
@@ -1478,7 +1506,8 @@ object Producer {
         }
 
         emit("正在按章整理", annotated.size, annotated.size, gateFails + synthFails,
-            "正在把各章的小块拼成章音频…")
+            "正在把各章的小块拼成章音频…",
+            chapterProgress = _state.value.chapterProgress)
         // R272 · 用户口径：一本书拼成一份整本.wav 会把手机撑爆，不要整本大文件。
         // 唯一成品形态是「一章一个音频」：主循环已在每章边界 mergeChapterAuto
         // 逐章拼好（R300），这里只补漏——边界没拼成的章才进 byCh。

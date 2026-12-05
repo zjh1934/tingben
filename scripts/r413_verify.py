@@ -259,8 +259,14 @@ def check(s):
                 'Text("正在制作第 ${(liveChapter ?: 0) + 1} 章$segHint"']:
         if tok not in hub:
             e.append('目录页定位缺: ' + tok[:58])
-    if hub.count('val chapterDone = ch != null && ui.firstOrNull { it.index == ch }') != 2:
-        e.append('已固化章判定没在 chapterSegs 与 segBusyIndex 各写一份')
+    # R433 · 判据改准不放宽：两处仍各自持有 chapterDone 判定（不许把
+    # 「已固化章零转圈」的闸摘掉），但改成从单一真值点 shownChapterDone 取值；
+    # 同时要求真值点本身带磁盘完成口径，不许退化成只认内存态或写死 false。
+    if hub.count('val chapterDone = shownChapterDone') != 2:
+        e.append('已固化章判定没在 chapterSegs 与 segBusyIndex 各留一处')
+    if 'val shownChapterDone = shownChapter?.let { ch ->' not in hub or \
+            'it.audio != null || it.playable' not in hub:
+        e.append('单一章完成真值点被摘或丢了磁盘口径')
     if 'if (scope != null && k !in scope) continue' in hub:
         e.append('makingChapter 退回只认内存态 key 的旧写法')
 
