@@ -90,7 +90,11 @@ CURRENT_VERIFIERS = ["r131_verify.py", "r132_verify.py", "r133_verify.py",
             # R437 · 目录页 IO 降频（diskKey / 两个 effect / 心跳 / segBusyIndex）与跳章诊断真值，CI 挂正向 + 反向注入
             "r437_verify.py",
             # R438 前置 · 跳章诊断真值纯内存复刻（旧记录按未知 / S<P 才下半成品结论），主循环零改动，CI 挂正向 + 反向注入
-            "r438_diag_verify.py"]
+            "r438_diag_verify.py",
+            # R440 · 1.1.79 首份真机日志落地：开局即写 CHAPTER_COVERED_STATE 不等 flushSkip / 更新缓存按已装版本失效 / 主循环判定链零改动，CI 挂正向 + 反向注入
+            "r440_verify.py",
+            # R441 · 断点续跑「连不上 / 不知道去合成哪里」：seed 帧不承诺会掉的数 / 扫盘写出从第 N 段（第 M 章）接着做 / RESUME_TARGET 对账留痕，判定链零改动，CI 挂正向 + 反向注入
+            "r441_verify.py"]
 
 # R141 建立、R160 补第 6 项的轻量自检清单：改码轮只跑这 6 项，全套留到发版轮。
 # 换了三项：退役页统一守门（原来 17 个壳脚本各起一次）、最近两批 R140/R139。

@@ -751,6 +751,16 @@ jobs:
         run: python3 scripts/r438_diag_verify.py
       - name: R438 前置诊断判据守门（反向注入）
         run: python3 scripts/r438_diag_verify.py --selftest
+      # R440 · 第一份 1.1.79 真机日志落地：开局即写覆盖诊断 / 更新缓存按已装版本失效
+      - name: R440 真机日志落地守门（正向）
+        run: python3 scripts/r440_verify.py
+      - name: R440 真机日志落地守门（反向注入）
+        run: python3 scripts/r440_verify.py --selftest
+      # R441 · 断点续跑「连不上 / 不知道去合成哪里」：seed 帧不承诺会掉的数、扫盘写出续跑目标
+      - name: R441 续跑目标与进度对账守门（正向）
+        run: python3 scripts/r441_verify.py
+      - name: R441 续跑目标与进度对账守门（反向注入）
+        run: python3 scripts/r441_verify.py --selftest
       # R393 · 审计发现：下面这些早期批次守门在 CI 里只跑 --selftest（反向注入），
       # 正向 check() 从没执行过 —— CI 绿只能证明「守门自己没坏」，不能证明源码合规。
       # 本地实测 46 个正向全绿，用一个批量步骤补齐，不新增文件、不重排已有步骤。

@@ -478,9 +478,15 @@ object Producer {
             planEpoch = ChapterPlan.epoch(c, book.id))
         appCtx?.let { TaskResume.save(it, current!!) }
         _resume.value = current
+        // R441 · 1.1.79 真机日志实证：这帧的 seedDone 取自 TaskResume.realProgress
+        // （粗口径点货，271），十几秒后 run() 扫盘按段逐个算出的 restoredDone
+        // 是 268，浮窗先报 271 再掉回 268，用户说「连不上、不知道去合成哪里」。
+        // 这里不再把粗口径写成「已续上 N/Total 段」的精确承诺，改成明确的
+        // 暂态文案；精确数字与「从第几段接着做」由扫盘那帧一次给准。
+        // seedDone 仍原样进 TaskInfo / FGS（R414/R417 真值链一条不动）。
         _state.value = Progress(true, "正在准备", seedDone, seedTotal, 0,
             if (seedDone > 0 && seedTotal > 0)
-                "已续上 $seedDone/$seedTotal 段，正在准备…" else "正在启动…",
+                "正在核对断点，接着往下做…" else "正在启动…",
             chapterProgress = prior.chapterProgress)
         try { NativeEngine.nativeCancelReset() } catch (_: Throwable) { }
         // R406 · 幂等复位：上一轮若因让路中断/异常收尾，仲裁器可能还停在
@@ -902,11 +908,22 @@ object Producer {
         // 按 segChapter 归出「逐章已完成段数」，作为 emit 的初始进度，并作为
         // perChapterDone 的起点 —— 后续 chapterSnapshot 才不会把已完成章从表里抹掉。
         val doneByChapter = mutableMapOf<Int, Int>()
+        // R440 · 开局就把「哪几章被章音频覆盖、各覆盖几段」按章记下来。
+        // R437 把同样的诊断挂在 flushSkip 里，但那条要攒够 500 段或点停止
+        // 才刷；真机日志（1.1.79 / 22:34 点继续、22:38 制作中导出）里
+        // CHAPTER_COVERED_SKIP 一条都没有，恰恰因为用户没点停止。
+        // 这里只记数，不碰 covered / skip / chapterSealed 任何判定。
+        val coveredByChapterAtStart = mutableMapOf<Int, Int>()
         // R414 · 已经固化成章音频的章，段被章成品覆盖、小块已删，不能进增量
         // 计数：1.1.66 真机第一段做完后当前章被 putAll 灌满 → clamp 到 1f →
         // 下球永远 100%。它们由 restoredChapter 直接标 1f，UI 磁盘真值也认。
         val sealedChapters = doneChapterFiles.keys.toSet()
         var pending = 0
+        // R441 · 用户说的「不知道去合成哪里」：扫盘本来就在逐段判待做，
+        // 顺手记下第一个待合成段与它所属章，让通知 / 运行日志一次说清
+        // 「从第 N 段（第 M 章）接着做」。只记数，不改 pending 算法。
+        var firstPendingSeg = -1
+        var firstPendingChapter = -1
         for (i in 0 until toSpeak.size) {
             val wavName = dropWav(i)
             val dropped = SegDrops.matches(dropSnap, wavName, dropText(i))
@@ -915,13 +932,37 @@ object Producer {
             val covered = ci >= 0 && doneChapterFiles[ci]
                 ?.let { it.isFile && it.length() > 44 } == true
             val redo = "seg:$i" in redoAtStart
+            // R440 · 与主循环 1299 行同口径（章文件在、散 wav 不在）记一份
+            // 开局覆盖账，只记数，不改 pending / restoredDone 任何算法。
+            if (!dropped && !hasWav && covered) {
+                coveredByChapterAtStart[ci] = (coveredByChapterAtStart[ci] ?: 0) + 1
+            }
             // 与旧 count{} 完全同语义：删掉 / 已有 WAV 都不算待做；重做标记优先；
             // 否则看这一章是不是已经固化成章音频。
             if (!dropped && !hasWav && (redo || !covered)) {
+                if (firstPendingSeg < 0) {
+                    firstPendingSeg = i
+                    firstPendingChapter = ci
+                }
                 pending++
             } else if (!dropped && ci >= 0 && ci !in sealedChapters) {
                 doneByChapter[ci] = (doneByChapter[ci] ?: 0) + 1
             }
+        }
+        // R440 · 开局即写，不等 flushSkip。格式与 r438 复刻的
+        // ch=N:跳X/拼S计划P 一致：拼入块数 < 计划块数才是半成品章音频，
+        // 旧记录无元数据一律照实标，不猜、不下结论。
+        if (coveredByChapterAtStart.isNotEmpty()) {
+            val meta = try { AudioTree.readDoneMeta(work) }
+                catch (_: Throwable) { emptyMap() }
+            val detail = coveredByChapterAtStart.toSortedMap().entries.joinToString(" ") { (ch, cnt) ->
+                val m = meta[ch]
+                "ch=${ch + 1}:跳$cnt" +
+                    (if (m != null) "/拼${m.segments}计划${m.planned}" else "/旧记录无元数据")
+            }
+            EventLog.log(EventLog.Kind.PIPELINE, "CHAPTER_COVERED_STATE",
+                "开局章音频覆盖 ${coveredByChapterAtStart.values.sum()} 段 · $detail",
+                level = EventLog.Level.TRACE, fields = mapOf("src" to "start"))
         }
         perChapterDone.putAll(doneByChapter)
         val restoredChapter = perChapterTotal.mapValues { (ch, total) ->
@@ -935,9 +976,24 @@ object Producer {
         // O(N) 条进度噪声撑到 700KB+，bottom 那条还因 covered 只记一次而各轮
         // 口径不一。开局一次到位，跳过段不再逐条上报。
         val restoredDone = (toSpeak.size - pending).coerceIn(0, toSpeak.size)
+        // R441 · 真机日志「连不上、不知道去合成哪里」的直接回答：把扫盘算出的
+        // 第一个待合成段与所属章写进通知与运行日志，并留一条只读对账，
+        // 把 seed（粗口径）/ 扫盘（精口径）/ 首段三者摆在一起，下一轮就能
+        // 坐实 1.1.79 里 271−268=3 的差来自哪。数值与判定链一条不动。
+        val targetSeg = firstPendingSeg + 1
+        val targetChapter = firstPendingChapter + 1
+        val seedForDiag = current?.done ?: -1
+        EventLog.log(EventLog.Kind.PIPELINE, "RESUME_TARGET",
+            "seed=$seedForDiag 扫盘=$restoredDone 差=${seedForDiag - restoredDone} · " +
+                "首段=$targetSeg 章=$targetChapter · " +
+                "覆盖跳过=${coveredByChapterAtStart.values.sum()}",
+            level = EventLog.Level.TRACE, fields = mapOf("src" to "reconcile"))
         if (restoredDone > 0 || restoredChapter.values.any { it > 0f }) {
+            val target = if (firstPendingSeg >= 0 && firstPendingChapter >= 0)
+                "，从第 $targetSeg 段（第 $targetChapter 章）接着做"
+                else "，接着往下做"
             emit("正在生成声音", restoredDone, annotated.size, gateFails,
-                "已续上 $restoredDone/${annotated.size} 段，接着往下做",
+                "已续上 $restoredDone/${annotated.size} 段$target",
                 chapterProgress = restoredChapter)
         }
         val sample = (0 until toSpeak.size).mapNotNull { i ->

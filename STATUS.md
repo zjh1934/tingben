@@ -5,14 +5,14 @@
 > 🔒 **手写铁律（R418-b，用户硬规矩）**：代码一律手写逐字落盘，不允许用脚本写；脚本只允许只读核对，一律不得写回代码。六处同源见 `AGENTS.md` 进门处 / `工程文件地图.md` 铁律节 / workspace 方案 §0 与 §5.7 / 自主推进看板板头 / aoci 认知第 9 段。
 > 🧭 **补上下文铁律（R421，用户硬规矩）**：做重要决策前自己按需补上下文——项目文件 / 对话原话 / GitHub 线上 / 代码真值源，查一手再下结论；不许凭一次失败或截图 OCR 就判「凭证失效 / 功能坏了」。六处同源同上。
 
-**当前版本 `1.1.79` · 用户真机基线 `1.1.69`（2026-11-28 14:00:01 诊断日志「环境」块实证；R417 据此对埋点，1.1.70~1.1.78 已发待真机回执）**
+**当前版本 `1.1.80` · 用户真机基线 `1.1.79`（2026-12-05 22:38:25 诊断日志「环境」块实证；Xiaomi 24117RK2CC / Android 17 API 37 / arm64-v8a；这是 1.1.70 以来第一份真机回执，按日志自己改，不追问、不猜）**
 
 | 项 | 值 |
 |---|---|
-| 版本 | `1.1.79` |
-| 基线 | 用户真机安装的 `1.1.69`（2026-11-28 14:00:01 诊断日志「环境」块实证）；后续以用户贴回的日志为准自己改，不追问。**顶部与此处必须一致**（R416 修掉顶部 1.1.63 / 表格 1.1.57 的自相矛盾） |
+| 版本 | `1.1.80` |
+| 基线 | 用户真机安装的 `1.1.79`（2026-12-05 22:38:25 诊断日志「环境」块实证：`版本: 1.1.79` / Xiaomi 24117RK2CC / Android 17 API 37）；后续以用户贴回的日志为准自己改，不追问。**顶部与此处必须一致**（R416 修掉顶部 1.1.63 / 表格 1.1.57 的自相矛盾；R440 按日志把 1.1.69 基线更新） |
 | 版本真值源 | 根目录 `version.txt`；Gradle、CI、Release 标签与名称都从它读 |
-| 直链 | `https://cdn.jsdelivr.net/gh/zjh1934/ting-ben-apk@main/tingben-v1.1.79.apk`（R391 起带软件名+版本；`app-debug.apk` 同字节兼容） |
+| 直链 | `https://cdn.jsdelivr.net/gh/zjh1934/ting-ben-apk@main/tingben-v1.1.80.apk`（R391 起带软件名+版本；`app-debug.apk` 同字节兼容） |
 | 诊断日志仓 | `zjh1934/diagnostic-vault`（私有、多软件共用，RULES.md 定规则，听本占 `tingben/`） |
 | 发版状态 | 本地 `1.1.79` 已全量对齐；是否发出**以线上 Release / 订阅源为准**，不在本文件写待发或已发（R421：这类结论去 GitHub 查一手）。仓库外凭证可用，`repo` + `workflow` 权限齐全 |
 | 源码仓 / 安装包仓 | `zjh1934/tingben` / `zjh1934/ting-ben-apk` |
@@ -103,9 +103,16 @@
   - **卡顿实修（代码可证）**：`diskKey` 去掉 `st.stage`（阶段只是通知/按钮文案，一变就全盘 `chapterSnapshot` + 级联重算 `ui/chapterSegs/segBusyIndex`）；`mergeReady` 与整本计划两个 effect 去掉 `localTick` / `liveChapter`，改成切书 / 重分章（`planTick`，补上这个 key 顺带修了「重新分章后目录页格子还是旧计划」的真 bug）/ 运行翻转 / 任务切换才重扫；心跳去掉 `localTick` 重启并 1s→2s（`liveChapter` 必须留，它是普通 val 不是 State，去掉就一直 stat 旧章）；`segBusyIndex` 去掉 `st.done` key。全是降频率 / 去 key，业务语义一字未动。
   - **跳章不猜着改主循环，先把真值钉死**：已确证的机制是 Producer 主循环 `covered`（该章已有章音频）把该章剩余段全部跳过、`ChapterHub.makingChapter` 又把 `r.audio != null || r.playable` 当 `diskDone=1f`，于是圈圈跳下一章；但「那份章音频是不是半成品、谁生成的」尚无真机日志，R432 的教训就是「停机出口各写各的」，不拿猜的换猜的。本批只加**只读诊断**：`AudioTree` 的 `chapter_done.json` 写 `segments/planned` 元数据（旧记录按未知处理，零回归）、手动/自动两条拼章路径都留「拼入块数 vs 计划段数」对照日志、Producer 的 `covered` 跳过按章汇总 `CHAPTER_COVERED_SKIP`。下一轮真机回执一到就能判「拼入块数 < 计划段数」是不是真因，再改主循环。`covered` / `skip` / `chapterSealed` / `halted` 判定链一字未动。
   - **判据改准不放宽**：`r112` 从「diskKey 必须含 stage」翻成「不许含 stage/done 且仍须含 running」并补三条分家注入；`r151` 整本计划 key 换新锚 + 旧形态负空间 + 两条退化注入；`r257` 段列表定位按新 key 迁移，仍守「段列表 effect 不许挂回溯补拼」。新增 `r437_verify.py`（46 组反向注入）挂 CI 正反向与现行清单；`r100_chain` / `r346` / `r361` / `r231` 四份绑死 `markDone` 旧签名的老守门按新签名等值迁移，注入改全量替换（手动/自动两条路径各一份同名锚，只删一处会假绿）。
-  - **静态绿 ≠ 编译过**：本批动了 `ChapterHub.kt` / `AudioTree.kt` / `AudioOps.kt` / `Producer.kt` 四个 Kotlin 文件，出包那轮 rc 真编译不能省。`version.txt` 仍 1.1.78，**未升版本、未出包**。用户真机基线仍按日志实证记 1.1.69，本轮口述未附日志、不擅自改。
+  - **静态绿 ≠ 编译过**：本批动了 `ChapterHub.kt` / `AudioTree.kt` / `AudioOps.kt` / `Producer.kt` 四个 Kotlin 文件，随 1.1.79 出包时 rc #337 真编译已过。落地当时未附真机日志、基线未改；R440 按 1.1.79 真机日志把基线更新为 1.1.79。
 - **R438 前置 · 跳章诊断判据预备（1.1.79 出包内容）**：主循环仍一字未动，等真机日志。新增 `r438_diag_verify.py`，把 R437 埋的只读诊断做成**纯内存复刻**：`chapter_done.json` 的 `segments/planned` 读写语义（旧记录按未知、`writeDone` 不丢别的章、`markDone` 默认 -1/-1 不抹已有真值）、`plannedSegmentsOf` 读不到返回 -1、`CHAPTER_COVERED_SKIP` 日志行解析（`ch=N:跳X/拼S计划P` 与「旧记录无元数据」），以及结论口径——**只有 S/P 都已知且 S<P 才下「半成品」结论**，未知 / S==P / S>P / 坏值一律不下结论、沿用旧口径。8 组逻辑用例 + 35 组反向注入（27 组源码注入 + 8 组用例预期变异）全拦，挂 CI 正反向与现行清单。中途 5 条自注入漏放已改严：脚本文本里既有真实现也有判据字符串与注入字面量，光查子串会被同名锚顶替成假绿，加「隔离 exec 注入后源码 + verdict/run_cases 行为探针」才真拦住（R427 / R433 的老坑）。能力边界写死在脚本里：纯 Python 复刻的是 JSON 语义与日志格式，不是 Kotlin 运行时行为，不许拿它当真机证据。真机日志一到，R438 直接套这套判据改 `covered` / `chapterSealed` / `makingChapter`，配 rc 真编译。
 - **recoverScope 「2 倍」阈值在整本真跑场景偏脆**、**心跳之外的 P2 口径**（进度分子跨态 max、重做插队段无让路点）：等真机截图再定级。
+- **R441 · 断点续跑「连不上 / 不知道去合成哪里」实修（1.1.80 出包内容）**：用户 22:38 的日志坐实「开局报 271 → 扫盘掉 268 → 引擎做 269」四个数打架。三处零判定链改动：① `start()` seed 帧不再把 `TaskResume.realProgress` 粗口径写成「已续上 N/Total 段」的精确承诺，改「正在核对断点，接着往下做…」（`seedDone` 仍原样进 TaskInfo / FGS，R414/R417 真值链不动）；② `run()` 扫盘在逐段判 pending 时顺手记 `firstPendingSeg` / `firstPendingChapter`，只记数不改 pending 算法；③ 扫盘 emit 文案写出「已续上 X/Total 段，从第 N 段（第 M 章）接着做」，并新增只读 `RESUME_TARGET` 对账（`seed=… 扫盘=… 差=… · 首段=… 章=… · 覆盖跳过=…`）。`271-268=3` 的来源仍标推测待验，对账只把三个数摆出来，不猜、不改算法。新增 `r441_verify.py`（4 组逻辑用例 + 35 组反向注入）挂 CI 正反向与现行清单；`restoredDone` / `covered` / `skip` / `chapterSealed` / `halted` / R440 开局诊断与缓存失效一条没动。**静态绿 ≠ 编译过**，两个 Kotlin 文件出包走 rc 真编译。
+- **R440 · 第一份 1.1.79 真机日志落地（随 1.1.80 发版）**：用户 2026-12-05 22:38 贴回 `tingben_diag_20261205_223823.md`，确认「停止后点继续，连不上、不知道去合成哪里」。日志实证四条：① 1.1.78 收尾 `TTS_SKIP … wav=61 chapter=206`（前 267 段里 **206 段被章音频覆盖跳过**，只有 61 段有独立散 wav）；② 1.1.79 会话（22:34:55 点继续 → 22:38:23 制作中导出）里 `CHAPTER_COVERED_SKIP` / `CHAPTER_MERGE_ONE` / `CHAPTER_MERGE_META` **一条都没有**；③ 进度真值打架 `real=271 → 浮窗 271 → 扫盘 268 → 实际合成段 269/270 → 快照 269`；④ `UPDATE_CHECK cache=true latest=1.1.78` 出现在 1.1.79 上。
+  - **埋点位置错了（代码可证）**：EventLog `exportBundle` 全量读 `read()` / `readDetail()`、不按 Level 过滤，缺的不是日志级别；R437 把 covered 诊断挂在 `flushSkip()`，而它要「攒够 500 段」或「点停止收尾」才刷，用户在制作中导出就永远看不到 `拼S计划P`。本轮在 Producer 开局扫盘按主循环同口径（`!dropped && !hasWav && covered`）按章记数，**开局即写** `CHAPTER_COVERED_STATE`，格式与 `r438_diag_verify.py` 复刻的 `ch=N:跳X/拼S计划P` 完全一致、旧记录照实标「旧记录无元数据」；flushSkip 那条保留，形成开局 / 收尾对照。
+  - **更新缓存按已装版本失效（代码可证 + 日志实证）**：覆盖安装后 SharedPreferences 里还是上一版的 `latest=1.1.78`，24h 节流让它一直报比本机还旧的版本。`UpdateChecker.check` 加 `staleByUpgrade = cache != null && compare(BuildConfig.VERSION_NAME, cache.version) > 0`，缓存里的「最新」落后于已安装版本就必须重查；24h 节流、零出站、手动强制查、r375 / r408 白名单判据一条没动。
+  - **主循环判定链一字未动**：日志里没有 `拼S计划P`，R438 判据「S/P 都已知且 S<P 才下半成品结论」条件未满足，`covered` / `skip` / `chapterSealed` / `halted` / `restoredDone` 全部原样。差 3 段（271 vs 268）是 `TaskResume.realProgress` 与主循环扫盘口径差，已记进证据卡，等设备文件坐实，不拿猜的换猜的。
+  - **顺带确证 R437 降频生效**：`CHAPTER_MERGE_ENSURE` 在 1.1.79 整轮只出现 **1 次**（22:34:30），而 R257 时代的真机日志是「共 50 次、每段合成完都跟一条」；「补拼 0 章 / 跳过 338 章」按 `ensureChapterAudios` 代码是**缺块章跳过**，不是 338 章都已拼好。
+  - **基线按日志自己改**：`1.1.69` → **`1.1.79`**（Xiaomi 24117RK2CC / Android 17 API 37 / arm64-v8a），顶部与表格同轮对齐，ROADMAP / 看板 / 速览 / 勘察报告同步。新增 `r440_verify.py`（14 组逻辑用例 + 43 组反向注入），把日志证据常量、版本比较、缓存判定、开局诊断解析做成纯内存复刻，挂 CI 正反向与现行清单。**静态绿 ≠ 编译过**，本轮动了 2 个 Kotlin 文件，出包那轮 rc 真编译不能省。
 
 ## R426（随 1.1.76 发版）
 

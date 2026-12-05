@@ -187,7 +187,14 @@ internal object UpdateChecker {
      */
     suspend fun check(c: Context, force: Boolean): State = withContext(Dispatchers.IO) {
         val cache = cached(c)
-        if (!force && cache != null && !shouldAutoCheck(c)) {
+        // R440 · 真机实证（1.1.79 / 22:38:10）：覆盖安装后 SharedPreferences
+        // 里还是上一版查到的 latest=1.1.78，24h 节流让它一直用旧缓存，
+        // 关于页就报「最新是 1.1.78」这个比本机还旧的版本。缓存里的
+        // 「最新」一旦落后于当前已安装版本，这份结果必然过期，必须重查。
+        // 只加一个判断条件，24h 节流、零出站、手动强制查一条不改。
+        val staleByUpgrade = cache != null &&
+            compare(BuildConfig.VERSION_NAME, cache.version) > 0
+        if (!force && cache != null && !shouldAutoCheck(c) && !staleByUpgrade) {
             log(200, 0L, true, cache.version)
             return@withContext stateFrom(c, cache, true, true)
         }
