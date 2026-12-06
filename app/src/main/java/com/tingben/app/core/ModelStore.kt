@@ -208,3 +208,47 @@ object ModelStore {
     fun ready(c: Context) = missing(c).isEmpty()
 }
 
+/**
+ * R446 · 用户 2026-12-06：「一个底座三个模式是四个模型文件，软件里只有三个链接」。
+ * 四个文件的下载地址只在这一个地方收口，别的页面一律从这里取，不再各拼一份：
+ *
+ *  ① 名单由 ModelStore 自己生成（底座 TOKENIZER + Mode.values() 的 file），
+ *     不另写四个常量 —— 以后加模式自动跟着多一条，杜绝再漏成三条。
+ *  ② 国内主源走 hf-mirror.com，备用走 huggingface.co，路径与
+ *     contracts/model-manifest.json 的 links 逐字一致（守门脚本对拍）。
+ *     上游核对：HF 官方 tree/main 四个 Q8_0 文件都在，底座文件页的
+ *     LFS sha256 / 291150624 字节与契约完全一致；HF-Mirror 官方文档说明
+ *     域名替换即可、resolve/main 路径原样保留。
+ *  ③ 一次复制四条时用 \n 隔开，末尾不补空行，贴进下载器就是四行。
+ *
+ * 沙盒出口对这两个域名返回 403、镜像站 robots 禁止抓取，所以这次核的是
+ * 文件名 / 上游仓库 / 镜像规则，不是端到端 HTTP 200；端到端以真机下载为准。
+ */
+object ModelLinks {
+    const val REPO = "Serveurperso/Qwen3-TTS-GGUF"
+    private const val CN_HOST = "https://hf-mirror.com"
+    private const val HF_HOST = "https://huggingface.co"
+
+    data class Item(val label: String, val file: String, val cn: String, val hf: String)
+
+    private fun itemOf(label: String, file: String) = Item(
+        label, file,
+        "$CN_HOST/$REPO/resolve/main/$file",
+        "$HF_HOST/$REPO/resolve/main/$file")
+
+    /** 底座排第一，之后按 Mode.values() 顺序；一份名单，四条地址。 */
+    val all: List<Item> = mutableListOf<Item>().apply {
+        add(itemOf("共用底座（12Hz）", ModelStore.TOKENIZER))
+        ModelStore.Mode.values().forEach {
+            add(itemOf("「${it.label}」主文件", it.file))
+        }
+    }.toList()
+
+    fun cn(name: String) = "$CN_HOST/$REPO/resolve/main/$name"
+    fun hf(name: String) = "$HF_HOST/$REPO/resolve/main/$name"
+
+    /** 一次全贴进下载器：四条地址、回车分隔、无空行、无重复。 */
+    fun allCn() = all.joinToString("\n") { it.cn }
+    fun allHf() = all.joinToString("\n") { it.hf }
+}
+

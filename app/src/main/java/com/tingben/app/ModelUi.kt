@@ -72,10 +72,10 @@ internal fun ModelScreen(c: Context, refresh: Int,
         clipboard.setText(AnnotatedString(url))
         Toast.makeText(c, "地址已复制，用浏览器下载", Toast.LENGTH_SHORT).show()
     }
-    fun cnUrl(name: String) =
-        "https://hf-mirror.com/Serveurperso/Qwen3-TTS-GGUF/resolve/main/$name"
-    fun hfUrl(name: String) =
-        "https://huggingface.co/Serveurperso/Qwen3-TTS-GGUF/resolve/main/$name"
+    // R446 · 两个域名与完整路径统一收口到 ModelLinks，和「一键复制四个」
+    // 用的是同一份清单；契约 contracts/model-manifest.json 由守门逐字对拍。
+    fun cnUrl(name: String) = ModelLinks.cn(name)
+    fun hfUrl(name: String) = ModelLinks.hf(name)
 
     // R136 · 一屏装得下：去掉整页滚动，默认只显示「缺什么 / 装了什么 / 点哪导入」。
     // 文件名、下载地址、删除重试、启用模式这些低频细节收进可展开区，
@@ -100,6 +100,42 @@ internal fun ModelScreen(c: Context, refresh: Int,
                 modifier = Modifier.weight(1f))
             if (files.isNotEmpty())
                 Text("已导入 ${files.size} 个文件", fontSize = HiMicroSp, color = Sub)
+        }
+
+        // R446 · 一个底座 + 三个模式 = 四个文件。旧页面把四条地址拆在四个
+        // 详情弹层里，一次只能复制一条，贴进下载器还容易漏掉底座那条。
+        // 这里一次复制四条，回车分隔，粘贴进去就是四行；国内主源与
+        // 原仓备用各一枚，详情弹层里的单条复制一个不删。
+        CardBox(Modifier.padding(bottom = 6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("4 个模型文件 · 一次复制全部地址",
+                        fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("底座 + 3 个模式 · 回车隔开",
+                        fontSize = 10.sp, color = Sub)
+                }
+                Button(onClick = {
+                    clipboard.setText(AnnotatedString(ModelLinks.allCn()))
+                    EventLog.ui("MODEL_COPY_ALL", "n=${ModelLinks.all.size} src=cn")
+                    Toast.makeText(c, "4 个国内地址已复制 · 回车分隔",
+                        Toast.LENGTH_SHORT).show()
+                }, modifier = Modifier.height(36.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp)) {
+                    Text("复制 4 个", fontSize = 11.sp)
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("贴进下载器就是 4 行",
+                    fontSize = 10.sp, color = Sub, modifier = Modifier.weight(1f),
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                TextButton(onClick = {
+                    clipboard.setText(AnnotatedString(ModelLinks.allHf()))
+                    EventLog.ui("MODEL_COPY_ALL", "n=${ModelLinks.all.size} src=hf")
+                    Toast.makeText(c, "4 个备用地址已复制 · 回车分隔",
+                        Toast.LENGTH_SHORT).show()
+                }) { Text("备用 4 个 ›", fontSize = 11.sp, color = Primary) }
+            }
         }
 
         if (importing != null) {

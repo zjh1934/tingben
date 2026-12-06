@@ -28,7 +28,11 @@ MODEL_ANCHORS = [
     "Prefs.setModelMode(c, ModelStore.Mode.VOICE_DESIGN.id)",
     "copyUrl(cnUrl(ModelStore.TOKENIZER))", "copyUrl(hfUrl(ModelStore.TOKENIZER))",
     "copyUrl(cnUrl(mode.file))", "copyUrl(hfUrl(mode.file))",
-    "hf-mirror.com", "huggingface.co",
+    # R446 等值迁移：两个域名原先硬写在模型页里，现统一收口到 ModelLinks；
+    # 判据改成「模型页确实调 ModelLinks 的两条单链与两条一键复制」，
+    # 域名本身与契约的逐字对拍交给 r446_verify.py，不在这里重复。
+    "ModelLinks.cn(name)", "ModelLinks.hf(name)",
+    "ModelLinks.allCn()", "ModelLinks.allHf()",
     "onPick", "onLibrary", "onChanged", "st.running", "importing == null",
     "files.size", "missing.forEach",
 ]
