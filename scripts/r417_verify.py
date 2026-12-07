@@ -210,8 +210,10 @@ def check(f=None):
     if not (0 <= pi < ci < si): e.append('真值没在写档案之前取（覆盖更新窗口会丢）')
     # ③ 逐章快照同源：全表 + 固化章 1f，增量不收固化章
     body = pr[pr.find('val chapterSnapshot ='):pr.find('val left =')]
+    # R445 · 逐章增量还须「本段新合成且开局没算过」，不许被二次计数回潮削掉
     for tok in ['perChapterTotal.mapValues', 'if (ch in sealedChapters) 1f',
-                'ci !in sealedChapters', 'perChapterDone[ci] =']:
+                'ci !in sealedChapters', 'perChapterDone[ci] =',
+                '!skip && wavs.size > segStart', '!countedAtStart[i]']:
         if tok not in body: e.append('逐章快照没同源: ' + tok[:50])
     if 'val restoredChapter = perChapterTotal.mapValues' not in pr:
         e.append('开局 restoredChapter 被摘')
@@ -287,7 +289,11 @@ def selftest():
         ('真值取在写档之后', 'producer', '        val prior = _state.value\n', ''),
         ('章快照回潮稀疏表', 'producer', 'perChapterTotal.mapValues { (ch, total) ->\n                        if (ch in sealedChapters) 1f', 'perChapterDone.mapValues { (ch, v) ->\n                        if (ch in sealedChapters) 1f'),
         ('固化章不标完成', 'producer', 'if (ch in sealedChapters) 1f', 'if (ch in sealedChapters) 0f'),
-        ('增量收固化章', 'producer', 'if (ci >= 0 && ci !in sealedChapters)', 'if (ci >= 0)'),
+        # R445 等值迁移：原锚整行已带去重条件，注入只削「固化章不增量收」，
+        # 去重条件保留，判据靠 body 里 `ci !in sealedChapters` 消失来拦。
+        ('增量收固化章', 'producer',
+         'if (ci >= 0 && ci !in sealedChapters && !countedAtStart[i])',
+         'if (ci >= 0 && !countedAtStart[i])'),
         ('让路帧回潮 i+1', 'producer', 'emit("远端优先 · 这一小段已存好", _state.value.done', 'emit("远端优先 · 这一小段已存好", i + 1'),
         ('恢复帧回潮 i+1', 'producer', 'emit("正在生成声音", _state.value.done, annotated.size', 'emit("正在生成声音", i + 1, annotated.size'),
         ('让路改档案', 'producer', '            emit("远端优先 · 这一小段已存好"', '            TaskResume.save(appCtx!!, current!!)\n            emit("远端优先 · 这一小段已存好"'),

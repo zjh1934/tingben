@@ -71,8 +71,10 @@ def check(s):
     r112, r151, r257 = s['r112'], s['r151'], s['r257']
 
     # ① 目录页降频：五处 key
-    if 'val diskKey = "${!st.running}"' not in hub:
-        e.append('diskKey 没收敛成只认运行态翻转')
+    # R448 · diskKey 升级为「运行翻转 + 章成品数据变更」，判据跟着走：
+    # 仍必须含 running 与 doneStamp，仍禁 stage / st.done，一条不放宽。
+    if 'val diskKey = "${!st.running}|$doneStamp"' not in hub:
+        e.append('diskKey 没收敛成运行态 + 章成品数据变更')
     if 'val diskKey = "${!st.running}|${st.stage}"' in hub:
         e.append('diskKey 的 stage 维度回潮')
     if re.search(r'val diskKey = "[^"]*st\.done', hub):
@@ -147,7 +149,7 @@ def check(s):
 
     # ③ 老守门判据按现状迁移，且不许假绿
     for tok in ('把段进度/阶段文案当成磁盘变化信号', '磁盘读 key 缺运行状态维度',
-                "'val diskKey = \"${!st.running}\"'", '读盘 key 又绑阶段文案'):
+                "'val diskKey = \"${!st.running}|$doneStamp\"'", '读盘 key 又绑阶段文案'):
         if tok not in r112:
             e.append('r112 判据没按 R437 迁移: ' + tok[:50])
     for tok in ('LaunchedEffect(book.id, st.running, refresh, planTick, task?.bookId) {',
@@ -190,11 +192,11 @@ def prod_hub_heartbeat(hub):
 
 BAD = [
     ('diskKey 回潮 stage', lambda d: d.__setitem__('hub', d['hub'].replace(
-        'val diskKey = "${!st.running}"', 'val diskKey = "${!st.running}|${st.stage}"')), 'stage 维度回潮'),
+        'val diskKey = "${!st.running}|$doneStamp"', 'val diskKey = "${!st.running}|${st.stage}"')), 'stage 维度回潮'),
     ('diskKey 回潮 st.done', lambda d: d.__setitem__('hub', d['hub'].replace(
-        'val diskKey = "${!st.running}"', 'val diskKey = "${!st.running}|${st.done}"')), '又绑段进度'),
+        'val diskKey = "${!st.running}|$doneStamp"', 'val diskKey = "${!st.running}|${st.done}"')), '又绑段进度'),
     ('diskKey 丢 running', lambda d: d.__setitem__('hub', d['hub'].replace(
-        'val diskKey = "${!st.running}"', 'val diskKey = "book.id"')), '没收敛成只认运行态'),
+        'val diskKey = "${!st.running}|$doneStamp"', 'val diskKey = "book.id"')), '没收敛成运行态'),
     ('mergeReady 回潮 localTick', lambda d: d.__setitem__('hub', d['hub'].replace(
         'LaunchedEffect(book.id, st.running, refresh, task?.bookId) {',
         'LaunchedEffect(book.id, st.running, localTick, task?.bookId) {')), '被 localTick 驱动回潮'),

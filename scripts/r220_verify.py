@@ -53,7 +53,8 @@ def check(f):
               "row = row, pq = pqSeg, base = chapterBase,",
               "row: List<SegRow>, pq: PlaybackState, base: Int = 0",
               'Text("${sg.index - base + 1}"',
-              'Track(w, "第 ${i - chapterBase + 1} 段"']:
+              # R448 · 批量试听标题与单段同口径，全书号 + 本章号双显
+              '"全书第 ${i + 1} 段 · 本章第 ${i - chapterBase + 1} 段"']:
         if k not in hb: e.append("章内段号缺: " + k[:56])
     if 'Text("${sg.index + 1}"' in hb:
         e.append("又显示整本连续大段号")

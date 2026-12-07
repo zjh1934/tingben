@@ -264,7 +264,14 @@ internal fun ChapterHubScreen(
     // 每次文案变化都重跑一次 AudioLibrary.chapterSnapshot 全盘扫，再级联重算
     // ui / chapterSegs / segBusyIndex。磁盘真值只在「运行↔停止」翻转或显式
     // localTick（拼章、删段、手动刷新）时才需要重读，这里只认运行态翻转。
-    val diskKey = "${!st.running}"
+    // R448 · 磁盘真值按「数据变没变」失效，不再只认「用户停/启」这个交互事件。
+    // 制作中拼好一章、chapter_done.json 一变就重读，章成品图标当场亮，
+    // 不必等下一次停/续才刷（真机 13:03 d0 → 13:24 同一批文件 d1 的根因）。
+    // 秒级取整，避免每帧 stat 造成无谓重组。
+    val doneStamp = File(
+        Workbench.workDir(c, task) ?: File(c.filesDir, "work/${book.id}"),
+        "chapter_done.json").lastModified() / 1000L
+    val diskKey = "${!st.running}|$doneStamp"
     var disk by remember(book.id, refresh) {
         mutableStateOf<Pair<Map<Int, AudioItem>, Set<Int>>?>(null)
     }
@@ -761,7 +768,12 @@ internal fun ChapterHubScreen(
             onThis -> PlayQueue.resumePreview()
             else -> sg.wav?.let { wav ->
                 PlayQueue.setTracks(
-                    listOf(Track(wav, "第 ${sg.index + 1} 段", id = segId)), "seg")
+                    // R448 · 格子显示的是本章序号，试听标题原来只写全书段号，
+                    // 同一个段两个数字（真机「续跑后错了一节」的直观来源）。
+                    // 一律双显，点开就能和格子对上；段文件与段号一字不动。
+                    listOf(Track(wav,
+                        "全书第 ${sg.index + 1} 段 · 本章第 ${sg.index - chapterBase + 1} 段",
+                        id = segId)), "seg")
                 PlayQueue.playFrom(0, id = "seg")
             }
         }
@@ -1230,7 +1242,9 @@ internal fun ChapterHubScreen(
                                     onTrial = {
                                         val picked = segChecked.sorted().mapNotNull { i ->
                                             chapterSegs.firstOrNull { it.index == i }?.wav?.let { w ->
-                                                Track(w, "第 ${i - chapterBase + 1} 段",
+                                                // R448 · 与单段试听同口径：全书号 + 本章号双显
+                                                Track(w,
+                                                    "全书第 ${i + 1} 段 · 本章第 ${i - chapterBase + 1} 段",
                                                     id = "seg:${w.absolutePath}")
                                             }
                                         }

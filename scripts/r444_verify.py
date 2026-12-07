@@ -210,12 +210,16 @@ def check(s):
     if p.count('ci !in incompleteChapters') < 4:
         e.append('半成品章接入少于四处')
 
-    # ③ 判定链公式一字未动
+    # ③ 判定链公式一字未动（R445 只给 chapterSnapshot 加「跳过段不重复计数」
+    #    条件，restoredDone / skip / halted 三个公式仍原样）
     for tok in ('val skip = (covered || already) && !redoSeg',
                 'val restoredDone = (toSpeak.size - pending).coerceIn(0, toSpeak.size)',
                 'fun halted(ignoredDone: Int, total: Int, failed: Int): Progress',
                 'if (!dropped && !hasWav && (redo || !covered)) {',
-                'val chapterSnapshot = if (wavs.size > segStart) {',
+                'val chapterSnapshot = if (!skip && wavs.size > segStart) {',
+                'val countedAtStart = BooleanArray(annotated.size)',
+                'countedAtStart[i] = true',
+                'if (ci >= 0 && ci !in sealedChapters && !countedAtStart[i])',
                 '"CHAPTER_COVERED_STATE"',
                 '"CHAPTER_COVERED_SKIP"',
                 '"RESUME_TARGET"'):
@@ -316,6 +320,14 @@ BAD = [
         'incompleteChapters.remove(ci)', '')), '半成品章接入被削'),
     ('skip 公式被改', lambda d: d.__setitem__('producer', d['producer'].replace(
         'val skip = (covered || already) && !redoSeg', 'val skip = covered || already')), '判定链'),
+    ('R445 跳过段又重复计数', lambda d: d.__setitem__('producer', d['producer'].replace(
+        'val chapterSnapshot = if (!skip && wavs.size > segStart) {',
+        'val chapterSnapshot = if (wavs.size > segStart) {')), '判定链'),
+    ('R445 开局位图被摘', lambda d: d.__setitem__('producer', d['producer'].replace(
+        'val countedAtStart = BooleanArray(annotated.size)', '')), '判定链'),
+    ('R445 重做段不去重', lambda d: d.__setitem__('producer', d['producer'].replace(
+        'if (ci >= 0 && ci !in sealedChapters && !countedAtStart[i])',
+        'if (ci >= 0 && ci !in sealedChapters)')), '判定链'),
     ('restoredDone 被改', lambda d: d.__setitem__('producer', d['producer'].replace(
         'val restoredDone = (toSpeak.size - pending).coerceIn(0, toSpeak.size)',
         'val restoredDone = toSpeak.size')), '判定链'),

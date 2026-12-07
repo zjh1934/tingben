@@ -378,6 +378,18 @@ object AudioOps {
     fun mergeChapterAuto(c: Context, bookId: String, bookTitle: String, chapter: Int,
                          parts: List<File>, gapMs: Int = 0, declickMs: Int = 30): Result {
         if (parts.isEmpty()) return Result(false, reason = "这一章还没有音频小块")
+        // R448 · 拼章前只读对账：块序号必须连续递增，且与文件名里的段号一致。
+        // 不拦拼接、不改顺序，只让「章成品里节错位」真发生时留一条可查真值。
+        val partIdx = parts.mapNotNull {
+            it.name.removePrefix("direct_").removeSuffix(".wav").toIntOrNull()
+        }
+        val seqOk = partIdx.size == parts.size &&
+            partIdx.zipWithNext().all { (a, b) -> b == a + 1 }
+        EventLog.log(EventLog.Kind.PIPELINE, "MERGE_PARTS_CHECK",
+            "ch=${chapter + 1} n=${parts.size} seqOk=$seqOk " +
+                "首=${partIdx.firstOrNull() ?: -1} 尾=${partIdx.lastOrNull() ?: -1}",
+            level = EventLog.Level.TRACE,
+            fields = mapOf("src" to if (seqOk) "auto" else "mismatch"))
         val enc = encodeChapter(c, bookId, bookTitle, chapter, parts, gapMs, declickMs,
             stopCheck = { Producer.isStoppingBook(bookId) })
             ?: return Result(false, reason = "这一章拼接没成功，小块都留着")

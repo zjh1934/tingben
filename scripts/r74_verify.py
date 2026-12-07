@@ -14,14 +14,19 @@ READING = SRC / "core/ReadingState.kt"
 
 POS = [
     ("Progress 带逐章字段", PIPE, "val chapterProgress: Map<Int, Float> = emptyMap()"),
-    ("emit 传递逐章快照", PIPE, "_state.value = Progress(true, stage, done, total, failed, msg, out, chapterProgress)"),
+    # R445 · emit 没带逐章表时沿用上一帧真值，不再默认 emptyMap 把表清空
+    ("emit 传递逐章快照", PIPE, "_state.value = Progress(true, stage, done, total, failed, msg, out,"),
+    ("emit 沿用上一帧逐章表", PIPE, "chapterProgress: Map<Int, Float> = _state.value.chapterProgress"),
     ("段章归属表", PIPE, "val segChapter = mutableListOf<Int>()"),
     ("每块补齐归属", PIPE, "repeat(segs.size) { segChapter.add(ch.chapter) }"),
     ("每章总段数", PIPE, "val perChapterTotal = segChapter.groupingBy { it }.eachCount()"),
     ("每章已完成", PIPE, "val perChapterDone = mutableMapOf<Int, Int>()"),
     ("按段起点判成功", PIPE, "val segStart = wavs.size"),
-    ("只统计落盘成功的段", PIPE, "val chapterSnapshot = if (wavs.size > segStart)"),
+    # R445 · 跳过段 / 开局已计入的段不许再累加，否则逐章比例虚高到 100% 会跳章
+    ("开局已完成段位图", PIPE, "val countedAtStart = BooleanArray(annotated.size)"),
+    ("只统计落盘成功且未计数的段", PIPE, "val chapterSnapshot = if (!skip && wavs.size > segStart)"),
     ("失败段不推进", PIPE, "} else _state.value.chapterProgress"),
+    ("去重后才累加逐章完成数", PIPE, "if (ci >= 0 && ci !in sealedChapters && !countedAtStart[i])"),
     ("逐章快照进 emit", PIPE, "chapterProgress = chapterSnapshot"),
     ("目录页订阅逐章", HUB, "st.chapterProgress"),
     ("逐章真值来源", HUB, "chapterProgress[ch.index] else null"),

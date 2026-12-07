@@ -658,8 +658,14 @@ object Producer {
         VoiceCache.summary(work, key)
     } catch (_: Throwable) { VoiceCache.Summary(0, 0, 0, 0L) }
 
+    // R445 · 没带逐章表的 emit 一律沿用上一帧真值。旧写法默认 emptyMap()，
+    // 手工删段 / 收尾等分支一发就把 chapterProgress 清成空表，目录页
+    // makingChapter 立刻兜底回第 1 章；与下面的二次计数叠加就是「续跑跳章」。
+    // 用非空参数的默认值取上一帧，函数体里 for / isNotEmpty 仍可直接遍历，
+    // 具名调用也全保留（rc #350 真编译抓到可空参数在函数体里裸用报 e:）。
     private fun emit(stage: String, done: Int, total: Int, failed: Int, msg: String,
-                     out: String? = null, chapterProgress: Map<Int, Float> = emptyMap()) {
+                     out: String? = null,
+                     chapterProgress: Map<Int, Float> = _state.value.chapterProgress) {
         _state.value = Progress(true, stage, done, total, failed, msg, out, chapterProgress)
         val c = appCtx
         val t = current
@@ -817,6 +823,19 @@ object Producer {
         // 音色指纹分套归档：旧套搬到 _voice_{key}/ 留着，目标套搬回根目录。
         // 三个 stamp 文件照旧写，TaskResume 的失效判据继续有效，但不再删文件。
         val cacheKey = VoiceCache.keyOf(voiceStamp, modeStamp, presetStamp)
+        // R448 · 换套归因：真机出现过「参数看着没变却从一套换到另一套」
+        // （12:47 634a5ca4ce0c → 12:52 8ee64fbb7773），旧日志只有套号，
+        // 反推不出是哪个输入抖了。换套前把主键的每个输入与参考音频元数据
+        // 摆一行，下次一眼定位；判定链一字不动。
+        val prevKey = try {
+            File(work, "voice_cache_key.txt").takeIf { it.isFile }
+                ?.readText()?.trim()?.take(8) ?: "-"
+        } catch (_: Throwable) { "-" }
+        EventLog.log(EventLog.Kind.PIPELINE, "VOICE_CACHE_DIFF",
+            "voice=${voiceStamp.take(8)} mode=${modeStamp.take(8)} " +
+                "preset=${presetStamp.take(8)} ref=${VoiceRef.fingerprint(c).take(8)} " +
+                "refMtime=${VoiceRef.file(c).lastModified()} prev=$prevKey",
+            level = EventLog.Level.TRACE, fields = mapOf("src" to "voicekey"))
         val sw = VoiceCache.switchTo(work, cacheKey)
         // R368 · 「认领 N 段」只数根目录散段；章音频固化、小块按 R361 删掉后
         // 这里是 0 或本轮新做的几段，真机日志写成「认领 5 段」让人以为前面
@@ -948,6 +967,9 @@ object Producer {
         // 按 segChapter 归出「逐章已完成段数」，作为 emit 的初始进度，并作为
         // perChapterDone 的起点 —— 后续 chapterSnapshot 才不会把已完成章从表里抹掉。
         val doneByChapter = mutableMapOf<Int, Int>()
+        // R445 · 开局已算作「完成」的段号留一份位图：主循环里重做 / 新合成
+        // 收尾要按段推进逐章完成数，这些段不能再 +1，否则重复计数。
+        val countedAtStart = BooleanArray(annotated.size)
         // R440 · 开局就把「哪几章被章音频覆盖、各覆盖几段」按章记下来。
         // R437 把同样的诊断挂在 flushSkip 里，但那条要攒够 500 段或点停止
         // 才刷；真机日志（1.1.79 / 22:34 点继续、22:38 制作中导出）里
@@ -991,6 +1013,7 @@ object Producer {
                 pending++
             } else if (!dropped && ci >= 0 && ci !in sealedChapters) {
                 doneByChapter[ci] = (doneByChapter[ci] ?: 0) + 1
+                countedAtStart[i] = true
             }
         }
         // R440 · 开局即写，不等 flushSkip。格式与 r438 复刻的
@@ -1032,6 +1055,33 @@ object Producer {
                 "首段=$targetSeg 章=$targetChapter · " +
                 "覆盖跳过=${coveredByChapterAtStart.values.sum()}",
             level = EventLog.Level.TRACE, fields = mapOf("src" to "reconcile"))
+        // R448 · 续跑开局只读对账：段号≡文件名、段表长度≡本次分段总数、
+        // 已固化章登记的块数≡该章计划段数。只记 WARN，不拦制作、不删文件，
+        // 让「续跑音频节错位」下次能在日志里自证，而不是靠听感猜。
+        try {
+            val resumeMap = SegPlan.readMap(work)
+            val planByChapter = segChapter.groupingBy { it }.eachCount()
+            val bad = mutableListOf<String>()
+            if (resumeMap != null && resumeMap.size != toSpeak.size)
+                bad.add("segmap=${resumeMap.size}/plan=${toSpeak.size}")
+            if (resumeMap != null) {
+                val k = resumeMap.indexOfFirst { m ->
+                    m.seg in 0 until toSpeak.size && m.wavName != dropWav(m.seg)
+                }
+                if (k >= 0) bad.add("wavName@$k")
+            }
+            AudioTree.readDoneMeta(work).forEach { (ch, meta) ->
+                val plan = planByChapter[ch] ?: -1
+                if (meta.planned > 0 && plan >= 0 && meta.planned != plan)
+                    bad.add("ch${ch + 1}:登记${meta.planned}/计划$plan")
+                if (meta.segments > meta.planned)
+                    bad.add("ch${ch + 1}:拼${meta.segments}>计划${meta.planned}")
+            }
+            if (bad.isNotEmpty())
+                EventLog.log(EventLog.Kind.PIPELINE, "RESUME_INTEGRITY_FAIL",
+                    bad.joinToString(" · "), level = EventLog.Level.WARN,
+                    fields = mapOf("src" to "reconcile"))
+        } catch (_: Throwable) { }
         if (restoredDone > 0 || restoredChapter.values.any { it > 0f }) {
             val target = if (firstPendingSeg >= 0 && firstPendingChapter >= 0)
                 "，从第 $targetSeg 段（第 $targetChapter 章）接着做"
@@ -1522,9 +1572,15 @@ object Producer {
                 // 固化章 1f），循环里却用稀疏的 perChapterDone.mapValues，
                 // 固化章干脆不在表里，emit 取「最靠前未完成章」就选到章号
                 // 很小、比例很低的早章。两处必须同一口径，下球才跟得住。
-                val chapterSnapshot = if (wavs.size > segStart) {
+                // R445 · 续跑「节错位」真因：skip 分支也会 wavs.add(已有 wav /
+                // 章成品)，让 wavs.size > segStart 成立；旧代码对每一段都 +1，
+                // 而开局扫盘的 doneByChapter 已把这批段算过一遍 —— 二次计数把
+                // 逐章比例从 33/76 一路顶到 100%，makingChapter 提前跳到下一章，
+                // 顶部写「正在制作第 4 章」、第 3 章其实只做了 59/76 段。
+                // 只有本段真新合成、且开局没算过的段才推进逐章完成数。
+                val chapterSnapshot = if (!skip && wavs.size > segStart) {
                     val ci = segChapter.getOrElse(i) { -1 }
-                    if (ci >= 0 && ci !in sealedChapters)
+                    if (ci >= 0 && ci !in sealedChapters && !countedAtStart[i])
                         perChapterDone[ci] = (perChapterDone[ci] ?: 0) + 1
                     perChapterTotal.mapValues { (ch, total) ->
                         if (ch in sealedChapters) 1f

@@ -71,15 +71,15 @@ def main():
                  "var disk by remember(book.id, refresh, diskKey)"))),
             ("读盘 key 又绑阶段文案",
              lambda t: dict(t, hub=t["hub"].replace(
-                 'val diskKey = "${!st.running}"',
+                 'val diskKey = "${!st.running}|$doneStamp"',
                  'val diskKey = "${!st.running}|${st.stage}"'))),
             ("读盘 key 又逐段变化",
              lambda t: dict(t, hub=t["hub"].replace(
-                 'val diskKey = "${!st.running}"',
+                 'val diskKey = "${!st.running}|$doneStamp"',
                  'val diskKey = "${!st.running}|${st.done}"'))),
             ("读盘 key 丢运行状态",
              lambda t: dict(t, hub=t["hub"].replace(
-                 'val diskKey = "${!st.running}"',
+                 'val diskKey = "${!st.running}|$doneStamp"',
                  'val diskKey = "book.id"'))),
             ("撤掉磁盘读防抖",
              lambda t: dict(t, hub=t["hub"].replace("if (disk != null) delay(350)", ""))),

@@ -155,8 +155,11 @@ object VoiceRef {
                 if (n > 0) sha(String(b, 0, n, Charsets.ISO_8859_1)) else ""
             }
         } catch (_: Throwable) { "" }
-        return sha(f.name + "|" + f.length() + "|" + f.lastModified() +
-            "|" + head + "|" + Prefs.refText(c))
+        // R448 · 文件修改时间不进音色套主键：包更新 / 存储同步会回填 mtime，
+        // 声音一个字节没变却让 expectedModeStamp 变、VoiceCache 白换一次套，
+        // 把 chapter_done 侧车归档走、章成品 m4a 留在 audio/，续跑就分家。
+        // 文件名 + 长度 + 前 4KB 内容 + 转录文本足以判定「参考音频换没换」。
+        return sha(f.name + "|" + f.length() + "|" + head + "|" + Prefs.refText(c))
     }
 
     fun status(c: Context): String =

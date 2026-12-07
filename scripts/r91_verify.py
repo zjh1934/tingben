@@ -21,7 +21,10 @@ def check(files):
         'onThis, sg.pendingRedo) {',
         'playing -> PlayQueue.pausePreview()',
         'onThis -> PlayQueue.resumePreview()',
-        'listOf(Track(wav, "第 ${sg.index + 1} 段", id = segId)), "seg")',
+        # R448 · 试听标题改成「全书号 + 本章号」双显，判据跟着走，
+        # 仍守住「点格子起播」这条交互结构，不放宽。
+        'listOf(Track(wav,',
+        '"全书第 ${sg.index + 1} 段 · 本章第 ${sg.index - chapterBase + 1} 段",',
         'PlayQueue.playFrom(0, id = "seg")',
         'val playing = onThis && pqSeg.isPlaying',
         'val onThis = playable && pqSeg.trackId == segId',
