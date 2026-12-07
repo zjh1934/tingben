@@ -5,7 +5,14 @@
 > 🔒 **手写铁律（R418-b，用户硬规矩）**：代码一律手写逐字落盘，不允许用脚本写；脚本只允许只读核对，一律不得写回代码。六处同源见 `AGENTS.md` 进门处 / `工程文件地图.md` 铁律节 / workspace 方案 §0 与 §5.7 / 自主推进看板板头 / aoci 认知第 9 段。
 > 🧭 **补上下文铁律（R421，用户硬规矩）**：做重要决策前自己按需补上下文——项目文件 / 对话原话 / GitHub 线上 / 代码真值源，查一手再下结论；不许凭一次失败或截图 OCR 就判「凭证失效 / 功能坏了」。六处同源同上。
 
-**当前版本 `1.1.82` · 用户真机基线 `1.1.79`（2026-12-05 22:38:25 诊断日志「环境」块实证；Xiaomi 24117RK2CC / Android 17 API 37 / arm64-v8a；这是 1.1.70 以来第一份真机回执，按日志自己改，不追问、不猜）**
+**当前版本 `1.1.83` · 用户真机基线 `1.1.82`（2026-12-07 07:59:19 诊断日志「环境」块实证：`版本: 1.1.82` / Xiaomi 24117RK2CC / Android 17 API 37 / arm64-v8a；R447 按日志把 1.1.79 基线更新，按日志自己改，不追问、不猜）**
+
+- **R447 · 1.1.82 真机日志两个实证问题（1.1.83 出包内容）**：用户 2026-12-07 贴回 `tingben_diag_20261207_075917.md`（07:59:19 导出 / Xiaomi 24117RK2CC / Android 17 API 37 / 1.1.82），要求「从日志找问题」后「下一个版本处理这些问题出包」。**用户真机基线按日志从 1.1.79 改为 1.1.82**。
+  - **真机回执（好消息）**：`MODEL_COPY_ALL n=4 src=cn` → `MODEL_IMPORT_BEGIN 4 个文件` → 四条全部成功（底座 291150624 B、描述造音色 2042833824 B 与契约逐字一致，参考音频 2079448256 B、预设音色 2042834304 B 与上游体积吻合），快照「模型缺件 `[]`」→ R446 的一键复制四条闭环；`RESUME_TARGET seed=70 扫盘=70 差=0 · 首段=71 章=3`、`CHAPTER_INCOMPLETE_TRACE 半成品章数=0`、`SPLIT_STATS 逐字无损`、71→88 连续推进 → R444 跳章实修真机通关；1.1.81 时 `UPDATE_CHECK code=200 latest=1.1.82` 正常。
+  - **P0 阅读页拖选崩溃（唯一一次 Java 崩溃）**：`12-07 00:57:23.222` 主线程 `NoSuchElementException: Cannot find value for key 3`，栈为 `LongIntMap.get → SelectionManager.getSelectionLayout → MultiWidgetSelectionDelegate.getDirectionById → handleDragObserver.onDrag`；00:56:44~00:57:04 连开阅读页 ch=0/1/1/2/3/1，18 秒后崩，00:57:27 重启后同章不复现（偶发、数据未丢）。【代码可证】旧实现 `SelectionContainer { LazyColumn { items(body) { Text } } }` 在 BOM 2024.12.01 下给每段注册独立 selectable，LazyColumn 回收 / 跨段拖手柄时框架去查已消失的 selectableId 就抛异常。**改成 `LazyColumn { items(body) { SelectionContainer { Text } } }`，每段一个独立容器、只有一个可选项**；`listState` / `ReadingState` 段落位置口径一字不动。**代价如实记**：不能一次跨多段连续拖选，段内选词与复制照旧。
+  - **P1 日志主动上传被 19 处误报取消**：`07:58:42 LOG_UPLOAD_CONFIG saved=1` → `07:58:54 LOG_UPLOAD_BLOCKED hits=19` → 只能 `07:59:17` 手动导出。逐条对拍确认 19 处**全是** `Regex("1[3-9]\\d{9}")` 把 `APP_EXIT` 行 13 位毫秒时间戳 `ts=1796492200316` 前 11 位 `17964922003` 当手机号（日志里 `ts=` 恰好 19 条），没有一处真手机号；且 `sanitize` 已替换成 `[REDACTED]` 仍因 `hits>0` 取消上传。**正则加前后数字边界 `(?<!\\d)1[3-9]\\d{9}(?!\\d)`**，真手机号照旧拦、时间戳不命中；`hits>0 不上传` 的保守闸门与其它八条脱敏规则一字未动。
+  - **没动的观察项（证据不足，不拿猜的换猜的）**：低电门 `pct=12 < 20` 按设计拦下续跑、代码确认弹 Toast、用户 07:10:27 关开关后 07:10:46 才真正开跑，不是 bug；`SEG_TAP play=false` 记的是「点之前是否在播」，无失败埋点不据此改播放链路；`LOG_RETENTION 清掉 24 行` 与快照环形缓冲仍留 30 小时前旧行口径不同，标待确认；单段 2~3 分钟是本机算力，不改调度。
+  - **守门**：新增 `r447_verify.py`，纯内存复刻「旧/新正则对 19 条时间戳与真手机号的命中」「多 selectable 回收抛异常 / 单 selectable 不抛」「sanitize 的 hits 计数」，挂 CI 正反向与现行清单；负空间拦「外层容器回潮」与「旧裸正则回潮」，并断言功能守恒基线本轮零改动（零计数改动）。**能力边界**：复刻不是 Kotlin / Compose 运行时，不能证明真机不再崩或上传端到端成功，等下一份真机日志与 rc 真编译。
 
 - **R446 · 四份模型文件的四条下载链接收口 + 一键复制（1.1.82 出包内容）**：用户 2026-12-06 原话「一个底座三个模式是四个模型文件，软件里只有三个链接，把链接核对好用上，加一个一键复制四个链接的按钮方便一次全贴进下载器下载，中间回车隔开」。
   - **核对（证据分级）**：【实证·上游】HF 官方 `Serveurperso/Qwen3-TTS-GGUF` 的 `tree/main` 里四个 Q8_0 文件都在（底座 291 MB / base 2.08 GB / customvoice 2.04 GB / voicedesign 2.04 GB）；底座文件页 LFS `sha256:1883beee…fd94`、`size 291150624` 与 `contracts/model-manifest.json` 逐字一致；voicedesign / customvoice 各有独立文件页，上游 README 的 Quick start 也写明 talker + tokenizer 都下。【实证·镜像规则】HF-Mirror 官方说明 `huggingface.co` → `hf-mirror.com`、`resolve/main/<文件名>` 路径原样保留。【未实测】沙盒出口对两个域名 HEAD 返回 403、镜像站 robots 禁止抓取，**没拿到端到端直链 200**，真机下载待回执。不把「文件名核实」写成「直链实测」。
@@ -16,12 +23,12 @@
 
 | 项 | 值 |
 |---|---|
-| 版本 | `1.1.82` |
-| 基线 | 用户真机安装的 `1.1.79`（2026-12-05 22:38:25 诊断日志「环境」块实证：`版本: 1.1.79` / Xiaomi 24117RK2CC / Android 17 API 37）；后续以用户贴回的日志为准自己改，不追问。**顶部与此处必须一致**（R416 修掉顶部 1.1.63 / 表格 1.1.57 的自相矛盾；R440 按日志把 1.1.69 基线更新） |
+| 版本 | `1.1.83` |
+| 基线 | 用户真机安装的 `1.1.82`（2026-12-07 07:59:19 诊断日志「环境」块实证：`版本: 1.1.82` / Xiaomi 24117RK2CC / Android 17 API 37）；后续以用户贴回的日志为准自己改，不追问。**顶部与此处必须一致**（R416 修掉顶部 1.1.63 / 表格 1.1.57 的自相矛盾；R440 把 1.1.69 改 1.1.79；R447 按第二份真机日志改 1.1.82） |
 | 版本真值源 | 根目录 `version.txt`；Gradle、CI、Release 标签与名称都从它读 |
-| 直链 | `https://cdn.jsdelivr.net/gh/zjh1934/ting-ben-apk@main/tingben-v1.1.82.apk`（R391 起带软件名+版本；`app-debug.apk` 同字节兼容） |
+| 直链 | `https://cdn.jsdelivr.net/gh/zjh1934/ting-ben-apk@main/tingben-v1.1.83.apk`（R391 起带软件名+版本；`app-debug.apk` 同字节兼容） |
 | 诊断日志仓 | `zjh1934/diagnostic-vault`（私有、多软件共用，RULES.md 定规则，听本占 `tingben/`） |
-| 发版状态 | 本地 `1.1.79` 已全量对齐；是否发出**以线上 Release / 订阅源为准**，不在本文件写待发或已发（R421：这类结论去 GitHub 查一手）。仓库外凭证可用，`repo` + `workflow` 权限齐全 |
+| 发版状态 | 本地 `1.1.83` 已全量对齐；是否发出**以线上 Release / 订阅源为准**，不在本文件写待发或已发（R421：这类结论去 GitHub 查一手）。仓库外凭证可用，`repo` + `workflow` 权限齐全 |
 | 源码仓 / 安装包仓 | `zjh1934/tingben` / `zjh1934/ting-ben-apk` |
 | 包名 / 签名 | `com.tingben.app` · 固定签名，覆盖装保留模型与音频 |
 | 平台 | Android · Kotlin + Compose 单 Activity · JNI/C++ · minSdk 26 / targetSdk 35 · 仅 arm64-v8a |

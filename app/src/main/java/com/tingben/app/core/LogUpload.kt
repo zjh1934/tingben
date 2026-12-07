@@ -73,7 +73,12 @@ internal object LogUpload {
         Regex("(gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}"),
         Regex("Authorization:\\s*Bearer\\s+\\S+", RegexOption.IGNORE_CASE),
         Regex("(?i)(token|sig|key)=[A-Za-z0-9%._-]{12,}"),
-        Regex("1[3-9]\\d{9}"),
+        // R447 · 1.1.82 真机日志实证：旧写法 Regex("1[3-9]\\d{9}") 把 APP_EXIT
+        // 行 13 位毫秒时间戳 ts=1796492200316 的前 11 位当成手机号，19 处误报
+        // 让 LOG_UPLOAD_BLOCKED hits=19 直接取消上传，用户只能手动导出。
+        // 加数字边界：真手机号（前后都不是数字）照旧拦，后面还跟着数字的时间戳
+        // 一律不命中。sanitize 仍对真命中替换为 [REDACTED]，hits>0 仍不上传。
+        Regex("(?<!\\d)1[3-9]\\d{9}(?!\\d)"),
         Regex("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}"),
         Regex("《[^》]{1,40}》"),
         Regex("/data/data/|/storage/emulated/0/")

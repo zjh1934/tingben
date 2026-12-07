@@ -2274,13 +2274,20 @@ private fun ReaderPane(
                 Prefs.setReaderFontScale(c, size)
             }) { Text("A+") }
         }
-        // R155 · 用户实证「进去读的话，这些文本应该可以复制」：
-        // 原来只是裸 Text，长按没有任何反应。包一层 SelectionContainer，
-        // 长按选词 / 拖动选段 / 系统复制都能用，滚动与字号按钮不受影响。
-        SelectionContainer {
-            LazyColumn(state = listState,
-                modifier = Modifier.weight(1f).padding(horizontal = 18.dp)) {
-                items(body) { p ->
+        // R155 · 用户实证「进去读的话，这些文本应该可以复制」：裸 Text 长按没反应，
+        // 包 SelectionContainer 后长按选词 / 系统复制可用，滚动与字号按钮不受影响。
+        // R447 · 1.1.82 真机日志实证（12-07 00:57:23 主线程 Java 崩溃）：
+        // 外层一个 SelectionContainer 包住 LazyColumn 的多个 Text 时，
+        // foundation(BOM 2024.12.01) 给每段注册独立 selectable；滚动回收或跨段
+        // 拖选择手柄时 SelectionManager.getSelectionLayout 去 LongIntMap 查已回收
+        // 的 selectableId，直接抛 NoSuchElementException: Cannot find value for key 3。
+        // 改成每段一个独立容器：每个容器里只有一个可选项，id 不会失效，长按选词 /
+        // 段落内拖选 / 复制都还在；代价是不能一次跨多段连续拖选（如实写进更新记录）。
+        // listState 与 ReadingState 的段落位置口径一字不动，阅读进度不丢。
+        LazyColumn(state = listState,
+            modifier = Modifier.weight(1f).padding(horizontal = 18.dp)) {
+            items(body) { p ->
+                SelectionContainer {
                     Text(p, fontSize = size.sp, lineHeight = (size * 1.7f).sp,
                         modifier = Modifier.padding(bottom = 10.dp))
                 }

@@ -776,6 +776,11 @@ jobs:
         run: python3 scripts/r446_verify.py
       - name: R446 四条模型链接与一键复制守门（反向注入）
         run: python3 scripts/r446_verify.py --selftest
+      # R447 · 1.1.82 真机日志两个实证问题：阅读页拖选崩溃 + 上传误报
+      - name: R447 阅读页选字崩溃与日志上传误报守门（正向）
+        run: python3 scripts/r447_verify.py
+      - name: R447 阅读页选字崩溃与日志上传误报守门（反向注入）
+        run: python3 scripts/r447_verify.py --selftest
       # R393 · 审计发现：下面这些早期批次守门在 CI 里只跑 --selftest（反向注入），
       # 正向 check() 从没执行过 —— CI 绿只能证明「守门自己没坏」，不能证明源码合规。
       # 本地实测 46 个正向全绿，用一个批量步骤补齐，不新增文件、不重排已有步骤。

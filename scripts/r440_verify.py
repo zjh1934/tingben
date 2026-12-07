@@ -397,8 +397,12 @@ BAD = [
     ('STATUS 删登记', lambda d: d.__setitem__('status', d['status'].replace('R440', 'R000')), 'status'),
     ('地图删登记', lambda d: d.__setitem__('map', d['map'].replace('R440', 'R000')), 'map'),
     ('认知索引删登记', lambda d: d.__setitem__('code', d['code'].replace('R440', 'R000')), 'code'),
-    ('真机基线回潮 1.1.69', lambda d: d.__setitem__('status', d['status'].replace(
-        '用户真机基线 `1.1.79`', '用户真机基线 `1.1.69`', 1)), 'STATUS 真机基线'),
+    # R447 等值迁移：基线按第二份真机日志从 1.1.79 改成了 1.1.82，注入
+    # 不能再写死找 1.1.79（会静默失效成假绿）。改成把「当前写的基线」
+    # 无论哪个版本都回潮成 1.1.69，判据一条没放宽。
+    ('真机基线回潮 1.1.69', lambda d: d.__setitem__('status', re.sub(
+        r'用户真机基线 `\d+\.\d+\.\d+`', '用户真机基线 `1.1.69`',
+        d['status'], count=1)), 'STATUS 真机基线'),
 ]
 
 
