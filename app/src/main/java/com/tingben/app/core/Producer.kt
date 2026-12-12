@@ -989,6 +989,14 @@ object Producer {
         // 「从第 N 段（第 M 章）接着做」。只记数，不改 pending 算法。
         var firstPendingSeg = -1
         var firstPendingChapter = -1
+        // R449 · 1.1.84 真机日志实证：03:30 续跑写「首段=291」，第一条 TTS_INPUT
+        // 却是「段 282」；04:14 写「首段=295」，实做「段 277」。根因是
+        // firstPendingSeg 的 !hasWav 把 redo.json 里未消费的「段级重做」排除了，
+        // 主循环却因 redoSeg 从更靠前的标记段重新合成。进度真值
+        //（pending / restoredDone）一字不动，这里另记一份「主循环真正动手的
+        // 第一段 + 重做待办」，只用于诊断与通知，把「说 295 做 277」说清楚。
+        var firstRedoSeg = -1
+        var redoWorkCount = 0
         for (i in 0 until toSpeak.size) {
             val wavName = dropWav(i)
             val dropped = SegDrops.matches(dropSnap, wavName, dropText(i))
@@ -998,6 +1006,13 @@ object Producer {
                 doneChapterFiles[ci]
                     ?.let { it.isFile && it.length() > 44 } == true
             val redo = "seg:$i" in redoAtStart
+            // R449 · 与主循环 redoSeg 同口径：未手工删除、且这一章没固化成章音频。
+            // 开局 mergedThisRun 为空，sealedChapters 就是 chapterSealed 的开局态。
+            // 已固化章的孤儿标记由 R346 清理，不在这里算「会动手的段」。
+            if (redo && !dropped && ci !in sealedChapters) {
+                redoWorkCount++
+                if (firstRedoSeg < 0) firstRedoSeg = i
+            }
             // R440 · 与主循环 1299 行同口径（章文件在、散 wav 不在）记一份
             // 开局覆盖账，只记数，不改 pending / restoredDone 任何算法。
             if (!dropped && !hasWav && covered) {
@@ -1049,11 +1064,22 @@ object Producer {
         // 坐实 1.1.79 里 271−268=3 的差来自哪。数值与判定链一条不动。
         val targetSeg = firstPendingSeg + 1
         val targetChapter = firstPendingChapter + 1
+        // R449 · 主循环真正会动手的第一段 = min(第一个待合成新段, 第一个重做段)。
+        // 只用于诊断与通知，不参与 pending / restoredDone / 逐章完成数。
+        val firstWorkSeg = listOf(firstPendingSeg, firstRedoSeg)
+            .filter { it >= 0 }.minOrNull() ?: -1
+        val firstWorkChapter = if (firstWorkSeg >= 0)
+            segChapter.getOrElse(firstWorkSeg) { -1 } else -1
+        val redoDiag = if (redoWorkCount > 0)
+            " · 实起段=${if (firstWorkSeg >= 0) firstWorkSeg + 1 else targetSeg}" +
+                " 实起章=${if (firstWorkChapter >= 0) firstWorkChapter + 1 else targetChapter}" +
+                " 重做待办=$redoWorkCount 最靠前重做段=${firstRedoSeg + 1}"
+        else ""
         val seedForDiag = current?.done ?: -1
         EventLog.log(EventLog.Kind.PIPELINE, "RESUME_TARGET",
             "seed=$seedForDiag 扫盘=$restoredDone 差=${seedForDiag - restoredDone} · " +
                 "首段=$targetSeg 章=$targetChapter · " +
-                "覆盖跳过=${coveredByChapterAtStart.values.sum()}",
+                "覆盖跳过=${coveredByChapterAtStart.values.sum()}" + redoDiag,
             level = EventLog.Level.TRACE, fields = mapOf("src" to "reconcile"))
         // R448 · 续跑开局只读对账：段号≡文件名、段表长度≡本次分段总数、
         // 已固化章登记的块数≡该章计划段数。只记 WARN，不拦制作、不删文件，
@@ -1086,8 +1112,15 @@ object Producer {
             val target = if (firstPendingSeg >= 0 && firstPendingChapter >= 0)
                 "，从第 $targetSeg 段（第 $targetChapter 章）接着做"
                 else "，接着往下做"
+            // R449 · 有未消费的段级重做时，主循环会先补做这些段（可能比
+            // targetSeg 更靠前）。通知别只报「从第 N 段接着做」，否则用户
+            // 看到第一条日志在重做更靠前的段，会以为续跑把成果冲掉了。
+            val redoNote = if (redoWorkCount > 0)
+                "；另有 $redoWorkCount 段标记重做，先补做（最靠前第 ${firstRedoSeg + 1} 段）"
+            else ""
+            val head = "已续上 $restoredDone/${annotated.size} 段$target"
             emit("正在生成声音", restoredDone, annotated.size, gateFails,
-                "已续上 $restoredDone/${annotated.size} 段$target",
+                head + redoNote,
                 chapterProgress = restoredChapter)
         }
         val sample = (0 until toSpeak.size).mapNotNull { i ->
@@ -1479,8 +1512,13 @@ object Producer {
                     skipLast = i + 1
                     if (skipWav + skipChapter >= 500) flushSkip()
                 } else {
+                    // R449 · 主循环因 redo 标记重做的段，唤醒锁与日志统一写「重做段」，
+                    // 不再冒充「合成段 N」；登记进 handledRedo，本段收尾时
+                    // 插队重做不会再挑中同一段做第二次（R266 口径）。
+                    if (redoSeg) handledRedo.add(i)
                     ProduceService.touch(c.applicationContext,
-                        "合成段 ${i + 1}/${toSpeak.size}")
+                        if (redoSeg) "重做段 ${i + 1}/${toSpeak.size}"
+                        else "合成段 ${i + 1}/${toSpeak.size}")
                     val v = live.params
                     lastLive = live
                     // R257 · 1.1.30 真机日志实证：这里原来把正文前 50 字与
@@ -1497,7 +1535,8 @@ object Producer {
                             "textChars" to live.text.length.toString(),
                             "instructChars" to (v.instruct?.length ?: 0).toString(),
                             "lang" to "chinese", "mode" to ModelStore.currentMode(c).id,
-                            "speakerParam" to EventLog.safe(v.speaker)))
+                            "speakerParam" to EventLog.safe(v.speaker),
+                            "src" to if (redoSeg) "redo" else "new"))
                     // R235 · 参数只给真正合成的那一段用；运行中改设置下一段即生效
                     lastParams = v
                 }
@@ -1596,7 +1635,8 @@ object Producer {
                 // OVERLAY_PCT 刷成 O(N) 条。只有真正合成/重做过的段才推进。
                 if (!skip) emit("正在生成声音", i + 1, annotated.size,
                     gateFails + synthFails,
-                    "已生成 ${i + 1}/${annotated.size} 段声音" +
+                    (if (redoSeg) "正在重做段 ${i + 1}"
+                     else "已生成 ${i + 1}/${annotated.size} 段声音") +
                         if (eta > 0L) " · 按当前速度还需约 ${formatEta(eta)}" else "",
                     chapterProgress = chapterSnapshot)
                 // R266 · 段级重做就地接上：不排「整章新任务」进队列（那样得等整本
@@ -1653,8 +1693,16 @@ object Producer {
                         // chapterRedoLeft 认标记不认 handledRedo，章边界照样
                         // 不许拼这一章（R329 口径不破），留待下次「继续制作」认领。
                         // 失败保留旧 wav 与标记，不删能听的那一份
-                        EventLog.log(EventLog.Kind.PIPELINE, "SEG_REDO_FAIL",
-                            "seg=${nextRedo + 1} code=$code 留待下次续跑")
+                        // R449 · code=-5 是上游 QT_STATUS_CANCELLED：用户点停止时
+                        // 正在推理的重做段被取消，属于正常收尾，不是「重做坏了」。
+                        // 1.1.84 真机日志 03:30:17 把它写成 SEG_REDO_FAIL，
+                        // 下一份日志要能一眼区分「被停止打断」与真失败。
+                        val cancelled = code == -5
+                        EventLog.log(EventLog.Kind.PIPELINE,
+                            if (cancelled) "SEG_REDO_CANCELLED" else "SEG_REDO_FAIL",
+                            "seg=${nextRedo + 1} code=$code " +
+                                (if (cancelled) "被停止打断，标记留着下次继续"
+                                 else "留待下次续跑"))
                     }
                     // 切回主阶段：stage 变化会驱动目录页重读 redo.json，
                     // 格子由琥珀变回绿色，不用等整本跑完。

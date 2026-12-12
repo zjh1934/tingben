@@ -5,7 +5,27 @@
 > 🔒 **手写铁律（R418-b，用户硬规矩）**：代码一律手写逐字落盘，不允许用脚本写；脚本只允许只读核对，一律不得写回代码。六处同源见 `AGENTS.md` 进门处 / `工程文件地图.md` 铁律节 / workspace 方案 §0 与 §5.7 / 自主推进看板板头 / aoci 认知第 9 段。
 > 🧭 **补上下文铁律（R421，用户硬规矩）**：做重要决策前自己按需补上下文——项目文件 / 对话原话 / GitHub 线上 / 代码真值源，查一手再下结论；不许凭一次失败或截图 OCR 就判「凭证失效 / 功能坏了」。六处同源同上。
 
-**当前版本 `1.1.84` · 用户真机基线 `1.1.83`（2026-12-07 13:54:50 诊断日志「环境」块实证：`版本: 1.1.83` / Xiaomi 24117RK2CC / Android 17 API 37 / arm64-v8a；R445 按日志把基线从 1.1.82 更新，按日志自己改，不追问、不猜）**
+**当前版本 `1.1.85` · 用户真机基线 `1.1.84`（2026-12-12 04:15:50 诊断日志「环境」块实证：`版本: 1.1.84` / Xiaomi 24117RK2CC / Android 17 API 37 / arm64-v8a；R449 按第四份真机日志把基线从 1.1.83 更新，按日志自己改，不追问、不猜）**
+
+| 项 | 值 |
+|---|---|
+| 版本 | `1.1.85` |
+| 基线 | 用户真机安装的 `1.1.84`（2026-12-12 04:15:50 诊断日志「环境」块实证：`版本: 1.1.84` / Xiaomi 24117RK2CC / Android 17 API 37 / arm64-v8a）；后续以用户贴回的日志为准自己改，不追问。**顶部与此处必须一致**（R416 修掉顶部 1.1.63 / 表格 1.1.57 的自相矛盾；R440 把 1.1.69 改 1.1.79；R447 按第二份真机日志改 1.1.82；R445 按第三份真机日志改 1.1.83；R449 按第四份真机日志改 1.1.84） |
+| 版本真值源 | 根目录 `version.txt`；Gradle、CI、Release 标签与名称都从它读 |
+| 直链 | `https://cdn.jsdelivr.net/gh/zjh1934/ting-ben-apk@main/tingben-v1.1.85.apk`（R391 起带软件名+版本；`app-debug.apk` 同字节兼容） |
+| 诊断日志仓 | `zjh1934/diagnostic-vault`（私有、多软件共用，RULES.md 定规则，听本占 `tingben/`） |
+| 发版状态 | 本地 `1.1.85` 已全量对齐；是否发出**以线上 Release / 订阅源为准**，不在本文件写待发或已发（R421：这类结论去 GitHub 查一手）。仓库外凭证可用，`repo` + `workflow` 权限齐全 |
+| 源码仓 / 安装包仓 | `zjh1934/tingben` / `zjh1934/ting-ben-apk` |
+| 包名 / 签名 | `com.tingben.app` · 固定签名，覆盖装保留模型与音频 |
+| 平台 | Android · Kotlin + Compose 单 Activity · JNI/C++ · minSdk 26 / targetSdk 35 · 仅 arm64-v8a |
+
+- **R449 · 1.1.84 真机日志两个实证问题（1.1.85 出包内容）**：用户 2026-12-12 贴回 `tingben_diag_20261212_041547.md`（04:15:50 导出 / Xiaomi 24117RK2CC / Android 17 API 37 / 1.1.84 / 3245 行），要求「听本要更新一个版本」。**真机基线按日志从 1.1.83 提到 1.1.84**。
+  - **P0 续跑「说 291 做 282」「说 295 做 277」**：03:30 `RESUME_TARGET seed=290 扫盘=290 差=0 · 首段=291` → 第一条 `TTS_INPUT 段 282`；04:14 `首段=295` → 第一条 `FGS_WAKELOCK 合成段 277`；而 02:59 `首段=282` → 第一条也是 282（一致）。【代码可证】开局 `firstPendingSeg` 记在 `!hasWav && (redo || !covered)` 分支，redo.json 里未消费的段级重做**有 wav**，被排除在首段外；主循环 `redoSeg = !sealedCi && "seg:$i" in SegPlan.pending(work)` 却让 `skip` 为 false，从更靠前的标记段重新合成。03:30:17 `SEG_REDO_FAIL seg=283 code=-5` 正是用户点停止时留下的标记，下一轮续跑主循环回头认领它。修法：`pending` / `restoredDone` / `firstPendingSeg` / 逐章完成数**一字不动**（进度仍是真值 290/294，绝不倒退），另记 `firstRedoSeg` / `redoWorkCount`，算 `firstWorkSeg = min(firstPendingSeg, firstRedoSeg)`；`RESUME_TARGET` 追加「实起段 / 实起章 / 重做待办 / 最靠前重做段」，续跑通知补一句「另有 N 段标记重做，先补做」；主循环重做段的唤醒锁、`TTS_INPUT` 的 `src` 字段、emit 文案统一写「重做段」，并登记 `handledRedo` 防止本段收尾插队又做第二次。
+  - **P1 系统清理被写成「用户主动退出」**：日志「进程退出原因」8 条里 5 条是 `LockScreenClean` / `SwipeUpClean` / `umms_pressure` / `umms_selfcheck`，系统 reason 却是 `REASON_USER_REQUESTED` / `REASON_OTHER`，导出块写成「用户主动退出 / 其他」，长任务被杀的归因被掩盖。`exitReasonName` 改为先看 description 里的清理词再看 reason，两处调用（APP_EXIT 与诊断导出块）都传 `description`；应用更新 `killDueToPackageUpdate` 仍归「应用更新」。
+  - **顺带**：`code=-5` 是上游 `qwen.h` 的 `QT_STATUS_CANCELLED`，即用户点停止打断正在推理的重做段，属正常收尾，单独写 `SEG_REDO_CANCELLED`「被停止打断，标记留着下次继续」，不再冒充 `SEG_REDO_FAIL`。
+  - **真机回执（不冒充这轮修的）**：模型缺件 `[]`、四种权重齐；`SPLIT_STATS 原文 2243544 字 拼回 2243544 字 · 逐字无损`；`RESUME_TARGET 差=0` 粗精口径一致；`CHAPTER_MAKING_TRACE ch5:l98%→l100%→ch6:l9%` 没有虚高跳章 —— **R445 逐章去重真机通关**；`最近一次崩溃（空）`，全程无 Java 崩溃。
+  - **守门**：新增 `r449_verify.py`，把三次续跑（有/无 redo 标记）做成纯内存复刻，逐字对拍 `首段 / 实起段 / 扫盘进度`，并断言「加不加 redo 标记进度真值不变」；退出原因分类、取消分流同理做正反用例，挂 CI 正向 + 反向注入。**能力边界**：复刻不是 Kotlin / Android 运行时，真机不再回退要等下一份日志与 rc 真编译。
+  - **没动（证据不足，不拿猜的换猜的）**：`HUB_RESUME_BLOCKED reason=收尾中` 两次是停止后 0.2~1.2 秒点继续被防抖挡下、4~8 秒后恢复成功，设计内；`LOG_RETENTION` 5 分钟清 3 次只针对事件文件，内存环形缓冲另算，标待确认；25 次 SEG_REDO 与主线交替压住吞吐是本机算力与 R297 插队设计，本轮不改调度；13 次 `MIXER_COMMIT` 是用户主动调音色。
 
 - **R445 · 续跑「节错位」实修（1.1.84 出包内容，这轮只修核心链路、零 UI 改动）**：用户 13:54:50 日志（1.1.83）+ 15:06 两张截图实证「整本 121/5031、第 3 章实做 59/76，却显示正在制作第 4 章 0/56」；`RESUME_TARGET 首段=106 章=3` 正常，而 `CHAPTER_MAKING_TRACE ch3:l100%`、`bottom=43→88→l92→l97→l100` 虚高。根因（代码可证）：开局 `doneByChapter` 已把 33 段计入，主循环 skip 分支也 `wavs.add(已有 wav / 章成品)` 使 `wavs.size > segStart` 成立，`chapterSnapshot` 对每段再 `+1` → 二次计数把逐章比例顶到 100%，`makingChapter` 提前跳章；不是段号/正文错位，不是音色套混音。修法：开局 `countedAtStart` 位图 + 仅 `!skip && !countedAtStart[i]` 累加；`emit` 未带逐章表时沿用 `_state.value.chapterProgress` 而非 `emptyMap()`；`skip` / `restoredDone` / `halted` 与 R444 判定零改动。`r74` / `r444` 判据等值迁移 + 3 组反向注入，QUICK 6/6、逐章相关 8 守门全绿，走 rc 真编译后发。**能力边界**：真机是否稳在 59/76 往下走，要装包后续跑确认。
 
@@ -22,18 +42,6 @@
   - **一键复制**：模型页新增「4 个模型文件 · 一次复制全部地址」卡片，主按钮复制四条国内地址、次按钮「备用 4 个」复制四条原仓地址，都是**回车分隔**，粘进下载器就是四行；Toast 与 `MODEL_COPY_ALL` 日志写明份数与来源。详情弹层里四条单链复制一个没删，r136 一屏约束不破。
   - **守门**：新增 `r446_verify.py`，把「底座+三模式」名单、两个域名、契约 8 条 URL 逐字对拍、`\n` 四行无空行无重复、两个一键复制入口做成纯内存复刻 + 反向注入，挂 CI 正反向与现行清单；README / 使用指南同轮写明。
   - **没做**：没引新依赖 / 权限、没动日志脱敏与零出站白名单、没让 App 自己下载模型；`contracts/model-manifest.json` 原本就对，只作对拍真源未改。
-
-| 项 | 值 |
-|---|---|
-| 版本 | `1.1.84` |
-| 基线 | 用户真机安装的 `1.1.83`（2026-12-07 13:54:50 诊断日志「环境」块实证：`版本: 1.1.83` / Xiaomi 24117RK2CC / Android 17 API 37）；后续以用户贴回的日志为准自己改，不追问。**顶部与此处必须一致**（R416 修掉顶部 1.1.63 / 表格 1.1.57 的自相矛盾；R440 把 1.1.69 改 1.1.79；R447 按第二份真机日志改 1.1.82；R445 按第三份真机日志改 1.1.83） |
-| 版本真值源 | 根目录 `version.txt`；Gradle、CI、Release 标签与名称都从它读 |
-| 直链 | `https://cdn.jsdelivr.net/gh/zjh1934/ting-ben-apk@main/tingben-v1.1.84.apk`（R391 起带软件名+版本；`app-debug.apk` 同字节兼容） |
-| 诊断日志仓 | `zjh1934/diagnostic-vault`（私有、多软件共用，RULES.md 定规则，听本占 `tingben/`） |
-| 发版状态 | 本地 `1.1.84` 已全量对齐；是否发出**以线上 Release / 订阅源为准**，不在本文件写待发或已发（R421：这类结论去 GitHub 查一手）。仓库外凭证可用，`repo` + `workflow` 权限齐全 |
-| 源码仓 / 安装包仓 | `zjh1934/tingben` / `zjh1934/ting-ben-apk` |
-| 包名 / 签名 | `com.tingben.app` · 固定签名，覆盖装保留模型与音频 |
-| 平台 | Android · Kotlin + Compose 单 Activity · JNI/C++ · minSdk 26 / targetSdk 35 · 仅 arm64-v8a |
 
 ## 这个软件是什么
 

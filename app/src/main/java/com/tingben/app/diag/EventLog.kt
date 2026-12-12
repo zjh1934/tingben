@@ -358,7 +358,7 @@ object EventLog {
                 if (r.timestamp <= lastTs) continue
                 if (r.timestamp > maxTs) maxTs = r.timestamp
                 log(Kind.AUDIT, "APP_EXIT",
-                    "reason=${exitReasonName(r.reason)} ts=${r.timestamp} " +
+                    "reason=${exitReasonName(r.reason, r.description)} ts=${r.timestamp} " +
                         "pid=${r.pid} importance=${r.importance} " +
                         "desc=${(r.description ?: "").take(160)}",
                     fields = mapOf("reason" to r.reason.toString(),
@@ -381,30 +381,43 @@ object EventLog {
                 for (r in list) {
                     val ts = SimpleDateFormat("MM-dd HH:mm:ss", Locale.US)
                         .format(Date(r.timestamp))
-                    append("- `$ts` · ${exitReasonName(r.reason)} · pid=${r.pid} · " +
+                    append("- `$ts` · ${exitReasonName(r.reason, r.description)} · pid=${r.pid} · " +
                         "importance=${r.importance} · ${(r.description ?: "").take(120)}\n")
                 }
             }
         } catch (t: Throwable) { "（不可用：" + t.javaClass.simpleName + "）" }
     }
 
-    private fun exitReasonName(r: Int): String = when (r) {
-        android.app.ApplicationExitInfo.REASON_USER_REQUESTED -> "用户主动退出"
-        android.app.ApplicationExitInfo.REASON_USER_STOPPED -> "用户强制停止"
-        android.app.ApplicationExitInfo.REASON_LOW_MEMORY -> "系统低内存回收"
-        android.app.ApplicationExitInfo.REASON_ANR -> "ANR"
-        android.app.ApplicationExitInfo.REASON_CRASH -> "Java 崩溃"
-        android.app.ApplicationExitInfo.REASON_CRASH_NATIVE -> "native 崩溃"
-        android.app.ApplicationExitInfo.REASON_DEPENDENCY_DIED -> "依赖进程死亡"
-        android.app.ApplicationExitInfo.REASON_PERMISSION_CHANGE -> "权限变更"
-        android.app.ApplicationExitInfo.REASON_INITIALIZATION_FAILURE -> "初始化失败"
-        android.app.ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE -> "资源占用过高"
-        android.app.ApplicationExitInfo.REASON_SIGNALED -> "收到信号"
-        android.app.ApplicationExitInfo.REASON_FREEZER -> "系统冻结"
-        android.app.ApplicationExitInfo.REASON_PACKAGE_STATE_CHANGE -> "包状态变更"
-        android.app.ApplicationExitInfo.REASON_PACKAGE_UPDATED -> "应用更新"
-        android.app.ApplicationExitInfo.REASON_OTHER -> "其他"
-        else -> "未知($r)"
+    private fun exitReasonName(r: Int, desc: String? = null): String {
+        // R449 · 1.1.84 真机日志「进程退出原因」8 条里 5 条其实是系统清理
+        // （[FORCE STOP] ... due to LockScreenClean / SwipeUpClean、
+        // umms_pressure / umms_selfcheck），系统给的 reason 却是
+        // REASON_USER_REQUESTED / REASON_OTHER，导出块写成「用户主动退出 / 其他」，
+        // 长任务被系统杀掉的归因被掩盖。先看 description，再看 reason。
+        // 应用更新（killDueToPackageUpdate）不归清理，仍走 REASON_PACKAGE_UPDATED。
+        val d = desc.orEmpty()
+        val cleanWords = listOf("LockScreenClean", "SwipeUpClean", "umms_",
+            "pressure", "selfcheck", "LowMemoryKiller")
+        if (cleanWords.any { d.contains(it, ignoreCase = true) })
+            return "系统清理/回收"
+        return when (r) {
+            android.app.ApplicationExitInfo.REASON_USER_REQUESTED -> "用户主动退出"
+            android.app.ApplicationExitInfo.REASON_USER_STOPPED -> "用户强制停止"
+            android.app.ApplicationExitInfo.REASON_LOW_MEMORY -> "系统低内存回收"
+            android.app.ApplicationExitInfo.REASON_ANR -> "ANR"
+            android.app.ApplicationExitInfo.REASON_CRASH -> "Java 崩溃"
+            android.app.ApplicationExitInfo.REASON_CRASH_NATIVE -> "native 崩溃"
+            android.app.ApplicationExitInfo.REASON_DEPENDENCY_DIED -> "依赖进程死亡"
+            android.app.ApplicationExitInfo.REASON_PERMISSION_CHANGE -> "权限变更"
+            android.app.ApplicationExitInfo.REASON_INITIALIZATION_FAILURE -> "初始化失败"
+            android.app.ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE -> "资源占用过高"
+            android.app.ApplicationExitInfo.REASON_SIGNALED -> "收到信号"
+            android.app.ApplicationExitInfo.REASON_FREEZER -> "系统冻结"
+            android.app.ApplicationExitInfo.REASON_PACKAGE_STATE_CHANGE -> "包状态变更"
+            android.app.ApplicationExitInfo.REASON_PACKAGE_UPDATED -> "应用更新"
+            android.app.ApplicationExitInfo.REASON_OTHER -> "其他"
+            else -> "未知($r)"
+        }
     }
 
     private fun fence(title: String, body: String): String =
