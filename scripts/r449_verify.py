@@ -339,8 +339,14 @@ def check(s):
         e.append('CI 漏挂反向 r449')
     if '"r449_verify.py"' not in s['r135']:
         e.append('现行清单漏登记 r449')
-    if s['version'].strip() != '1.1.85':
-        e.append('版本真值不是 1.1.85')
+    # R450 迁移：发新版后写死的 1.1.85 会恒红，语义是「不许低于本轮版本」，
+    # 改成下限比较，判据不放宽（降回 1.1.84 或更早照样拦）。
+    try:
+        _v = tuple(int(x) for x in s['version'].strip().split('.'))
+    except ValueError:
+        _v = (0, 0, 0)
+    if _v < (1, 1, 85):
+        e.append('版本真值低于本轮 1.1.85')
     for k in ('status', 'roadmap', 'readme', 'changelog', 'map', 'code', 'guide', 'fixlist'):
         if 'R449' not in s[k]:
             e.append(k + ' 没登记 R449')

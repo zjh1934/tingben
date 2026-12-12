@@ -786,6 +786,11 @@ jobs:
         run: python3 scripts/r449_verify.py
       - name: R449 续跑实起段与退出归因守门（反向注入）
         run: python3 scripts/r449_verify.py --selftest
+      # R450 · 维护轮：认知索引补登记 / 订阅源纯文本 / Release 层级
+      - name: R450 项目文件与 GitHub 页面维护守门（正向）
+        run: python3 scripts/r450_verify.py
+      - name: R450 项目文件与 GitHub 页面维护守门（反向注入）
+        run: python3 scripts/r450_verify.py --selftest
       # R393 · 审计发现：下面这些早期批次守门在 CI 里只跑 --selftest（反向注入），
       # 正向 check() 从没执行过 —— CI 绿只能证明「守门自己没坏」，不能证明源码合规。
       # 本地实测 46 个正向全绿，用一个批量步骤补齐，不新增文件、不重排已有步骤。

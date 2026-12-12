@@ -57,14 +57,28 @@ NOW = __import__("datetime").datetime.now(
 # R408 · atom 每条 entry 带一段纯文本本版说明：App 的「更新了什么」与网页侧
 # 共用一份文案。从随仓 CHANGELOG 的本版段取前 10 行，XML 转义、控制长度；
 # 取不到也不阻断发版。App 一期先用随包 CHANGELOG，这段留给二期渲染。
+# R450 · 1.1.85 线上 updates.atom 实证：content 是 type="text"，而
+# CHANGELOG 原文带 `**粗体**` / 反引号 / 列表符，订阅阅读器里显示成一堆
+# 星号与反引号（「**先说好消息**」「`RESUME_TARGET 差=0`」）。把 Markdown
+# 标记洗成纯文本再转义，文案内容与长度口径都不变。
+def plain_note_line(line):
+    s = line.strip()
+    if not s or s.startswith("###"):
+        return ""
+    s = re.sub(r"^#{1,6}\s*", "", s)
+    s = re.sub(r"^[-*+]\s+", "", s)
+    s = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", s)
+    s = s.replace("**", "").replace("`", "")
+    return s.strip()
+
+
 def note_text():
     try:
         txt = pathlib.Path("CHANGELOG.md").read_text(encoding="utf-8")
         m = re.search(r"^## \[" + re.escape(VER) + r"\].*?\n(.*?)(?=^## \[|\Z)",
                       txt, re.S | re.M)
         sec = m.group(1) if m else ""
-        lines = [l.strip() for l in sec.splitlines()
-                 if l.strip() and not l.strip().startswith("###")]
+        lines = [x for x in (plain_note_line(l) for l in sec.splitlines()) if x]
         return html.escape("\n".join(lines[:10])[:600])
     except Exception:
         return html.escape("听本 v" + VER + " 更新")

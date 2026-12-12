@@ -5,19 +5,26 @@
 > 🔒 **手写铁律（R418-b，用户硬规矩）**：代码一律手写逐字落盘，不允许用脚本写；脚本只允许只读核对，一律不得写回代码。六处同源见 `AGENTS.md` 进门处 / `工程文件地图.md` 铁律节 / workspace 方案 §0 与 §5.7 / 自主推进看板板头 / aoci 认知第 9 段。
 > 🧭 **补上下文铁律（R421，用户硬规矩）**：做重要决策前自己按需补上下文——项目文件 / 对话原话 / GitHub 线上 / 代码真值源，查一手再下结论；不许凭一次失败或截图 OCR 就判「凭证失效 / 功能坏了」。六处同源同上。
 
-**当前版本 `1.1.85` · 用户真机基线 `1.1.84`（2026-12-12 04:15:50 诊断日志「环境」块实证：`版本: 1.1.84` / Xiaomi 24117RK2CC / Android 17 API 37 / arm64-v8a；R449 按第四份真机日志把基线从 1.1.83 更新，按日志自己改，不追问、不猜）**
+**当前版本 `1.1.86` · 用户真机基线 `1.1.84`（2026-12-12 04:15:50 诊断日志「环境」块实证：`版本: 1.1.84` / Xiaomi 24117RK2CC / Android 17 API 37 / arm64-v8a；R449 按第四份真机日志把基线从 1.1.83 更新，按日志自己改，不追问、不猜）**
 
 | 项 | 值 |
 |---|---|
-| 版本 | `1.1.85` |
+| 版本 | `1.1.86` |
 | 基线 | 用户真机安装的 `1.1.84`（2026-12-12 04:15:50 诊断日志「环境」块实证：`版本: 1.1.84` / Xiaomi 24117RK2CC / Android 17 API 37 / arm64-v8a）；后续以用户贴回的日志为准自己改，不追问。**顶部与此处必须一致**（R416 修掉顶部 1.1.63 / 表格 1.1.57 的自相矛盾；R440 把 1.1.69 改 1.1.79；R447 按第二份真机日志改 1.1.82；R445 按第三份真机日志改 1.1.83；R449 按第四份真机日志改 1.1.84） |
 | 版本真值源 | 根目录 `version.txt`；Gradle、CI、Release 标签与名称都从它读 |
-| 直链 | `https://cdn.jsdelivr.net/gh/zjh1934/ting-ben-apk@main/tingben-v1.1.85.apk`（R391 起带软件名+版本；`app-debug.apk` 同字节兼容） |
+| 直链 | `https://cdn.jsdelivr.net/gh/zjh1934/ting-ben-apk@main/tingben-v1.1.86.apk`（R391 起带软件名+版本；`app-debug.apk` 同字节兼容） |
 | 诊断日志仓 | `zjh1934/diagnostic-vault`（私有、多软件共用，RULES.md 定规则，听本占 `tingben/`） |
-| 发版状态 | 本地 `1.1.85` 已全量对齐；是否发出**以线上 Release / 订阅源为准**，不在本文件写待发或已发（R421：这类结论去 GitHub 查一手）。仓库外凭证可用，`repo` + `workflow` 权限齐全 |
+| 发版状态 | 本地 `1.1.86` 已全量对齐；是否发出**以线上 Release / 订阅源为准**，不在本文件写待发或已发（R421：这类结论去 GitHub 查一手）。仓库外凭证可用，`repo` + `workflow` 权限齐全 |
 | 源码仓 / 安装包仓 | `zjh1934/tingben` / `zjh1934/ting-ben-apk` |
 | 包名 / 签名 | `com.tingben.app` · 固定签名，覆盖装保留模型与音频 |
 | 平台 | Android · Kotlin + Compose 单 Activity · JNI/C++ · minSdk 26 / targetSdk 35 · 仅 arm64-v8a |
+
+- **R450 · 项目文件与 GitHub 页面维护轮（1.1.86 出包内容）**：用户 2026-12-12 原话「把听本这个项目捡起来，把这个项目，把听本的项目文件和这个 GitHub 页面维护了」。先把 **不需要改的证据** 钉死：线上 main 与本地 12 份项目文件逐字一致、`sync_pages.py --check` 三处 0 差异、Pages `status=built` 且源 `/docs`、Release v1.1.85 与订阅源都指 `tingben-v1.1.85.apk`（19,557,219 字节、jsdelivr 实测 200）；沙盒访问 `zjh1934.github.io` 的 403 是网络出口限制，不是页面坏（API 查 Pages 构建正常）。顺着盘点找到三处真缺口，本轮只修这三处：
+  - **① 认知索引停在 r417**：`aoci.code.txt` 的 scripts 段最后一条守门 Entry 是 `r417_verify.py`，66 条守门 Entry 最大编号 417；而 r135 清单里 r431 / r432 / r433 / r434 / r436 / r437 / r438_diag / r440 / r441 / r443 / r444 / r446 / r447 / r449 共 **14 个守门**早已挂 CI 正反向，索引一条没登记。`aoci_check` 覆盖率以「地图现有 Entry」为准，缺口永远不会自己变红——正好是维护轮该干的活。补 14 条 F/R/A/S + 本轮 `r450_verify.py` 共 15 条，刷新官方基线，不删历史、不放宽配额、不改任何判据。
+  - **② 订阅源 content 是纯文本却塞了 Markdown**：线上 1.1.85 `updates.atom` 实证 `<content type="text">` 里带 `**先说好消息**`、`` `RESUME_TARGET 差=0` ``、列表符。`publish_apk.py` 的 `note_text()` 只跳 `###` 行并做 XML 转义，标记原样留给订阅阅读器。加 `plain_note_line()` 洗掉标题符 / 列表符 / 粗体 / 反引号 / 链接括号；文案内容、前 10 行 / 600 字、`<content type="text">` 结构、enclosure 与两条 atom 落盘路径一字不动。
+  - **③ Release 页两个平级 h3**：`release_notes.py` 模板写 `### 本版更新`，而 CHANGELOG 本版段自带 `### R449 …`，线上 Release 正文层级压平。模板升 `## 本版更新`，升级 / 下载 / 三条直链零改动。
+  - **守门**：新增 `r450_verify.py`，把「Markdown 标记清洗」「索引守门编号对账」做成纯内存复刻 + 30 组反向注入，挂 CI 正反向与现行清单；`r416` / `r431` / `r449` / `r408` / `r391` 等老守门判据一字未动、全绿。**能力边界**：复刻不是 GitHub API / Atom 阅读器 / Release 渲染器，订阅源真变干净、层级真好看要等 1.1.86 发版后拉线上复核。真机基线仍 `1.1.84`（本轮没有新日志，不借维护轮偷改）。
+  - **没动**：Pages 两页 0 差异不重写；分发仓 README 不写死版本号（设计如此）；仓库 topics / homepage 不构成缺陷；`HUB_RESUME_BLOCKED`、日志清理、重做插队调度等观察项依旧等真机证据。
 
 - **R449 · 1.1.84 真机日志两个实证问题（1.1.85 出包内容）**：用户 2026-12-12 贴回 `tingben_diag_20261212_041547.md`（04:15:50 导出 / Xiaomi 24117RK2CC / Android 17 API 37 / 1.1.84 / 3245 行），要求「听本要更新一个版本」。**真机基线按日志从 1.1.83 提到 1.1.84**。
   - **P0 续跑「说 291 做 282」「说 295 做 277」**：03:30 `RESUME_TARGET seed=290 扫盘=290 差=0 · 首段=291` → 第一条 `TTS_INPUT 段 282`；04:14 `首段=295` → 第一条 `FGS_WAKELOCK 合成段 277`；而 02:59 `首段=282` → 第一条也是 282（一致）。【代码可证】开局 `firstPendingSeg` 记在 `!hasWav && (redo || !covered)` 分支，redo.json 里未消费的段级重做**有 wav**，被排除在首段外；主循环 `redoSeg = !sealedCi && "seg:$i" in SegPlan.pending(work)` 却让 `skip` 为 false，从更靠前的标记段重新合成。03:30:17 `SEG_REDO_FAIL seg=283 code=-5` 正是用户点停止时留下的标记，下一轮续跑主循环回头认领它。修法：`pending` / `restoredDone` / `firstPendingSeg` / 逐章完成数**一字不动**（进度仍是真值 290/294，绝不倒退），另记 `firstRedoSeg` / `redoWorkCount`，算 `firstWorkSeg = min(firstPendingSeg, firstRedoSeg)`；`RESUME_TARGET` 追加「实起段 / 实起章 / 重做待办 / 最靠前重做段」，续跑通知补一句「另有 N 段标记重做，先补做」；主循环重做段的唤醒锁、`TTS_INPUT` 的 `src` 字段、emit 文案统一写「重做段」，并登记 `handledRedo` 防止本段收尾插队又做第二次。

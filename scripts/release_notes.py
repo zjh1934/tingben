@@ -13,7 +13,9 @@ print("## 听本 " + v)
 print()
 print("本地离线把小说变成能听的音频 · 端侧 TTS · 网络能力默认关闭（仅用于你手动开启的网关 / 跨网中继）· 模型后导入。")
 print()
-print("### 本版更新")
+# R450 · CHANGELOG 本版段自带 `### Rxxx` 小节，模板原来也用 ### 平级，
+# Release 页出现两个同级标题、层级压平。升一级让小节挂在本版更新下。
+print("## 本版更新")
 print()
 print(section)
 print()
