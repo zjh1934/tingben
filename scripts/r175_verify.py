@@ -40,7 +40,9 @@ PIPE = [
     'phase = "blocked"',
     '"PRODUCE_BLOCKED"',
     "appCtx?.let { TaskResume.save(it, blocked) }",
-    'abortBeforeStart(why)',
+    # R451 等值迁移：begin 失败路径并入 blockStart（同源调 abortBeforeStart(reason)），
+    # 语义仍是「FGS 失败落 blocked、不误标中断」，判据不放宽。
+    'blockStart(c, why, "PRODUCE_FGS_BLOCKED")',
     't.phase == "blocked" -> "没开始成功"',
     '"《${fixed.title}》上次没能开始制作；请在任务页点「继续制作」重试。"',
     # P2-6

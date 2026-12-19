@@ -133,6 +133,11 @@ class ProduceService : Service() {
 
         fun finish(c: Context, stage: String, done: Int, total: Int) {
             if (finished) return
+            // R451 · 必须在 foreground 归 false 之前读：begin() 后服务还没
+            // onStartCommand/startForeground 就 finish（配置门控早退、起服后
+            // 立刻停）时，stopService 会早于 startForeground，Android 12+ 直接
+            // 抛 ForegroundServiceDidNotStartInTimeException。
+            val wasForeground = foreground
             finished = true
             foreground = false
             lastTitle = "听本 · 任务已结束"
@@ -151,7 +156,14 @@ class ProduceService : Service() {
             EventLog.log(EventLog.Kind.PIPELINE, "FGS_FINISH",
                 "stage=$stage done=$done/$total wake=released")
             try {
-                c.applicationContext.stopService(Intent(c.applicationContext, ProduceService::class.java))
+                if (wasForeground) {
+                    c.applicationContext.stopService(Intent(c.applicationContext, ProduceService::class.java))
+                } else {
+                    // 服务尚未进前台：不主动撤销，等它起来在 onStartCommand 里
+                    // startForeground 之后看到 finished 自行 stopSelf。
+                    EventLog.log(EventLog.Kind.PIPELINE, "FGS_FINISH_EARLY",
+                        "stage=$stage · 服务还没进前台，不 stopService，交给 onStartCommand 自行收尾")
+                }
             } catch (_: Throwable) { }
         }
 

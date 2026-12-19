@@ -510,16 +510,23 @@ object Producer {
                 }
             }
         }
+        // R451 · 配置门控必须在 startForegroundService 之前（详见 blockStart 注释）。
+        // 与 run() 里同一份 synthesisBlockReason 同源；run() 保留二次守卫，
+        // 防协程起来后配置被改动，那段路径由 ProduceService.finish 的早退防线兜住。
+        ModelStore.synthesisBlockReason(c)?.let { why ->
+            blockStart(c, why)
+            return
+        }
+        if (!NativeEngine.isAvailable()) {
+            blockStart(c, NativeEngine.shortReason())
+            return
+        }
         // R139 · 前台服务起不来就别开协程：没有 FGS 的进程随时被杀，
         // 断点会留在半途，界面却一直显示「正在制作」。停在「没开始」并说清原因。
         if (!ProduceService.begin(c, book.title, seedDone, seedTotal)) {
             val why = "系统没让制作服务启动，任务没有开始；回到软件前台再点一次开始"
-            lastStartError = why
-            busy = false
-            cancelRequested = false
             // R175 · 系统限制不是「用户手动停」，也不该被 finally 误标中断
-            abortBeforeStart(why)
-            EventLog.log(EventLog.Kind.CRASH, "PRODUCE_FGS_BLOCKED", why)
+            blockStart(c, why, "PRODUCE_FGS_BLOCKED")
             return
         }
         lastStartError = null
@@ -572,6 +579,29 @@ object Producer {
      * 再次早退、再次记中断，循环往复，弹窗还写着「意外中断」。
      * 现在显式落 blocked 阶段并说清原因，finally 不再碰它。
      */
+    /**
+     * R451 · 1.1.86 真机日志实证：点「继续制作」连崩三次。
+     * 根因是 start() 先 ProduceService.begin()（startForegroundService），
+     * 配置门控却放在 scope.launch { run() } 里面；base 模式没导入参考音频时
+     * 12ms 内 abortBeforeStart → finally → finish() → stopService()，服务还没
+     * onStartCommand/startForeground 就被撤销，Android 17 直接抛
+     * ForegroundServiceDidNotStartInTimeException。
+     *
+     * 配置性门控一律前移到 begin() 之前走本函数：不启 FGS、不 launch 协程，
+     * 与 finally 同源地留真值 / 暂停队列 / 落 blocked，口径一字不改。
+     */
+    private fun blockStart(c: Context, reason: String, crashTag: String? = null) {
+        lastStartError = reason
+        busy = false
+        cancelRequested = false
+        abortBeforeStart(reason)
+        queuePaused = true
+        TaskResume.setQueuePaused(c.applicationContext, true)
+        EventLog.log(EventLog.Kind.PIPELINE, "QUEUE_PAUSE",
+            "stage=没开始 没正常完成，队列停在原地")
+        if (crashTag != null) EventLog.log(EventLog.Kind.CRASH, crashTag, reason)
+    }
+
     private fun abortBeforeStart(msg: String, stage: String = "没开始") {
         // R416 · 旧写法把 _state 与 TaskResume 档案都写成 0/0：配置失败只是
         // 「这次没跑起来」，不是「之前做的段没了」。续跑时模型临时缺件会把

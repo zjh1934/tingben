@@ -5,19 +5,26 @@
 > 🔒 **手写铁律（R418-b，用户硬规矩）**：代码一律手写逐字落盘，不允许用脚本写；脚本只允许只读核对，一律不得写回代码。六处同源见 `AGENTS.md` 进门处 / `工程文件地图.md` 铁律节 / workspace 方案 §0 与 §5.7 / 自主推进看板板头 / aoci 认知第 9 段。
 > 🧭 **补上下文铁律（R421，用户硬规矩）**：做重要决策前自己按需补上下文——项目文件 / 对话原话 / GitHub 线上 / 代码真值源，查一手再下结论；不许凭一次失败或截图 OCR 就判「凭证失效 / 功能坏了」。六处同源同上。
 
-**当前版本 `1.1.86` · 用户真机基线 `1.1.84`（2026-12-12 04:15:50 诊断日志「环境」块实证：`版本: 1.1.84` / Xiaomi 24117RK2CC / Android 17 API 37 / arm64-v8a；R449 按第四份真机日志把基线从 1.1.83 更新，按日志自己改，不追问、不猜）**
+**当前版本 `1.1.87` · 用户真机基线 `1.1.84`（2026-12-12 04:15:50 诊断日志「环境」块实证：`版本: 1.1.84` / Xiaomi 24117RK2CC / Android 17 API 37 / arm64-v8a；R449 按第四份真机日志把基线从 1.1.83 更新，按日志自己改，不追问、不猜）**
 
 | 项 | 值 |
 |---|---|
-| 版本 | `1.1.86` |
+| 版本 | `1.1.87` |
 | 基线 | 用户真机安装的 `1.1.84`（2026-12-12 04:15:50 诊断日志「环境」块实证：`版本: 1.1.84` / Xiaomi 24117RK2CC / Android 17 API 37 / arm64-v8a）；后续以用户贴回的日志为准自己改，不追问。**顶部与此处必须一致**（R416 修掉顶部 1.1.63 / 表格 1.1.57 的自相矛盾；R440 把 1.1.69 改 1.1.79；R447 按第二份真机日志改 1.1.82；R445 按第三份真机日志改 1.1.83；R449 按第四份真机日志改 1.1.84） |
 | 版本真值源 | 根目录 `version.txt`；Gradle、CI、Release 标签与名称都从它读 |
-| 直链 | `https://cdn.jsdelivr.net/gh/zjh1934/ting-ben-apk@main/tingben-v1.1.86.apk`（R391 起带软件名+版本；`app-debug.apk` 同字节兼容） |
+| 直链 | `https://cdn.jsdelivr.net/gh/zjh1934/ting-ben-apk@main/tingben-v1.1.87.apk`（R391 起带软件名+版本；`app-debug.apk` 同字节兼容） |
 | 诊断日志仓 | `zjh1934/diagnostic-vault`（私有、多软件共用，RULES.md 定规则，听本占 `tingben/`） |
-| 发版状态 | 本地 `1.1.86` 已全量对齐；是否发出**以线上 Release / 订阅源为准**，不在本文件写待发或已发（R421：这类结论去 GitHub 查一手）。仓库外凭证可用，`repo` + `workflow` 权限齐全 |
+| 发版状态 | 本地 `1.1.87` 已全量对齐；是否发出**以线上 Release / 订阅源为准**，不在本文件写待发或已发（R421：这类结论去 GitHub 查一手）。仓库外凭证可用，`repo` + `workflow` 权限齐全 |
 | 源码仓 / 安装包仓 | `zjh1934/tingben` / `zjh1934/ting-ben-apk` |
 | 包名 / 签名 | `com.tingben.app` · 固定签名，覆盖装保留模型与音频 |
 | 平台 | Android · Kotlin + Compose 单 Activity · JNI/C++ · minSdk 26 / targetSdk 35 · 仅 arm64-v8a |
+
+- **R451 · 点「继续制作」就闪退实修（1.1.87 出包内容）**：用户 2026-12-19 23:32:56 诊断摘要（`1.1.86` / Xiaomi 24117RK2CC / Android 17 API 37）里 **3 次 Java 崩溃全是** `ForegroundServiceDidNotStartInTimeException: Context.startForegroundService() did not then call Service.startForeground()`。时序同源（`23:32:27.992` 与 `23:32:33.644` 两轮）：`FGS_BEGIN` → 12ms `PRODUCE_BLOCKED 没开始：先在调音台导入一小段参考音频，再合成。` → `FGS_FINISH`（内含 `stopService`）→ 54ms 后 `FGS_READY` → `FGS_DESTROY` → `JAVA_CRASH`。
+  - **根因（代码可证）**：`Producer.start()` 先 `ProduceService.begin()`（→ `startForegroundService`），配置门控却在 `scope.launch { run() }` 里第 725 行；用户切到 base 模式（`MODE_CHANGED_KEEP`、`phase=blocked`、`93/1960`）却没导入参考音频，门控 12ms 内 `abortBeforeStart` → `finally` → `finish()` → `stopService()`。**撤销早于 `onStartCommand/startForeground`**，Android 12+ 直接判异常。不是模型缺件（快照 `模型缺件 []`）、不是电量门、不是 `R305` 自动续跑旧账。
+  - **修法 A（主因）**：`start()` 把 `synthesisBlockReason` / `NativeEngine.isAvailable` 两道配置门控**前移到 `begin()` 之前**，走新增 `blockStart()`：不启 FGS、不 launch 协程，同源留真值 / 暂停队列 / 落 `blocked`；`run()` 保留二次守卫防协程起来后配置被改；`begin()` 失败路径也改走 `blockStart`，少一份各写各的收尾。进度真值、队列暂停、`R139/R175/R416/R432` 口径一字未动。
+  - **修法 B（通用防线）**：`ProduceService.finish()` 在把 `foreground` 归 false 前先读 `wasForeground`；服务还没进前台就 finish 时**不 `stopService`**，让服务起来在 `onStartCommand` 里 `startForeground` 后看到 `finished` 自行 `stopSelf()`，另记 `FGS_FINISH_EARLY`。覆盖所有「begin 后立刻 finish」路径，不只门控。
+  - **守门**：新增 `r451_verify.py`，把「begin→门控→finish」与「前台/未前台两态」做成纯内存时序复刻 + 35 组反向注入，挂 CI 正反向与现行清单；`r416` / `r431` / `r449` / `r450` 等老守门判据零改动、全绿。**能力边界**：复刻不是 Android 前台服务管理器，真机不再崩要等装上点一次「继续制作」，看日志里 `FGS_BEGIN` 不再紧跟 `JAVA_CRASH`；静态绿 ≠ 编译过。真机基线仍 `1.1.84`（本轮日志是 1.1.86，仍不是新基线证据）。
+  - **没动**：base 模式缺参考音频该拦照拦（`ModelStore.synthesisBlockReason` 真值源未改）；`RESUME_ASK_*` 弹窗链、`HUB_RESUME` → `QUEUE_UNPAUSE_BY_CONTINUE`、`CHAPTER_MERGE_ENSURE 补拼 0 章 / 跳过 24 章` 都是设计内；上一轮汇报的 9 个发热优化方向本轮不掺进来。
 
 - **R450 · 项目文件与 GitHub 页面维护轮（1.1.86 出包内容）**：用户 2026-12-12 原话「把听本这个项目捡起来，把这个项目，把听本的项目文件和这个 GitHub 页面维护了」。先把 **不需要改的证据** 钉死：线上 main 与本地 12 份项目文件逐字一致、`sync_pages.py --check` 三处 0 差异、Pages `status=built` 且源 `/docs`、Release v1.1.85 与订阅源都指 `tingben-v1.1.85.apk`（19,557,219 字节、jsdelivr 实测 200）；沙盒访问 `zjh1934.github.io` 的 403 是网络出口限制，不是页面坏（API 查 Pages 构建正常）。顺着盘点找到三处真缺口，本轮只修这三处：
   - **① 认知索引停在 r417**：`aoci.code.txt` 的 scripts 段最后一条守门 Entry 是 `r417_verify.py`，66 条守门 Entry 最大编号 417；而 r135 清单里 r431 / r432 / r433 / r434 / r436 / r437 / r438_diag / r440 / r441 / r443 / r444 / r446 / r447 / r449 共 **14 个守门**早已挂 CI 正反向，索引一条没登记。`aoci_check` 覆盖率以「地图现有 Entry」为准，缺口永远不会自己变红——正好是维护轮该干的活。补 14 条 F/R/A/S + 本轮 `r450_verify.py` 共 15 条，刷新官方基线，不删历史、不放宽配额、不改任何判据。

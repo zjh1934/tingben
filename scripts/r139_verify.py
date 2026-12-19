@@ -62,7 +62,8 @@ POS = {
     "pipeline": [
         # R175 · 这两条也进 POS：selftest 的注入由 check() 判定，
         # 只放在 logic_cases 里抓不到「blocked 阶段被摘」。
-        "abortBeforeStart(why)",
+        # R451 等值迁移：begin 失败路径并入 blockStart，内部同源调 abortBeforeStart
+        "blockStart(c, why, \"PRODUCE_FGS_BLOCKED\")",
         'phase = "blocked"',
         "const val MAX_TEXT_CHARS = 6_000_000",
         "if (text.length > MAX_TEXT_CHARS)",
@@ -145,9 +146,9 @@ def logic_cases(f):
         bad.append("begin() 缺少「成功 true / 失败 false」两条返回路径")
     if "if (!ProduceService.begin(c, book.title, seedDone, seedTotal))" not in f["pipeline"]:
         bad.append("Producer 没有消费 begin() 的失败返回值")
-    # R175 · FGS 失败不再只设 _state，而是经 abortBeforeStart 落 blocked 阶段，
-    # 避免 finally 误标「意外中断」反复自动重试。
-    if "abortBeforeStart(why)" not in f["pipeline"] or \
+    # R175 · FGS 失败不再只设 _state，而是落 blocked 阶段，避免 finally 误标
+    # 「意外中断」反复自动重试。R451 起走 blockStart（内部同源调 abortBeforeStart）。
+    if 'blockStart(c, why, "PRODUCE_FGS_BLOCKED")' not in f["pipeline"] or \
             'phase = "blocked"' not in f["pipeline"]:
         bad.append("FGS 失败后没有把任务停在 blocked / 没开始")
     if "scope.launch {" not in f["pipeline"]:
