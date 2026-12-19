@@ -63,6 +63,23 @@ object SegPlan {
     // 还会和 Producer 的 clearRedo 互相覆盖，刚标记的段凭空消失。
     private val redoLock = Any()
 
+    /**
+     * R452 · 用户每次点「重做选中」都记一个单调代数与这批段号。
+     * Producer 的 handledRedo 是「本次运行别反复重试同一段」的抑制集
+     * （R266/R346），按段号永久记住；只靠它分不清「老标记还没消化」与
+     * 「用户刚重新点了一次」，后者会被永久排除、章永远拼不了。
+     * 这两个字段只由 UI 写入侧递增/覆盖，clearRedo / clearSegs 不动它们。
+     */
+    @Volatile var markSeq: Long = 0L
+        private set
+    @Volatile var lastMarked: Set<Int> = emptySet()
+        private set
+
+    private fun noted(segs: Collection<Int>) {
+        lastMarked = segs.toSet()
+        markSeq++
+    }
+
     fun readRedo(work: File): MutableSet<String> = synchronized(redoLock) {
         val body = when (val r = AtomicJson.read(File(work, REDO))) {
             is AtomicJson.Read.Ok -> r.text
@@ -84,11 +101,14 @@ object SegPlan {
 
     fun markSeg(work: File, seg: Int) = synchronized(redoLock) {
         val r = readRedo(work); r.add("seg:$seg"); writeRedo(work, r)
+        noted(listOf(seg))
     }
 
-    /** R297 · 一次勾选 N 段只写一次盘，主线程不再做 N 次 fsync。 */
+    /** R297 · 一次勾选 N 段只写一次盘，主线程不再做 N 次 fsync。
+     *  R452 · 写盘成功后记一次代数，Producer 据此把新标记从抑制集移出。 */
     fun markSegs(work: File, segs: Collection<Int>) = synchronized(redoLock) {
         val r = readRedo(work); segs.forEach { r.add("seg:$it") }; writeRedo(work, r)
+        noted(segs)
     }
 
     fun clearRedo(work: File, key: String) = synchronized(redoLock) {

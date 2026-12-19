@@ -1192,6 +1192,10 @@ object Producer {
         // R266 · 本次任务里已经回头重做过的段。失败也只试一次，标记留给下次
         // 「继续制作」再认领，不在这里反复重试把主循环拖死。
         val handledRedo = mutableSetOf<Int>()
+        // R452 · 用户新点一次「重做」的代数游标与「标记还在但挑不动」节流计数。
+        // 开局取当前值，避免把开跑前就存在的历史标记误当成新动作。
+        var seenMarkSeq = SegPlan.markSeq
+        var stuckRedoCount = 0
         // R300 · 用户口径：不是整本跑完才统一拼，是「这一章的小块做完，这章
         // 立刻自动拼成一个章音频」。同章段在 toSpeak 里是连续区间，先按章归好
         // 索引、记下每章最后一段，主循环走到边界就 mergeChapterAuto（登记 +
@@ -1687,6 +1691,28 @@ object Producer {
                     if (j !in toSpeak.indices) continue
                     if (chapterSealed(segChapter.getOrElse(j) { -1 }))
                         SegPlan.clearRedo(work, key)
+                    // R452 · 本轮已拼好的章里残留的标记同样是孤儿：小块已固化，
+                    // 留着只会让 chapterRedoLeft 永远为真、这一章永远 defer。
+                    else if (segChapter.getOrElse(j) { -1 } in mergedThisRun)
+                        SegPlan.clearRedo(work, key)
+                }
+                // R452 · 1.1.86 真机日志实证（12-20 01:05:12）：用户对「本次运行
+                // 已重做过、主循环已越过」的段再点一次重做，标记写进 redo.json
+                // 后 1 小时 42 分没被消费，主循环 99→136 一路往前冲，151 章
+                // 「还有 1 段待重做，先重做完再拼」永远等不到拼章/转码。
+                // 根因：handledRedo 是「本次运行别反复重试同一段」的抑制集
+                // （R266/R346），按段号永久记住；nextRedo 的 j !in handledRedo
+                // 把用户新写的标记也一并排除，chapterRedoLeft 又「认标记不认
+                // handledRedo」，于是章永久 defer。这里只把「用户刚标记的段」
+                // 移出抑制集；失败段重做失败后仍被抑制，R266 口径一字不动。
+                val markSeq = SegPlan.markSeq
+                if (markSeq != seenMarkSeq) {
+                    seenMarkSeq = markSeq
+                    val revived = SegPlan.lastMarked.count { handledRedo.remove(it) }
+                    if (revived > 0)
+                        EventLog.log(EventLog.Kind.PIPELINE, "SEG_REDO_REVIVED",
+                            "n=$revived · 用户重新标记，本轮允许再重做一次 " +
+                                "(失败段仍按 R266 抑制)")
                 }
                 val nextRedo = SegPlan.pending(work)
                     .filter { it.startsWith("seg:") }
@@ -1740,6 +1766,18 @@ object Producer {
                         "已重做 1 个选中的小块，继续往前做",
                         chapterProgress = chapterSnapshot)
                 }
+                // R452 · 标记还在却挑不动时留一条可查的真值，别再出现
+                // 「界面说还有 1 段待重做、日志里什么都没有」的黑洞。
+                // 按 R400 口径首行 + 每 12 次汇总，不每段刷屏。
+                val pendingAfter = SegPlan.pending(work)
+                if (nextRedo == null && pendingAfter.isNotEmpty() && !cancelRequested) {
+                    stuckRedoCount++
+                    if (stuckRedoCount == 1 || stuckRedoCount % 12 == 0)
+                        EventLog.log(EventLog.Kind.PIPELINE, "SEG_REDO_STUCK",
+                            "at=${i + 1} n=$stuckRedoCount pending=" +
+                                pendingAfter.sorted().joinToString(","),
+                            level = EventLog.Level.WARN)
+                } else stuckRedoCount = 0
                 // R300 · 本段收尾后看章边界：这一章小块齐了就立刻拼成章音频、
                 // 清掉小块，主循环接着做下一章，不等整本跑完。
                 chapterAtBoundary[i]?.let { tryMergeChapter(it, i) }

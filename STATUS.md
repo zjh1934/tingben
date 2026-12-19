@@ -5,19 +5,25 @@
 > 🔒 **手写铁律（R418-b，用户硬规矩）**：代码一律手写逐字落盘，不允许用脚本写；脚本只允许只读核对，一律不得写回代码。六处同源见 `AGENTS.md` 进门处 / `工程文件地图.md` 铁律节 / workspace 方案 §0 与 §5.7 / 自主推进看板板头 / aoci 认知第 9 段。
 > 🧭 **补上下文铁律（R421，用户硬规矩）**：做重要决策前自己按需补上下文——项目文件 / 对话原话 / GitHub 线上 / 代码真值源，查一手再下结论；不许凭一次失败或截图 OCR 就判「凭证失效 / 功能坏了」。六处同源同上。
 
-**当前版本 `1.1.87` · 用户真机基线 `1.1.84`（2026-12-12 04:15:50 诊断日志「环境」块实证：`版本: 1.1.84` / Xiaomi 24117RK2CC / Android 17 API 37 / arm64-v8a；R449 按第四份真机日志把基线从 1.1.83 更新，按日志自己改，不追问、不猜）**
+**当前版本 `1.1.88` · 用户真机基线 `1.1.84`（2026-12-12 04:15:50 诊断日志「环境」块实证：`版本: 1.1.84` / Xiaomi 24117RK2CC / Android 17 API 37 / arm64-v8a；R449 按第四份真机日志把基线从 1.1.83 更新，按日志自己改，不追问、不猜）**
 
 | 项 | 值 |
 |---|---|
-| 版本 | `1.1.87` |
+| 版本 | `1.1.88` |
 | 基线 | 用户真机安装的 `1.1.84`（2026-12-12 04:15:50 诊断日志「环境」块实证：`版本: 1.1.84` / Xiaomi 24117RK2CC / Android 17 API 37 / arm64-v8a）；后续以用户贴回的日志为准自己改，不追问。**顶部与此处必须一致**（R416 修掉顶部 1.1.63 / 表格 1.1.57 的自相矛盾；R440 把 1.1.69 改 1.1.79；R447 按第二份真机日志改 1.1.82；R445 按第三份真机日志改 1.1.83；R449 按第四份真机日志改 1.1.84） |
 | 版本真值源 | 根目录 `version.txt`；Gradle、CI、Release 标签与名称都从它读 |
-| 直链 | `https://cdn.jsdelivr.net/gh/zjh1934/ting-ben-apk@main/tingben-v1.1.87.apk`（R391 起带软件名+版本；`app-debug.apk` 同字节兼容） |
+| 直链 | `https://cdn.jsdelivr.net/gh/zjh1934/ting-ben-apk@main/tingben-v1.1.88.apk`（R391 起带软件名+版本；`app-debug.apk` 同字节兼容） |
 | 诊断日志仓 | `zjh1934/diagnostic-vault`（私有、多软件共用，RULES.md 定规则，听本占 `tingben/`） |
-| 发版状态 | 本地 `1.1.87` 已全量对齐；是否发出**以线上 Release / 订阅源为准**，不在本文件写待发或已发（R421：这类结论去 GitHub 查一手）。仓库外凭证可用，`repo` + `workflow` 权限齐全 |
+| 发版状态 | 本地 `1.1.88` 已全量对齐；是否发出**以线上 Release / 订阅源为准**，不在本文件写待发或已发（R421：这类结论去 GitHub 查一手）。仓库外凭证可用，`repo` + `workflow` 权限齐全 |
 | 源码仓 / 安装包仓 | `zjh1934/tingben` / `zjh1934/ting-ben-apk` |
 | 包名 / 签名 | `com.tingben.app` · 固定签名，覆盖装保留模型与音频 |
 | 平台 | Android · Kotlin + Compose 单 Activity · JNI/C++ · minSdk 26 / targetSdk 35 · 仅 arm64-v8a |
+
+- **R452 · 点重做没去重做、还往前冲、这章没法拼（1.1.88 出包内容）**：用户 12-20 02:47:41 诊断日志（`1.1.86` / Xiaomi 24117RK2CC / Android 17）+ 两张截图。`01:01:26 SEG_REDO` → `01:02:43 重做段 95` → `01:04:55 SEG_REDO_DONE seg=95` 是好的；**`01:05:12 SEG_REDO n=1 running=true` 之后 1 小时 42 分、段 99→136 全无「重做段」与 `SEG_REDO_DONE`**，`02:46:23` 已 `选中第 152 章`。截图里 151 章「还有 1 段待重做，先重做完再拼」、25 号格橙色转圈、拼接并转码灰着，152 章却已 18/50「正在往下做」。
+  - **根因（代码可证，链路闭合）**：`ChapterHub` 的 `SEG_REDO` → `SegPlan.markSegs` 写 `"seg:J"`；`Producer` 的 `nextRedo` 用 `j !in handledRedo` 排除，而 `handledRedo` 是 R266/R346 立的「本次运行别反复重试同一段」抑制集、**按段号永久记住且成功重做后不移除**。用户对「本轮已重做过、主循环已越过」的段再点一次，新标记也被永久排除 → 标记永不消费；`chapterRedoLeft` 按 R329「认标记不认 handledRedo」永远为真 → `tryMergeChapter` 每次 `deferredChapters.add(ci); return`，**151 章永不拼章/转码**；主循环不受阻，一路冲进 152 章。日志里除「还有 1 段待重做」再无痕迹，是静默黑洞。
+  - **修法（只动「新标记能否覆盖抑制集」）**：① `SegPlan` 增 `markSeq`（单调代数）与 `lastMarked`，`markSeg`/`markSegs` 写盘成功后记一次，`clearRedo`/`clearSegs` 不动它；② `Producer` 开局记 `seenMarkSeq`，每段收尾算 `nextRedo` 前若代数变了，**只把 `lastMarked` 里的段移出 `handledRedo`**，记 `SEG_REDO_REVIVED`；失败段重做失败后仍 `handledRedo.add`，R266「进度钉住」口径不破；③ 孤儿标记清理扩到 `mergedThisRun`（本轮已拼章），仍只清不重做；④ 标记还在却挑不动时按 R400 口径首行 + 每 12 次汇总记 `SEG_REDO_STUCK`，留可查真值。
+  - **守门**：新增 `r452_verify.py`，把「用户标记代数 / 抑制集 / 章 defer」做成纯内存三态复刻 + 40 组反向注入，挂 CI 正反向与现行清单；`r235` / `r300` / `r346` / `r449` / `r451` 等老守门锚点零改动、全绿。**能力边界**：复刻不是 Kotlin 运行时，真机不再卡要等装上 1.1.88 再点一次重做，看 `SEG_REDO_REVIVED` → `SEG_REDO_DONE` → 该章拼章；静态绿 ≠ 编译过。真机基线仍 `1.1.84`（日志环境块仍 1.1.86、用户未升级 1.1.87，不借修 bug 改基线）。
+  - **没动**：R297「每段收尾只插队做最早的一个」、R329「重做没消化不许拼章」、R346「认标记不认 handledRedo」、`j <= i` 只回头做已越过段、`autoMergeChapter` 开关、R451 前台服务顺序两道修复、上一轮汇报的 9 个发热优化方向。
 
 - **R451 · 点「继续制作」就闪退实修（1.1.87 出包内容）**：用户 2026-12-19 23:32:56 诊断摘要（`1.1.86` / Xiaomi 24117RK2CC / Android 17 API 37）里 **3 次 Java 崩溃全是** `ForegroundServiceDidNotStartInTimeException: Context.startForegroundService() did not then call Service.startForeground()`。时序同源（`23:32:27.992` 与 `23:32:33.644` 两轮）：`FGS_BEGIN` → 12ms `PRODUCE_BLOCKED 没开始：先在调音台导入一小段参考音频，再合成。` → `FGS_FINISH`（内含 `stopService`）→ 54ms 后 `FGS_READY` → `FGS_DESTROY` → `JAVA_CRASH`。
   - **根因（代码可证）**：`Producer.start()` 先 `ProduceService.begin()`（→ `startForegroundService`），配置门控却在 `scope.launch { run() }` 里第 725 行；用户切到 base 模式（`MODE_CHANGED_KEEP`、`phase=blocked`、`93/1960`）却没导入参考音频，门控 12ms 内 `abortBeforeStart` → `finally` → `finish()` → `stopService()`。**撤销早于 `onStartCommand/startForeground`**，Android 12+ 直接判异常。不是模型缺件（快照 `模型缺件 []`）、不是电量门、不是 `R305` 自动续跑旧账。
