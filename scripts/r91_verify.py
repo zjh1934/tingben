@@ -76,7 +76,7 @@ def main():
         injections = [
             ("展开收起态回潮",
              lambda t: dict(t, main=t["main"].replace(
-                 'val liveChapter: Int? = if (bookRunning) makingChapter else null',
+                 'val liveChapter: Int? = if (bookRunning) {',
                  'var expandedChapter by remember(book.id) { mutableStateOf<Int?>(null) }'))),
             ("恢复独立播放键",
              lambda t: dict(t, main=t["main"].replace(

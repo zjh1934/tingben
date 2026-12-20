@@ -59,7 +59,7 @@ def check(f):
     if 'Text("${sg.index + 1}"' in hb:
         e.append("又显示整本连续大段号")
     # ③ R264 · 制作中的章恒定展开，不再有「展开/收起」；小块区只在 bookRunning 渲染
-    for k in ["val liveChapter: Int? = if (bookRunning) makingChapter else null",
+    for k in ["val liveChapter: Int? = if (bookRunning) {",
               "val bookRunning = st.running && task?.bookId == book.id",
               "if (r.index == shownChapter) {",
               "Box(Modifier.fillMaxWidth().background(HubSoft)) {",
@@ -98,7 +98,7 @@ def selftest():
          'Text("${sg.index + 1}"'),
         ("网格没接 base", "hub", "row = row, pq = pqSeg, base = chapterBase,", ""),
         ("制作外仍渲染小块区", "hub",
-         "val liveChapter: Int? = if (bookRunning) makingChapter else null",
+         "val liveChapter: Int? = if (bookRunning) {",
          "val liveChapter: Int? = makingChapter"),
         ("旧展开形态回潮", "hub", "if (r.index == shownChapter) {",
          "if (generated || making) { if (r.index == shownChapter) {"),

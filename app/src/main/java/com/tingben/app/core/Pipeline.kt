@@ -44,7 +44,12 @@ data class Progress(
     val failed: Int = 0,
     val message: String = "",
     val output: String? = null,
-    val chapterProgress: Map<Int, Float> = emptyMap()
+    val chapterProgress: Map<Int, Float> = emptyMap(),
+    // R454 · 主循环真正动手的段（0-based）。12-20 14:56 真机日志实证：
+    // 主循环在补 97~100 段（第 151 章），UI 却按「最靠前 v<1f 的章」
+    // 把「正在制作第 153 章 / 正在往下做 / 转圈」钉在 153 章 0/52，
+    // 用户对着错误的格子干等十多分钟。这里只落真值，判定链下游统一读它。
+    val busySeg: Int = -1
 )
 
 // @core-insert: Producer

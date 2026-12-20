@@ -339,7 +339,8 @@ internal fun ChapterHubScreen(
         }
         idx.coerceIn(0, (chapters.size - 1).coerceAtLeast(0))
     }
-    val liveChapter: Int? = if (bookRunning) makingChapter else null
+    // R454 · liveChapter 需要 hubByChapter 反查真值段号，定义下移到
+    // hubByChapter 声明之后（见 shownChapter 上方），此处不再提前引用。
     // R443 · 两张真机截图实证「第 5 章 61/82 没做完，却在第 6 章 0/33 转圈」。
     // makingChapter 取「最靠前 v<1f 的章」，v 来自磁盘固化态与内存逐章表；
     // 哪一章被判 1f 会让圈圈整章跳过去。这里只把判定依据写成只读日志，
@@ -422,6 +423,17 @@ internal fun ChapterHubScreen(
             }.toSet()
         }
     }
+    // R454 · 主循环真动手的段优先于「最靠前 v<1f 的章」。12-20 14:56 日志：
+    // 补 97~100 段（第 151 章）时 151/152 已被章音频判满，makingChapter
+    // 算到 153，顶部 / 网格头 / 转圈全钉在 153 章 0/52，用户对着错误格子
+    // 干等十多分钟。按段号反查所属章，查不到才回原兜底，判定链不复制。
+    val liveChapter: Int? = if (bookRunning) {
+        val bs = st.busySeg
+        val fromBusy = if (bs >= 0) hubByChapter.entries.firstOrNull { (_, rows) ->
+            rows.any { it.index == bs }
+        }?.key else null
+        fromBusy ?: makingChapter
+    } else null
     val shownChapter: Int? = peekChapter ?: liveChapter
     // R433 · 单一计算点：当前摊开的这一章是否已固化成章音频。
     // 旧写法 chapterSegs / segBusyIndex 各判一遍「audio != null || playable」，
@@ -533,12 +545,15 @@ internal fun ChapterHubScreen(
     // R437 · st.done 每完成一段就变，把它当 key 等于每段都重算这份派生；
     // 真正决定「转圈落在哪格」的 chapterSegs / shownChapter / chapterDone
     // 都已在 key 里，st.done 不参与判定，去掉不丢语义。
-    val segBusyIndex = remember(chapterSegs, st.running, shownChapter, liveChapter, ui) {
+    val segBusyIndex = remember(chapterSegs, st.running, shownChapter, liveChapter, ui, st.busySeg) {
         // R433 · 与 chapterSegs / SegGridHead 共用 shownChapterDone，单一真值。
         val chapterDone = shownChapterDone
         // R333 · 回看的是上一章待固化小块时，不该把「正在合成」套在它头上。
         // R413 · 已固化章更不许套：真机上第一章拼好转码完还在第一个灰格子转。
         if (!st.running || chapterSegs.isEmpty() || shownChapter != liveChapter || chapterDone) null
+        // R454 · 真值段在本章就落在它头上，不再猜「第一个没音频的格」——
+        // 补历史散段时那个格子可能远在下一章，看着就是十多分钟不推进。
+        else if (st.busySeg >= 0 && chapterSegs.any { it.index == st.busySeg }) st.busySeg
         else chapterSegs.firstOrNull { !it.hasAudio }?.index
     }
     var beatTick by remember { mutableStateOf(0) }
@@ -1041,7 +1056,9 @@ internal fun ChapterHubScreen(
             // 我不知道第二章有没有在合成」——进度卡直接给一句明账。
             if (bookRunning) {
                 val segHint = if (st.total > 0) " · 已做 ${st.done}/${st.total} 段" else ""
-                Text("正在制作第 ${(liveChapter ?: 0) + 1} 章$segHint",
+                // R454 · 把真正在做的段号摆出来，不再只给一个错章号让人干等。
+                val busyHint = if (st.busySeg >= 0) " · 第 ${st.busySeg + 1} 段" else ""
+                Text("正在制作第 ${(liveChapter ?: 0) + 1} 章$segHint$busyHint",
                     fontSize = HiBodySp, fontWeight = FontWeight.SemiBold,
                     color = HubPrimary, maxLines = 1)
                 Spacer(Modifier.height(4.dp))

@@ -806,6 +806,11 @@ jobs:
         run: python3 scripts/r453_verify.py
       - name: R453 音色套抖动护栏守门（反向注入）
         run: python3 scripts/r453_verify.py --selftest
+      # R454 · 12-20 14:56 真机日志：主循环补 97~100 段（151 章），界面却钉在 153 章 0/52 转圈
+      - name: R454 主循环真值与界面归位守门（正向）
+        run: python3 scripts/r454_verify.py
+      - name: R454 主循环真值与界面归位守门（反向注入）
+        run: python3 scripts/r454_verify.py --selftest
       # R393 · 审计发现：下面这些早期批次守门在 CI 里只跑 --selftest（反向注入），
       # 正向 check() 从没执行过 —— CI 绿只能证明「守门自己没坏」，不能证明源码合规。
       # 本地实测 46 个正向全绿，用一个批量步骤补齐，不新增文件、不重排已有步骤。

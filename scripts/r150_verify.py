@@ -44,7 +44,7 @@ POS = {
     "hub": [
         'EventLog.ui("HUB_STOP"', 'EventLog.ui("HUB_RESUME"',
         "Producer.stop()", "onResumeTask()", "fun hubPrimaryAction()",
-        "val liveChapter: Int? = if (bookRunning) makingChapter else null",
+        "val liveChapter: Int? = if (bookRunning) {",
         "var hubByChapter by remember(book.id)",
         "val chapterSegs = remember(shownChapter, liveSegs, liveSegsFor, hubByChapter, redoKeys, ui)",
         "val pqSeg by PlayQueue.previewState.collectAsState()",
@@ -200,7 +200,7 @@ def selftest():
         ("R333 按展开章取段被摘", "hub",
          "val chapterSegs = remember(shownChapter, liveSegs, liveSegsFor, hubByChapter, redoKeys, ui)", ""),
         ("制作章默认展开被摘", "hub",
-         "val liveChapter: Int? = if (bookRunning) makingChapter else null", ""),
+         "val liveChapter: Int? = if (bookRunning) {", ""),
         ("一次读盘被摘", "hub", "var hubByChapter by remember(book.id)", ""),
         ("段数据加载被摘", "hub", "Workbench.segments(c, t) to Workbench.segChapters(c, t)", ""),
         ("按章过滤被摘", "hub", "hubByChapter[ch] ?: emptyList()", ""),

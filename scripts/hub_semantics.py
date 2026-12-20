@@ -30,7 +30,7 @@ HUB_POS = [
     "private fun HeadphoneIcon(",
     "private fun SegGridHead(",
     # R264 · 制作中的那一章自动展开，没有展开/收起状态与切换箭头
-    "val liveChapter: Int? = if (bookRunning) makingChapter else null",
+    "val liveChapter: Int? = if (bookRunning) {",
     # R342 · 中间态章制作走到下一章也能摊开；点开的章优先，默认制作章
     "val shownChapter: Int? = peekChapter ?: liveChapter",
     "val backToLive = bookRunning && r.index == liveChapter &&",

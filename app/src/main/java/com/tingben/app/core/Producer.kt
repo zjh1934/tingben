@@ -693,10 +693,21 @@ object Producer {
     // makingChapter 立刻兜底回第 1 章；与下面的二次计数叠加就是「续跑跳章」。
     // 用非空参数的默认值取上一帧，函数体里 for / isNotEmpty 仍可直接遍历，
     // 具名调用也全保留（rc #350 真编译抓到可空参数在函数体里裸用报 e:）。
+    // R454 · 界面锚点唯一写口。14:56 真机日志：主循环在补 97~100 段，
+    // 界面却把「正在制作第 153 章 / 正在往下做 / 转圈」钉在 153 章 0/52。
+    // 只改 busySeg，其余帧一律沿用，避免每 2~3 分钟多一条进度噪声。
+    private fun markBusy(seg: Int) {
+        _state.value = _state.value.copy(busySeg = seg)
+    }
+
     private fun emit(stage: String, done: Int, total: Int, failed: Int, msg: String,
                      out: String? = null,
-                     chapterProgress: Map<Int, Float> = _state.value.chapterProgress) {
-        _state.value = Progress(true, stage, done, total, failed, msg, out, chapterProgress)
+                     chapterProgress: Map<Int, Float> = _state.value.chapterProgress,
+                     // R454 · 与 R445 同款：没带的帧沿用上一帧真值，不制造
+                     // 第二份「界面以为在做哪段」。只有主循环真动手的帧传新值。
+                     busySeg: Int = _state.value.busySeg) {
+        _state.value = Progress(true, stage, done, total, failed, msg, out,
+            chapterProgress, busySeg)
         val c = appCtx
         val t = current
         // t 是 copy 之前的旧对象，拿它比 stage 能准确识别「刚换了阶段」
@@ -1603,6 +1614,10 @@ object Producer {
                     // 不再冒充「合成段 N」；登记进 handledRedo，本段收尾时
                     // 插队重做不会再挑中同一段做第二次（R266 口径）。
                     if (redoSeg) handledRedo.add(i)
+                    // R454 · 只在界面锚点上写真动手的段号：不走 emit，
+                    // 不动 done / stage / 通知，也不多发一帧进度噪声。
+                    // 下游顶部标题、制作章、格子转圈全读这一份真值。
+                    markBusy(i)
                     ProduceService.touch(c.applicationContext,
                         if (redoSeg) "重做段 ${i + 1}/${toSpeak.size}"
                         else "合成段 ${i + 1}/${toSpeak.size}")

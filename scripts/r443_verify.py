@@ -247,7 +247,7 @@ def check(s):
     for tok in ('val diskDone = r.audio != null || r.playable',
                 'for ((k, v) in merged) if (v < 1f && k < idx) idx = k',
                 'val busyHere = (bookRunning && r.index == liveChapter)',
-                'val liveChapter: Int? = if (bookRunning) makingChapter else null'):
+                'val liveChapter: Int? = if (bookRunning) {'):
         if tok not in h:
             e.append('目录页判定链被削: ' + tok[:58])
     for tok in ('val covered = doneWav != null && doneWav.isFile && doneWav.length() > 44 &&',

@@ -50,7 +50,7 @@ POS = {
               "const val SPLIT_EPOCH = 3"],
     "noise": ["object SiteNoise", "fun clean(text: String)", "章节内容开始",
               "下载和分享更多电子书", "fun droppedCount"],
-    "hub": ["val liveChapter: Int? = if (bookRunning) makingChapter else null"],
+    "hub": ["val liveChapter: Int? = if (bookRunning) {"],
     "main": [
         "var chapterMixerOpen by rememberSaveable",
         "onMixer = { chapterMixerOpen = true",
@@ -197,7 +197,7 @@ def selftest():
          "onMixer = { drawerReturn = Screen.CHAPTERS; nav.push(Screen.MIXER) }"),
         ("调音弹层被摘", "main", "if (chapterMixerOpen) {", ""),
         ("展开收起态回潮", "hub",
-         "val liveChapter: Int? = if (bookRunning) makingChapter else null",
+         "val liveChapter: Int? = if (bookRunning) {",
          "var expandedChapter by remember(book.id) { mutableStateOf<Int?>(null) }"),
         ("顶栏又双出口", "main", "if (onClose == null) {", ""),
         ("CI 漏挂 r148", "ci", "python3 scripts/r148_verify.py --selftest", ""),

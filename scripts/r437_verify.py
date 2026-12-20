@@ -94,7 +94,7 @@ def check(s):
         e.append('心跳没降到 2 秒')
     if 'delay(1000); beatTick++' in hub:
         e.append('心跳还是 1 秒')
-    if 'val segBusyIndex = remember(chapterSegs, st.running, shownChapter, liveChapter, ui)' not in hub:
+    if 'val segBusyIndex = remember(chapterSegs, st.running, shownChapter, liveChapter, ui, st.busySeg)' not in hub:
         e.append('segBusyIndex 仍把 st.done 当 key')
     # 整本计划仍只有一份读盘、仍按章索引（R150 / R287 守恒）
     if 'var hubByChapter by remember(book.id)' not in hub:
@@ -218,7 +218,7 @@ BAD = [
         'LaunchedEffect(book.id, st.running, liveChapter, hubByChapter) {',
         'LaunchedEffect(book.id, st.running, localTick, liveChapter, hubByChapter) {')), '心跳 key 不对'),
     ('segBusyIndex 回潮 st.done', lambda d: d.__setitem__('hub', d['hub'].replace(
-        'val segBusyIndex = remember(chapterSegs, st.running, shownChapter, liveChapter, ui)',
+        'val segBusyIndex = remember(chapterSegs, st.running, shownChapter, liveChapter, ui, st.busySeg)',
         'val segBusyIndex = remember(chapterSegs, st.running, st.done, shownChapter, liveChapter, ui)')), '仍把 st.done 当 key'),
     ('整本计划缓存被摘', lambda d: d.__setitem__('hub', d['hub'].replace(
         'var hubByChapter by remember(book.id)', '', 1)), '整本计划缓存被摘'),

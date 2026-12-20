@@ -114,7 +114,7 @@ def check(root):
     ck('config.gapMs' in pipe, '守恒：段间静音没进合并')
     ck('commitAll()' in main, '守恒：唯一提交出口被改')
     # R163 三列已合并成单页、R264 制作章恒定展开，旧 HubTitles 恒红。
-    ck('val liveChapter: Int? = if (bookRunning) makingChapter else null' in hub,
+    ck('val liveChapter: Int? = if (bookRunning) {' in hub,
        '守恒：制作章恒定展开被改（R264 派生值）')
     ck('HubTitles = listOf(' not in hub, '守恒：三列目录回潮（R163 已合并）')
     ck('android.permission.INTERNET' in mf, '守恒：R375 网关 INTERNET 权限被摘')
@@ -166,10 +166,10 @@ INJECT = [
      'ExpandGroup("X 拼成这一章"'),
     ('朗读档位回潮', 'main', 'OptionRow("段间静音"',
      'OptionRow("朗读档位", "", 0) { }\n    OptionRow("段间静音"'),
-    ('恒定展开被摘', 'hub', 'val liveChapter: Int? = if (bookRunning) makingChapter else null',
+    ('恒定展开被摘', 'hub', 'val liveChapter: Int? = if (bookRunning) {',
      'val liveChapter: Int? = null'),
-    ('三列目录回潮', 'hub', 'val liveChapter: Int? = if (bookRunning) makingChapter else null',
-     'HubTitles = listOf("章节", "合成", "可播")\nval liveChapter: Int? = if (bookRunning) makingChapter else null'),
+    ('三列目录回潮', 'hub', 'val liveChapter: Int? = if (bookRunning) {',
+     'HubTitles = listOf("章节", "合成", "可播")\nval liveChapter: Int? = if (bookRunning) {'),
 ]
 
 

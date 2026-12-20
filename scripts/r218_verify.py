@@ -67,7 +67,7 @@ def check(f):
     for k in ["onRead: () -> Unit, onListen: () -> Unit",
               "IconButton(onClick = onRead", "EyeIcon(HubPrimary)",
               "IconButton(onClick = onListen", "onRead = { openReader(r.index) }",
-              "val liveChapter: Int? = if (bookRunning) makingChapter else null"]:
+              "val liveChapter: Int? = if (bookRunning) {"]:
         if k not in hb: e.append("章行缺: " + k[:60])
     # R264 · 展开/收起整套旧形态不许回潮
     for k in ["var expandedChapter", "val willOpen =", "HUB_CH_EXPAND",
@@ -121,7 +121,7 @@ def selftest():
         ("本章进度条被摘", "hub", "LinearProgressIndicator(progress = { chapterPctNow }", ""),
         ("制作章恒定展开被摘", "hub", "if (r.index == shownChapter) {", ""),
         ("展开收起态回潮", "hub",
-         "val liveChapter: Int? = if (bookRunning) makingChapter else null",
+         "val liveChapter: Int? = if (bookRunning) {",
          "var expandedChapter by remember(book.id) { mutableStateOf<Int?>(null) }"),
         ("段数文案回潮", "hub", 'item(key = "seg_head_${r.index}")', '"本章 12 小段"'),
         ("齿轮被摘", "merged", 'UiIconGlyph(UiIcon.SETTINGS, Primary, 20.dp)', ""),

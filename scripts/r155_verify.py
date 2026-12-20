@@ -52,7 +52,7 @@ POS = {
         'SegGridHead(chapterSegs, segMulti',
         "private fun SegGridHead(",
         "private fun ChapterSegGrid(",
-        "val liveChapter: Int? = if (bookRunning) makingChapter else null",
+        "val liveChapter: Int? = if (bookRunning) {",
         "if (r.index == shownChapter) {",
         # ③ 阅读页可复制
         "SelectionContainer {",
@@ -137,7 +137,7 @@ def logic_cases(f):
             print("  %3d 段章：全量 %3d 个格子 → 只组合 %3d 个 ✓"
                   % (segs, old, new))
     # R264 · 制作中的那一章恒定展开，且不存在展开/收起状态
-    if "val liveChapter: Int? = if (bookRunning) makingChapter else null" not in h:
+    if "val liveChapter: Int? = if (bookRunning) {" not in h:
         bad.append("制作章不再恒定展开")
     elif any(s in h for s in ("var expandedChapter", "val willOpen =",
                              "HUB_CH_EXPAND", "AnimatedVisibility(")):
@@ -212,7 +212,7 @@ def selftest():
         ("单行渲染器被摘", "hub",
          "private fun ChapterSegGrid(", ""),
         ("展开收起态回潮", "hub",
-         "val liveChapter: Int? = if (bookRunning) makingChapter else null",
+         "val liveChapter: Int? = if (bookRunning) {",
          "var expandedChapter by remember(book.id) { mutableStateOf<Int?>(null) }"),
         ("阅读页可复制被摘", "hub", "SelectionContainer {", ""),
         ("系统导航区避让被摘", "main",

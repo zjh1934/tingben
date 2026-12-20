@@ -190,7 +190,7 @@ BAD = [
         '|| shownChapter != liveChapter || chapterDone) null',
         '|| shownChapter != liveChapter) null', 1))),
     ('进度卡明账被摘', lambda d: d.update(hub=d['hub'].replace(
-        'Text("正在制作第 ${(liveChapter ?: 0) + 1} 章$segHint"', '// gone', 1))),
+        'Text("正在制作第 ${(liveChapter ?: 0) + 1} 章$segHint$busyHint"', '// gone', 1))),
     ('低电默认被改成关', lambda d: d.update(prefs=d['prefs'].replace(
         'getBoolean(KEY_LOW_BATTERY_GUARD, true)',
         'getBoolean(KEY_LOW_BATTERY_GUARD, false)', 1))),
@@ -256,7 +256,7 @@ def check(s):
                 'ui.firstOrNull { (scope == null || it.index in scope) &&',
                 'sg.copy(pendingRedo = !chapterDone && "seg:${sg.index}" in redoKeys)',
                 '|| shownChapter != liveChapter || chapterDone) null',
-                'Text("正在制作第 ${(liveChapter ?: 0) + 1} 章$segHint"']:
+                'Text("正在制作第 ${(liveChapter ?: 0) + 1} 章$segHint$busyHint"']:
         if tok not in hub:
             e.append('目录页定位缺: ' + tok[:58])
     # R433 · 判据改准不放宽：两处仍各自持有 chapterDone 判定（不许把

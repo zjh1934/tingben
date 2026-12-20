@@ -87,7 +87,7 @@ def check(f):
               'EventLog.ui("HUB_TASKS_OPEN"']:
         if b in mg: e.append("目录页旧任务入口回潮: " + b[:40])
     # ④ R264 · 制作中的那一章恒定展开，没在制作的章连 seg_body 都不生成
-    for k in ["val liveChapter: Int? = if (bookRunning) makingChapter else null",
+    for k in ["val liveChapter: Int? = if (bookRunning) {",
               "if (r.index == shownChapter) {",
               "Box(Modifier.size(34.dp).clickable { onToggle(r.index) }",
               "multiMode = next.isNotEmpty()",
