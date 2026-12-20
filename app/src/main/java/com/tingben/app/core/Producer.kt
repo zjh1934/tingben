@@ -697,7 +697,17 @@ object Producer {
     // 界面却把「正在制作第 153 章 / 正在往下做 / 转圈」钉在 153 章 0/52。
     // 只改 busySeg，其余帧一律沿用，避免每 2~3 分钟多一条进度噪声。
     private fun markBusy(seg: Int) {
+        val prev = _state.value.busySeg
+        if (prev == seg) return
         _state.value = _state.value.copy(busySeg = seg)
+        // R455 · 只读对账点：界面锚点与主循环真动手的段写在一条日志里。
+        // 与 TTS_INPUT 同频（每段一次、只在 !skip 分支），不额外刷屏；
+        // 下一份真机日志可直接比对「顶部第 N 段 / 转圈格」与 TTS_INPUT 段号。
+        // 不含正文、书名、音色原文，只留段号与上一锚点。
+        EventLog.log(EventLog.Kind.PIPELINE, "SEG_ANCHOR",
+            "界面锚点=段 ${seg + 1} · 上一段=${if (prev >= 0) (prev + 1).toString() else "-"}",
+            level = EventLog.Level.TRACE,
+            fields = mapOf("seg" to (seg + 1).toString(), "src" to "anchor"))
     }
 
     private fun emit(stage: String, done: Int, total: Int, failed: Int, msg: String,

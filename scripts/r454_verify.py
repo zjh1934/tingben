@@ -173,7 +173,7 @@ BAD = [
     ('liveChapter 退回 makingChapter', lambda d: d.__setitem__('hub', d['hub'].replace(
         'fromBusy ?: makingChapter', 'makingChapter', 1)), '界面归位被削'),
     ('busySeg 反查被摘', lambda d: d.__setitem__('hub', d['hub'].replace(
-        'val bs = st.busySeg', 'val bs = -1', 1)), '界面归位被削'),
+        'val bs = st.busySeg', 'val bs = -1')), '界面归位被削'),
     ('转圈 key 被摘', lambda d: d.__setitem__('hub', d['hub'].replace(
         'st.running, shownChapter, liveChapter, ui, st.busySeg',
         'st.running, shownChapter, liveChapter, ui', 1)), '界面归位被削'),
@@ -194,14 +194,14 @@ BAD = [
         'scripts/r454_verify.py', 'scripts/r453_verify.py')), 'CI 没挂 r454 守门'),
     ('现行清单没登记', lambda d: d.__setitem__('r135', d['r135'].replace(
         '"r454_verify.py"', '"r453_verify.py"', 1)), '现行清单没收 r454_verify.py'),
-    ('STATUS 删登记', lambda d: d.__setitem__('status', d['status'].replace('R454', 'R453', 1)), 'STATUS 没登记'),
+    ('STATUS 删登记', lambda d: d.__setitem__('status', d['status'].replace('R454', 'R453')), 'STATUS 没登记'),
     ('CHANGELOG 删登记', lambda d: d.__setitem__('changelog', d['changelog'].replace('R454', 'R453', 1)), 'CHANGELOG 没登记'),
     ('README 删登记', lambda d: d.__setitem__('readme', d['readme'].replace('R454', 'R453', 1)), 'README 没登记'),
     ('ROADMAP 删登记', lambda d: d.__setitem__('roadmap', d['roadmap'].replace('R454', 'R453')), 'ROADMAP 没登记'),
-    ('地图删登记', lambda d: d.__setitem__('map', d['map'].replace('R454', 'R453', 1)), '工程文件地图 没登记'),
+    ('地图删登记', lambda d: d.__setitem__('map', d['map'].replace('R454', 'R453')), '工程文件地图 没登记'),
     ('使用指南删登记', lambda d: d.__setitem__('guide', d['guide'].replace('R454', 'R453', 1)), '使用指南 没登记'),
     ('修复清单删登记', lambda d: d.__setitem__('fixlist', d['fixlist'].replace('R454', 'R453', 1)), '修复清单 没登记'),
-    ('AOCI 删登记', lambda d: d.__setitem__('aoci', d['aoci'].replace('R454', 'R453', 1)), 'aoci.code 没登记'),
+    ('AOCI 删登记', lambda d: d.__setitem__('aoci', d['aoci'].replace('R454', 'R453')), 'aoci.code 没登记'),
     ('日志证据被删', lambda d: d.__setitem__('self', d['self'].replace(
         'LOST_HINT = ', 'UNUSED_HINT = ', 1)), '复刻行为探针'),
     ('能力边界被摘', lambda d: d.__setitem__('self', d['self'].replace(

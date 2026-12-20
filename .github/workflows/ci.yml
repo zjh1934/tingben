@@ -811,6 +811,11 @@ jobs:
         run: python3 scripts/r454_verify.py
       - name: R454 主循环真值与界面归位守门（反向注入）
         run: python3 scripts/r454_verify.py --selftest
+      # R455 · 12-20 15:29 截图实证 R454 章号段号已归位；本轮只补只读对账锚点，判定链零放宽
+      - name: R455 界面锚点可对账守门（正向）
+        run: python3 scripts/r455_verify.py
+      - name: R455 界面锚点可对账守门（反向注入）
+        run: python3 scripts/r455_verify.py --selftest
       # R393 · 审计发现：下面这些早期批次守门在 CI 里只跑 --selftest（反向注入），
       # 正向 check() 从没执行过 —— CI 绿只能证明「守门自己没坏」，不能证明源码合规。
       # 本地实测 46 个正向全绿，用一个批量步骤补齐，不新增文件、不重排已有步骤。

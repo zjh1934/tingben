@@ -435,6 +435,19 @@ internal fun ChapterHubScreen(
         fromBusy ?: makingChapter
     } else null
     val shownChapter: Int? = peekChapter ?: liveChapter
+    // R455 · 只读对账点：把「主循环真动手段」「界面当前制作章」「旧判定章」
+    // 摆在同一行。R454 之前要靠人眼拼 TTS_INPUT 与 CHAPTER_MAKING_TRACE
+    // 两份日志，12-20 那份日志才对出「章号与段号脱节」。这里只加日志，
+    // liveChapter / segBusyIndex / makingChapter 判定链一字不动。
+    LaunchedEffect(book.id, bookRunning, st.busySeg, liveChapter) {
+        if (!bookRunning) return@LaunchedEffect
+        val bs = st.busySeg
+        EventLog.log(EventLog.Kind.PIPELINE, "SEG_ANCHOR_TRACE",
+            "真值段=${if (bs >= 0) (bs + 1).toString() else "-"} · " +
+                "界面制作第 ${(liveChapter ?: 0) + 1} 章 · " +
+                "旧判定第 ${makingChapter + 1} 章",
+            level = EventLog.Level.TRACE, fields = mapOf("src" to "ui"))
+    }
     // R433 · 单一计算点：当前摊开的这一章是否已固化成章音频。
     // 旧写法 chapterSegs / segBusyIndex 各判一遍「audio != null || playable」，
     // SegGridHead 又按小段 WAV 数一遍 hasAudio —— 章行写「已完成 · 章音频」，

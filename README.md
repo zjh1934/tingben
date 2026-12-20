@@ -6,7 +6,7 @@
 
 > 本地离线把 txt / md / epub 变成能听的音频。端侧合成、正文一字不改、模型自己导入、默认零联网；本机网关与跨网中继要你手动开启，抽屉里点版本号进「关于听本」可手动检查更新（只读公开订阅文件，不上传任何信息）。
 
-[![版本](https://img.shields.io/badge/version-1.1.90-4F46E5)](https://github.com/zjh1934/tingben/releases/latest)
+[![版本](https://img.shields.io/badge/version-1.1.91-4F46E5)](https://github.com/zjh1934/tingben/releases/latest)
 [![CI](https://github.com/zjh1934/tingben/actions/workflows/ci.yml/badge.svg)](https://github.com/zjh1934/tingben/actions/workflows/ci.yml)
 [![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84)](https://www.android.com/)
 [![许可](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
@@ -21,23 +21,25 @@
 
 ## 下载
 
-**当前版本 `1.1.90`**（Android 8.0+ / arm64-v8a，固定签名，覆盖安装保留模型与已做好的音频）：
+**当前版本 `1.1.91`**（Android 8.0+ / arm64-v8a，固定签名，覆盖安装保留模型与已做好的音频）：
 
 R391 起安装包文件名带**软件名 + 版本号**，下载器里再也不用在一堆 `app-debug.apk` 里猜哪个项目：
 
 ```
-https://github.com/zjh1934/tingben/releases/download/v1.1.90/tingben-v1.1.90.apk
+https://github.com/zjh1934/tingben/releases/download/v1.1.91/tingben-v1.1.91.apk
 ```
 
 同内容的直链（同样带版本名）：
 
 ```
-https://cdn.jsdelivr.net/gh/zjh1934/ting-ben-apk@main/tingben-v1.1.90.apk
+https://cdn.jsdelivr.net/gh/zjh1934/ting-ben-apk@main/tingben-v1.1.91.apk
 ```
 
 兼容旧直链 `.../main/app-debug.apk` 仍是同一份字节，只给没刷新的老链接兜底；订阅源已改推上面带版本名的文件。
 
-抽屉底部点「v1.1.90」进**关于听本**：检查更新、版本信息（含 Git 短哈希与构建时间）、一键复制诊断信息、**运行日志**（近 24 小时的运行时状态 / 报错 / 事件，可筛选、可复制）、项目主页（打不开网页时给可复制/可重试/可分享的面板）、更新记录与开源组件。**导出完整日志 / 复制诊断摘要 / 上传诊断日志**都在 设置 → 开发者工具 → 导出日志区。
+抽屉底部点「v1.1.91」进**关于听本**：检查更新、版本信息（含 Git 短哈希与构建时间）、一键复制诊断信息、**运行日志**（近 24 小时的运行时状态 / 报错 / 事件，可筛选、可复制）、项目主页（打不开网页时给可复制/可重试/可分享的面板）、更新记录与开源组件。**导出完整日志 / 复制诊断摘要 / 上传诊断日志**都在 设置 → 开发者工具 → 导出日志区。
+
+> 1.1.91 是「盘清逻辑再动手」的一轮（R455）。15:29 截图证实上一版已把「正在制作第 151 章 · 第 101 段」和格子区对齐，章号段号不再指错。这版先把整条坐标链读通：文件里的段号与主循环真正动手的段号本来就是同一套编号，界面显示的章内 1、2、3 只是显示层换算——所以判定链一个字不改，只补两处只读日志，让下一份诊断里「真值段 / 界面制作章 / 旧判定章」摆在同一行，不再靠人眼拼时间线。推理节奏、2s 心跳、拼章转码、归档还原全不碰。
 
 > 1.1.90 修「界面钉在错误的章、对着转圈干等十多分钟」（R454）。上一版已经不再删做好的音频小块，但软件在补前面章节的历史散段时，顶部却写着后面某章、那一章的格子一直转圈，看起来像卡住了。这版让「正在做哪一章、哪一格在转」统一跟着主循环真正动手的那一段走，顶部也直接写出段号。推理速度、心跳、拼章与转码口径一个没动；归档里留着的散段本版仍不自动搬回。
 >

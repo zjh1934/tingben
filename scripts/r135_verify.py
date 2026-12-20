@@ -114,7 +114,9 @@ CURRENT_VERIFIERS = ["r131_verify.py", "r132_verify.py", "r133_verify.py",
             # R453 · 1.1.88 真机日志：modeStamp 抖回旧套、点继续被判切回、切回分支先删 47 个散段再搬回 23 份，进度 214→94；Prefs 记调音台保存代数、Producer 判 stamp 抖动只更新套标签、VoiceCache 切回分支归档确认后才删，CI 挂正向 + 反向注入
             "r453_verify.py",
             # R454 · 1.1.89 真机日志：seed=96 差=0 没再删，主循环按序补 97~100 段，界面却按「最靠前未满章」钉在 153 章 0/52 转圈；Progress 落 busySeg、Producer markBusy、UI 三处统一读真值，CI 挂正向 + 反向注入
-            "r454_verify.py"]
+            "r454_verify.py",
+            # R455 · 12-20 15:29 截图实证 R454 章号段号已归位、坐标系闭合；本轮只加 SEG_ANCHOR / SEG_ANCHOR_TRACE 两处只读对账日志，判定链与心跳零放宽，CI 挂正向 + 反向注入
+            "r455_verify.py"]
 
 # R141 建立、R160 补第 6 项的轻量自检清单：改码轮只跑这 6 项，全套留到发版轮。
 # 换了三项：退役页统一守门（原来 17 个壳脚本各起一次）、最近两批 R140/R139。
