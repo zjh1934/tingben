@@ -3,6 +3,24 @@
 本文件按版本倒序记录用户能感知的变化。版本真值在 [`version.txt`](version.txt)，
 完整 Release 与 APK 在 [Releases](https://github.com/zjh1934/tingben/releases)。
 
+## [1.1.92] - 2026-12-20
+
+### R456 · 收掉「章音频已生成」与「做完再拼」的口径矛盾
+
+16:22 的截图和同刻日志把整条链钉死了：
+
+- `06:11:45 CHAPTER_M4A_OK ch=151` + `CHAPTER_MERGE_CLEAN 清掉 47 个中间小块` → **151 章章音频早已拼好转码完**。
+- `16:21:46 RESUME_TARGET seed=100 扫盘=100 差=0 首段=101 章=151` → 没删任何成果，主循环按 R444 半成品章认领在补 31~47 这 17 个留档小块。
+- `16:21:47 SEG_ANCHOR_TRACE 真值段=101 · 界面制作第 151 章 · 旧判定第 153 章` → 上一版加的锚点链生效，章号段号没指错。
+
+于是网格头按 R433 写「章音频已拼好，缺的是留档小块」，收尾条却因 `busyHere`（真在跑）落进「这一章还在制作中，做完再拼」——章音频明明好了，还让用户等拼章。根因是 R401 时代的 `busyHere` 只分「暂停 / 真在跑」，没覆盖 R444 之后「章音频已固化、仍在补留档散块」这一态。
+
+**只手写两处文案分支**：收尾条 status 里 `hasDone && busyHere` 优先于 `busyHere`；「拼成整章」菜单同条件 toast 同口径。**盘清后刻意不动**：`busyHere` / `keepSegsHere` / `canMerge` 定义、`makingChapter` / `liveChapter` / `segBusyIndex` / `SegGridHead` 判定链、Producer 的 `covered` / `incompleteChapters` / `RESUME_TARGET`、2s 心跳、归档 47 份散段还原、9 个发热优化方向。
+
+新增 `r456_verify.py`：状态分支行为复刻 6 组 + 反向注入 22 组，挂 CI 正反向与 `r135` 清单。
+
+**如实说**：静态可读不等于 Kotlin 运行时；这处是文案口径，装上新包看收尾条不再写「做完再拼」即可验收。
+
 ## [1.1.91] - 2026-12-20
 
 ### R455 · 盘清逻辑后再动手：把界面锚点补成可对账

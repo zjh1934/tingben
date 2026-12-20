@@ -129,12 +129,12 @@ BAD = [
         'scripts/r455_verify.py', 'scripts/r454_verify.py')), 'CI 没挂 r455 守门'),
     ('现行清单没登记', lambda d: d.__setitem__('r135', d['r135'].replace(
         '"r455_verify.py"', '"r454_verify.py"', 1)), '现行清单没收 r455_verify.py'),
-    ('STATUS 删登记', lambda d: d.__setitem__('status', d['status'].replace('R455', 'R454', 1)), 'STATUS 没登记'),
+    ('STATUS 删登记', lambda d: d.__setitem__('status', d['status'].replace('R455', 'R454')), 'STATUS 没登记'),
     ('CHANGELOG 删登记', lambda d: d.__setitem__('changelog', d['changelog'].replace('R455', 'R454', 1)), 'CHANGELOG 没登记'),
     ('README 删登记', lambda d: d.__setitem__('readme', d['readme'].replace('R455', 'R454', 1)), 'README 没登记'),
     ('ROADMAP 删登记', lambda d: d.__setitem__('roadmap', d['roadmap'].replace('R455', 'R454', 1)), 'ROADMAP 没登记'),
     ('地图删登记', lambda d: d.__setitem__('map', d['map'].replace('R455', 'R454', 1)), '工程文件地图 没登记'),
-    ('AOCI 删登记', lambda d: d.__setitem__('aoci', d['aoci'].replace('R455', 'R454', 1)), 'aoci.code 没登记'),
+    ('AOCI 删登记', lambda d: d.__setitem__('aoci', d['aoci'].replace('R455', 'R454')), 'aoci.code 没登记'),
     ('能力边界被摘', lambda d: d.__setitem__('self', d['self'].replace(
         '能力边界：静态' + '可读', '能力边界：已证明', 1)), '能力边界被摘'),
 ]

@@ -116,7 +116,9 @@ CURRENT_VERIFIERS = ["r131_verify.py", "r132_verify.py", "r133_verify.py",
             # R454 · 1.1.89 真机日志：seed=96 差=0 没再删，主循环按序补 97~100 段，界面却按「最靠前未满章」钉在 153 章 0/52 转圈；Progress 落 busySeg、Producer markBusy、UI 三处统一读真值，CI 挂正向 + 反向注入
             "r454_verify.py",
             # R455 · 12-20 15:29 截图实证 R454 章号段号已归位、坐标系闭合；本轮只加 SEG_ANCHOR / SEG_ANCHOR_TRACE 两处只读对账日志，判定链与心跳零放宽，CI 挂正向 + 反向注入
-            "r455_verify.py"]
+            "r455_verify.py",
+            # R456 · 12-20 16:22 截图+日志：151 章章音频早已拼好、主循环按 R444 补 31~47 留档小块，网格头写「缺的是留档小块」、收尾条却写「做完再拼」。只手写收掉这两处口径矛盾（status 分支 + 菜单 toast），busyHere / keepSegsHere / canMerge / Producer 判定链零放宽，含状态分支行为复刻与反向注入
+            "r456_verify.py"]
 
 # R141 建立、R160 补第 6 项的轻量自检清单：改码轮只跑这 6 项，全套留到发版轮。
 # 换了三项：退役页统一守门（原来 17 个壳脚本各起一次）、最近两批 R140/R139。

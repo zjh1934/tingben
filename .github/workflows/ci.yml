@@ -811,6 +811,11 @@ jobs:
         run: python3 scripts/r454_verify.py
       - name: R454 主循环真值与界面归位守门（反向注入）
         run: python3 scripts/r454_verify.py --selftest
+      # R456 · 12-20 16:22 截图+日志：151 章章音频已 M4A_OK、主循环在补留档小块，收尾条却写「做完再拼」；只收口径矛盾，判定链零放宽
+      - name: R456 章音频口径守门（正向）
+        run: python3 scripts/r456_verify.py
+      - name: R456 章音频口径守门（反向注入）
+        run: python3 scripts/r456_verify.py --selftest
       # R455 · 12-20 15:29 截图实证 R454 章号段号已归位；本轮只补只读对账锚点，判定链零放宽
       - name: R455 界面锚点可对账守门（正向）
         run: python3 scripts/r455_verify.py

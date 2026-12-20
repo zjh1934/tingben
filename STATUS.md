@@ -5,19 +5,21 @@
 > 🔒 **手写铁律（R418-b，用户硬规矩）**：代码一律手写逐字落盘，不允许用脚本写；脚本只允许只读核对，一律不得写回代码。六处同源见 `AGENTS.md` 进门处 / `工程文件地图.md` 铁律节 / workspace 方案 §0 与 §5.7 / 自主推进看板板头 / aoci 认知第 9 段。
 > 🧭 **补上下文铁律（R421，用户硬规矩）**：做重要决策前自己按需补上下文——项目文件 / 对话原话 / GitHub 线上 / 代码真值源，查一手再下结论；不许凭一次失败或截图 OCR 就判「凭证失效 / 功能坏了」。六处同源同上。
 
-**当前版本 `1.1.91` · 用户真机基线 `1.1.84`（2026-12-12 04:15:50 诊断日志「环境」块实证：`版本: 1.1.84` / Xiaomi 24117RK2CC / Android 17 API 37 / arm64-v8a；R449 按第四份真机日志把基线从 1.1.83 更新，按日志自己改，不追问、不猜）**
+**当前版本 `1.1.92` · 用户真机基线 `1.1.84`（2026-12-12 04:15:50 诊断日志「环境」块实证：`版本: 1.1.84` / Xiaomi 24117RK2CC / Android 17 API 37 / arm64-v8a；R449 按第四份真机日志把基线从 1.1.83 更新，按日志自己改，不追问、不猜）**
 
 | 项 | 值 |
 |---|---|
-| 版本 | `1.1.91` |
+| 版本 | `1.1.92` |
 | 基线 | 用户真机安装的 `1.1.84`（2026-12-12 04:15:50 诊断日志「环境」块实证：`版本: 1.1.84` / Xiaomi 24117RK2CC / Android 17 API 37 / arm64-v8a）；后续以用户贴回的日志为准自己改，不追问。**顶部与此处必须一致**（R416 修掉顶部 1.1.63 / 表格 1.1.57 的自相矛盾；R440 把 1.1.69 改 1.1.79；R447 按第二份真机日志改 1.1.82；R445 按第三份真机日志改 1.1.83；R449 按第四份真机日志改 1.1.84） |
 | 版本真值源 | 根目录 `version.txt`；Gradle、CI、Release 标签与名称都从它读 |
-| 直链 | `https://cdn.jsdelivr.net/gh/zjh1934/ting-ben-apk@main/tingben-v1.1.91.apk`（R391 起带软件名+版本；`app-debug.apk` 同字节兼容） |
+| 直链 | `https://cdn.jsdelivr.net/gh/zjh1934/ting-ben-apk@main/tingben-v1.1.92.apk`（R391 起带软件名+版本；`app-debug.apk` 同字节兼容） |
 | 诊断日志仓 | `zjh1934/diagnostic-vault`（私有、多软件共用，RULES.md 定规则，听本占 `tingben/`） |
-| 发版状态 | 本地 `1.1.91` 已全量对齐；是否发出**以线上 Release / 订阅源为准**，不在本文件写待发或已发（R421：这类结论去 GitHub 查一手）。仓库外凭证可用，`repo` + `workflow` 权限齐全 |
+| 发版状态 | 本地 `1.1.92` 已全量对齐；是否发出**以线上 Release / 订阅源为准**，不在本文件写待发或已发（R421：这类结论去 GitHub 查一手）。仓库外凭证可用，`repo` + `workflow` 权限齐全 |
 | 源码仓 / 安装包仓 | `zjh1934/tingben` / `zjh1934/ting-ben-apk` |
 | 包名 / 签名 | `com.tingben.app` · 固定签名，覆盖装保留模型与音频 |
 | 平台 | Android · Kotlin + Compose 单 Activity · JNI/C++ · minSdk 26 / targetSdk 35 · 仅 arm64-v8a |
+
+- **R456 · 收掉「章音频已生成」与「做完再拼」的口径矛盾（1.1.92 出包内容）**：12-20 16:22 截图 + 同刻日志把链钉死——`06:11:45 CHAPTER_M4A_OK ch=151` 与 `CHAPTER_MERGE_CLEAN 清掉 47 个中间小块` 说明 151 章章音频早已拼好转码完；`16:21:46 RESUME_TARGET seed=100 扫盘=100 差=0 首段=101 章=151` 说明没删成果、主循环按 R444 半成品章认领在补 31~47 留档小块；`16:21:47 SEG_ANCHOR_TRACE 真值段=101 · 界面制作第 151 章 · 旧判定第 153 章` 说明 R454/R455 的锚点链生效。网格头按 R433 已写「章音频已拼好，缺的是留档小块」，收尾条却因 `busyHere`（真在跑）落进「这一章还在制作中，做完再拼」——章音频明明好了还让用户等拼章。根因是 R401 时代 `busyHere` 只分「暂停 / 真在跑」，没覆盖 R444 之后「章音频已固化、仍在补留档散块」这一态。**只手写两处文案分支**：status when 里 `hasDone && busyHere` 优先于 `busyHere`；「拼成整章」菜单同条件 toast 同口径。**盘清后刻意不动**：`busyHere` / `keepSegsHere` / `canMerge` 定义、`makingChapter` / `liveChapter` / `segBusyIndex` / `SegGridHead` 判定链、Producer 的 `covered` / `incompleteChapters` / `RESUME_TARGET`、2s 心跳、归档 47 份散段还原、9 个发热优化方向。新增 `r456_verify.py`（状态分支行为复刻 6 组 + 反向注入 22 组），挂 CI 正反向与 `r135` 清单。**能力边界**：静态可读不等于 Kotlin 运行时；文案口径可由截图直接验收。真机基线仍 `1.1.84`。
 
 - **R455 · 界面锚点补成可对账、判定链零放宽（1.1.91 出包内容）**：12-20 15:29 截图实证 R454 已生效——顶部「正在制作第 151 章 · 已做 100/1960 段 · 第 101 段」与格子区（151 章 1~30 已生成、31~47 待生成）一致，章号段号归位。本轮先把坐标链读通再动手：`Workbench.segments()` 的 `sg.index` 来自 segmap 的 `seg`（全局 0-based）、`Producer.markBusy(i)` 的 `i` 也来自同一份 `toSpeak` 索引，`chapterBase` 只影响显示编号，**两者同坐标系，R454 的反查与转圈落点自洽**。故只手写补两处只读日志：`SEG_ANCHOR`（Producer，段号真变化才写状态帧，与 `TTS_INPUT` 同频、只在 `!skip` 分支）、`SEG_ANCHOR_TRACE`（ChapterHub，放在 `liveChapter` 定义之后，把真值段 / 界面制作章 / 旧判定章摆一行）。**盘清后刻意不动**：`CHAPTER_MAKING_TRACE` 原串、`makingChapter` 本体、`segBusyIndex` 判定链、2s 心跳、`st.done` 不进转圈 key；`abortBeforeStart` 的 `kept.copy(running = false)` 虽保留旧 `busySeg`，但顶部只在 `bookRunning` 时渲染段号，为它动 `r432` 守门字面量不划算。归档 47 份散段仍不自动搬回，9 个发热优化方向仍不掺进本轮。新增 `r455_verify.py`（21 组反向注入），挂 CI 正反向与 `r135` 清单。**能力边界**：静态可读不等于 Kotlin 运行时；真机不再钉错章已由 15:29 截图证实，本轮只让下一份日志更清楚。真机基线仍 `1.1.84`。
 

@@ -1346,6 +1346,13 @@ internal fun ChapterHubScreen(
                         keepSegsHere -> "章音频已生成 · 中间小块按设置留着，可在「音频文件」里导出或删除"
                         phaseHere != null -> phaseHere
                         mergingChapter == r.index -> "正在拼这一章…"
+                        // R456 · 12-20 16:22 截图：151 章章音频 06:11 已 M4A_OK 并清过 47 块，
+                        // 16:21 主循环按 R444 半成品章认领在补 31~47 留档小块（seed=100 差=0），
+                        // 网格头按 R433 已写「章音频已拼好，缺的是留档小块」，收尾条却因
+                        // busyHere（真在跑）落进「做完再拼」——章音频明明好了，还让用户等拼章。
+                        // 只把「已固化 + 仍在补散块」这一态从 busyHere 里分出来，
+                        // busyHere 定义 / keepSegsHere / canMerge / 判定链一律不动。
+                        hasDone && busyHere -> "章音频已生成 · 正在补留档小块"
                         busyHere -> "这一章还在制作中，做完再拼"
                         redoHere > 0 -> "还有 $redoHere 段待重做，先重做完再拼"
                         // R343 · 重做中的段旧 WAV 已删、新 WAV 还没落时 readyHere 为 0，
@@ -1462,8 +1469,10 @@ internal fun ChapterHubScreen(
                                                 it.bookId == book.id && it.chapter == i
                                             } != null
                                         when {
+                                            // R456 · 此分支本就只在 has（章音频已生成）时进来，
+                                            // 旧 toast 却写「做完再拼」，与收尾条同一处口径矛盾，一并收掉。
                                             busyHere -> Toast.makeText(c,
-                                                "这一章还在制作 / 拼接中，做完再拼",
+                                                "章音频已生成 · 正在补留档小块",
                                                 Toast.LENGTH_SHORT).show()
                                             pendingHere > 0 -> Toast.makeText(c,
                                                 "还有 $pendingHere 段待重做，先重做完再拼",
