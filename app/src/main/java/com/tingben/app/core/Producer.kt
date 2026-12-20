@@ -988,8 +988,48 @@ object Producer {
         // R346 · 章成品状态必须「实时」：开跑时这份快照不含运行中目录页手动
         // 「拼接并转码」刚固化的章，不刷新就会把已拼好、小块已清的章当成
         // 还没做，带着残留重做标记把整章小块又合成一遍，主循环卡在旧章不往前走。
-        var doneChapterFiles: Map<Int, File> =
-            try { AudioTree.readDone(work) } catch (_: Throwable) { emptyMap() }
+        // R457 · 制作侧「这一章做完了吗」与 UI 侧分家，是整条链路的病根。
+        // 目录页 shownChapterDone / AudioOps.ensureChapterAudios / 收尾条全按
+        // AudioLibrary 的章成品认「已完成」，唯独这里的 covered / chapterSealed /
+        // chapterRedoLeft / RESUME_TARGET 只认 work/chapter_done.json。而
+        // VoiceCache.switchTo 把 chapter_done.json 当 sidecar 归档、切回时只搬回
+        // 目标套那一份，当前制作范围的章登记会整段丢失：12-20 16:22 真机日志
+        // 「成品音频 3 条」、06:11 CHAPTER_M4A_OK ch=151 且 CLEAN 清掉 47 块，
+        // 开局 CHAPTER_COVERED_STATE 却只有 ch=150 一条 → 151 章的段 covered=false
+        // 被当成新段重做（TTS_INPUT 段 101 src=new），界面展开已完成章的小块、
+        // 圈圈钉在已完成章、进度与发烫一起回来。
+        // 开局把 AudioLibrary 的真章级成品补进 covered 集合，制作侧与 UI 侧
+        // 从此认同一份「已完成」。只补真有章成品的章，绝不猜、不写回、
+        // 不改 VoiceCache 切套语义、不碰 R444 半成品章判定。
+        // 成品库只在开局扫一次：主循环每段要刷新 chapter_done.json，但绝不每段扫库，
+        // 否则 1960 段 × 成品目录扫描本身就是发热源。
+        val reconciledChapters: Map<Int, File> = try {
+            val base = AudioTree.readDone(work)
+            val out = LinkedHashMap<Int, File>()
+            for (ci in segChapter.filter { it >= 0 }.toSet()) {
+                val old = base[ci]
+                if (old != null && old.isFile && old.length() > 44) continue
+                val item = AudioLibrary.chapterOnlyFor(c, book.id, ci) ?: continue
+                if (item.file.isFile && item.file.length() > 44) out[ci] = item.file
+            }
+            out
+        } catch (_: Throwable) { emptyMap() }
+        if (reconciledChapters.isNotEmpty()) {
+            EventLog.log(EventLog.Kind.PIPELINE, "CHAPTER_DONE_RECONCILE",
+                "制作侧章状态补齐 ${reconciledChapters.size} 章 · " +
+                    "章成品在「我的音频」里、chapter_done 没登记",
+                fields = mapOf("src" to "reconcile"))
+        }
+        // R346 原语义保留：读盘失败沿用旧快照，绝不把 covered 抹掉触发整章重做。
+        // 每段只叠加开局那份成品库缓存，运行中目录页手动拼章仍由 readDone 认出来。
+        fun loadDoneChapters(prev: Map<Int, File>): Map<Int, File> = try {
+            val cur = AudioTree.readDone(work).toMutableMap()
+            reconciledChapters.forEach { (ci, f) ->
+                if (cur[ci]?.let { it.isFile && it.length() > 44 } != true) cur[ci] = f
+            }
+            cur
+        } catch (_: Throwable) { prev }
+        var doneChapterFiles: Map<Int, File> = loadDoneChapters(emptyMap())
         // R444 · 用户 01:34 两张真机截图 + 「跳章制作太难受，必须解决掉」：
         // 第 5 章 61/82 停住、第 6 章 0/33 转圈。根因是主循环 covered 只看
         //「章音频文件在不在」，不校验那份章音频当初拼了几段——只拼了 61 块
@@ -1555,8 +1595,7 @@ object Producer {
                 // R346 · 运行中目录页手动「拼接并转码」会写 chapter_done.json，
                 // 这里逐段刷新，已固化的章当场认出来；读失败保留旧快照，
                 // 绝不因读盘失败把 covered 抹掉、误触发整章重做。
-                doneChapterFiles = try { AudioTree.readDone(work) }
-                    catch (_: Throwable) { doneChapterFiles }
+                doneChapterFiles = loadDoneChapters(doneChapterFiles)
                 val live = liveSeg(i)
                 if (newlyWritten >= budgetSegs) { spaceStopped = true; break }
                 if (cancelRequested) {

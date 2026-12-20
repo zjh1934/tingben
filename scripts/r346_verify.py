@@ -40,8 +40,11 @@ POS = {
     "producer": [
         # 章成品状态实时化：var + 逐段刷新，读失败保留旧快照
         "var doneChapterFiles: Map<Int, File> =",
-        "doneChapterFiles = try { AudioTree.readDone(work) }",
-        "catch (_: Throwable) { doneChapterFiles }",
+        # R457 等值迁移：逐段刷新改走 loadDoneChapters（叠加开局成品库缓存），
+        # 读失败沿用旧快照的原语义不变，只换实现字面量，不放宽判据。
+        "fun loadDoneChapters(prev: Map<Int, File>): Map<Int, File> = try {",
+        "doneChapterFiles = loadDoneChapters(doneChapterFiles)",
+        "catch (_: Throwable) { prev }",
         # 已固化判定 / 孤儿标记批量清 / 重做闸认标记不认 handledRedo
         "fun chapterSealed(ci: Int): Boolean = ci >= 0 &&",
         "fun clearSealedRedo(ci: Int) {",
@@ -136,7 +139,7 @@ def selftest():
         return 1
     print("正向 0 失败")
     cuts = [
-        ("章成品快照不刷新", "producer", "doneChapterFiles = try { AudioTree.readDone(work) }", ""),
+        ("章成品快照不刷新", "producer", "doneChapterFiles = loadDoneChapters(doneChapterFiles)", ""),
         ("快照退回 val 旧形态", "producer", "var doneChapterFiles: Map<Int, File> =",
          "val doneChapterFiles ="),
         ("没有已固化判定", "producer", "fun chapterSealed(ci: Int): Boolean = ci >= 0 &&", ""),

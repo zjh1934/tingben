@@ -3,6 +3,24 @@
 本文件按版本倒序记录用户能感知的变化。版本真值在 [`version.txt`](version.txt)，
 完整 Release 与 APK 在 [Releases](https://github.com/zjh1934/tingben/releases)。
 
+## [1.1.93] - 2026-12-20
+
+### R457 · 制作侧与 UI 侧认同一份「这一章做完了」
+
+前三轮都在界面层打转。真病根是**两套真值分家**：界面上「已完成」看的是「我的音频」里的章成品，后面制作逻辑看的是另一份 `chapter_done.json`；切换音色设置时后者会被归档，于是界面说这章好了、制作逻辑说这章没做过。
+
+12-20 16:22 的日志把后果摆齐了：运行快照「成品音频 3 条」、`06:11 CHAPTER_M4A_OK ch=151` 且 `CHAPTER_MERGE_CLEAN 清掉 47 个中间小块`，开局 `CHAPTER_COVERED_STATE` 却只有 `ch=150:跳70/拼70计划70` 一条；接着 `16:21:47 TTS_INPUT 段 101/1960 src=new`、`SEG_ANCHOR 界面锚点=段 101`、`SEG_ANCHOR_TRACE 界面制作第 151 章`——**已经拼好转码完的章节被当成新段重新合成**，小块重新摊开、圈圈钉在旧章、进度和发烫一起回来。
+
+**改的是制作真值链路，不是文案、也不只是日志**：开局按 `AudioLibrary.chapterOnlyFor` 的真章级成品把 `doneChapterFiles` 补齐（记 `CHAPTER_DONE_RECONCILE`）；抽出 `loadDoneChapters()` 给开局与主循环每段刷新共用，成品库缓存只在开局扫一次，**主循环绝不每段扫库**（否则 1960 段 × 成品目录扫描本身就是发热源）；读盘失败沿用旧快照的旧语义保留，运行中目录页手动拼章仍由 `readDone` 认出来。
+
+`covered` 生效后，`RESUME_TARGET` 首段、`markBusy`、`liveChapter`、`segBusyIndex` 自然全部落到真正该做的那一章那一格——**界面判定链一个字没动**。「重新开始做」时通知与日志说的「从第 N 段接着做」也就和真正动手的段对上了。
+
+**盘清后刻意不动**：R444 半成品章判定、`covered` / `skip` 判定式、`VoiceCache` 切套语义、`AudioOps` 拼章与登记、`ChapterHub` 全部判定链、2s 心跳、归档 47 份散段还原、9 个发热优化方向。
+
+新增 `r457_verify.py`：补齐与每段刷新的行为复刻 8 组 + 反向注入 30 组，挂 CI 正反向与 `r135` 清单。
+
+**如实说**：静态可读不等于 Kotlin 运行时。装上新包点「继续制作」，看 `CHAPTER_DONE_RECONCILE` 之后 `RESUME_TARGET 首段` 落在已完成章之后、日志里不再出现已完成章的 `TTS_INPUT src=new`，才算真机验收。
+
 ## [1.1.92] - 2026-12-20
 
 ### R456 · 收掉「章音频已生成」与「做完再拼」的口径矛盾
