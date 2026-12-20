@@ -80,6 +80,9 @@ object MixerCommit {
         Prefs.setSpeakerName(c, d.speaker)
         Prefs.setRefText(c, d.refText)
         Prefs.setCvStyle(c, d.cvStyle)
+        // R453 · 用户主动保存一次调音台就 +1；Producer 只在这个代数没变时
+        // 才把音色套 key 的抖动判成「非用户换音色」，沿用当前套继续做。
+        Prefs.bumpVoiceCommitSeq(c)
         val after = Prefs.voiceStamp(c)
         EventLog.log(EventLog.Kind.ENGINE, "MIXER_COMMIT",
             "保存 $n 项 · hash=${d.knobs.hash()} · voiceStamp $before → $after · " +

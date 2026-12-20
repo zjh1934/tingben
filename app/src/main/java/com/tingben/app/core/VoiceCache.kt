@@ -158,8 +158,31 @@ object VoiceCache {
         if (targetWavs.isNotEmpty() || targetSides.isNotEmpty()) {
             // 切回用过的设置：当前混合套已归档过，先清成空，再把那一套搬回，
             // 避免把别的参数的段带进来。
-            src.forEach { f -> try { f.delete() } catch (_: Throwable) { } }
-            sides.forEach { f -> try { f.delete() } catch (_: Throwable) { } }
+            // R453 · 1.1.88 真机日志：切回分支无条件 delete 根目录成果，
+            // 点一次「继续」把 47 个刚做好的散段全删、进度从 214 退回 94。
+            // 现在只在「这一份的归档副本确实落盘且大小一致」后才从根目录
+            // 移除；副本没齐的保留并记 WARN，绝不静默抹掉用户成果。
+            val curBucket = File(work, PREFIX + cur.ifBlank { "empty" })
+            src.forEach { f ->
+                val copy = File(curBucket, f.name)
+                if (copy.isFile && copy.length() == f.length()) {
+                    try { f.delete() } catch (_: Throwable) { }
+                } else {
+                    EventLog.log(EventLog.Kind.PIPELINE, "VOICE_CACHE_KEEP",
+                        "归档副本没齐，保留 ${f.name} 不删",
+                        level = EventLog.Level.WARN)
+                }
+            }
+            sides.forEach { f ->
+                val copy = File(curBucket, f.name)
+                if (copy.isFile && copy.length() == f.length()) {
+                    try { f.delete() } catch (_: Throwable) { }
+                } else {
+                    EventLog.log(EventLog.Kind.PIPELINE, "VOICE_CACHE_KEEP",
+                        "侧车归档没齐，保留 ${f.name} 不删",
+                        level = EventLog.Level.WARN)
+                }
+            }
             targetWavs.forEach { f ->
                 if (moveWav(f, File(work, f.name))) restored++
             }

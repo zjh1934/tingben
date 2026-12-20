@@ -264,6 +264,22 @@ object Prefs {
         ttsKnobs(c).hash()
     ).joinToString("||"))
 
+    /**
+     * R453 · 用户主动「保存」调音台的次数。音色套 key 由 voice/mode/preset
+     * 三个 stamp 合成，其中 modeStamp 含 speaker/cvStyle/refText，会在用户
+     * 没动调音台时也被写回路径抖出不同值；1.1.88 真机日志 00:48 与 09:40
+     * 就是同 voice/preset 下 mode 从 2f6955b2 抖回 e192aab0，点「继续」
+     * 被判成切回旧套、删掉 47 个刚做好的散段。只在 MixerDraft.commit
+     * 递增，Producer 据此区分「用户真换了音色」与「stamp 抖动」。
+     */
+    fun voiceCommitSeq(c: Context): Long = sp(c).getLong("voice_commit_seq", 0L)
+
+    fun bumpVoiceCommitSeq(c: Context): Long {
+        val n = voiceCommitSeq(c) + 1
+        sp(c).edit().putLong("voice_commit_seq", n).apply()
+        return n
+    }
+
     fun legacyVoiceStamp(c: Context): String = sha(listOf(
         INSTRUCT_TEMPLATE_VERSION.toString(),
         voiceDescription(c),

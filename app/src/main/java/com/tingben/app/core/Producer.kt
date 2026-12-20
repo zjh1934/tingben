@@ -866,6 +866,42 @@ object Producer {
                 "preset=${presetStamp.take(8)} ref=${VoiceRef.fingerprint(c).take(8)} " +
                 "refMtime=${VoiceRef.file(c).lastModified()} prev=$prevKey",
             level = EventLog.Level.TRACE, fields = mapOf("src" to "voicekey"))
+        // R453 · 1.1.88 真机日志实证：00:46 用户保存调音台 → 00:48 点继续，
+        // mode stamp 抖成 2f6955b2、开新套 e67b4759；之后一路做到 214/1960。
+        // 09:40 用户只是再点「继续」，mode 抖回 e192aab0、算出旧套 74a6d2c1，
+        // VoiceCache 判「切回用过的设置」→ 先删根目录 47 个散段再搬回 23 份，
+        // RESUME_TARGET 当场 seed=214 扫盘=93 差=121、首段退回 94，几小时白做。
+        // 根因是 modeStamp 含 speaker/cvStyle/refText，写回路径会在用户没动
+        // 调音台时抖出不同值，而换套判定只认 key 不认「用户有没有主动改音色」。
+        // 护栏：key 文件已存在、voice/preset stamp 与上次同源、且调音台保存
+        // 代数没变（老包没这个文件时同样放行）→ 判 stamp 抖动，只把套标签
+        // 更新为当前值，根目录成果一段不搬、不删；用户真保存过调音台
+        // （代数 +1）就照 R220 正常换套，按新参数做剩下的段。
+        val prevFullKey = try {
+            File(work, "voice_cache_key.txt").takeIf { it.isFile }
+                ?.readText()?.trim() ?: ""
+        } catch (_: Throwable) { "" }
+        val seqFile = File(work, "voice_commit_seq.txt")
+        val seqNow = Prefs.voiceCommitSeq(c)
+        val seqLast = try {
+            seqFile.takeIf { it.isFile }?.readText()?.trim()?.toLongOrNull()
+        } catch (_: Throwable) { null }
+        val oldVoiceStamp = try {
+            File(work, "voice_stamp.txt").takeIf { it.isFile }?.readText()?.trim() ?: ""
+        } catch (_: Throwable) { "" }
+        val oldPresetStamp = try {
+            File(work, "produce_stamp.txt").takeIf { it.isFile }?.readText()?.trim() ?: ""
+        } catch (_: Throwable) { "" }
+        val holdVoiceCache = prevFullKey.isNotEmpty() && prevFullKey != cacheKey &&
+            (seqLast == null || seqLast == seqNow) &&
+            oldVoiceStamp == voiceStamp && oldPresetStamp == presetStamp
+        if (holdVoiceCache) {
+            try { File(work, "voice_cache_key.txt").writeText(cacheKey) } catch (_: Throwable) { }
+            EventLog.log(EventLog.Kind.PIPELINE, "VOICE_CACHE_HOLD",
+                "套=$prevFullKey→$cacheKey · 调音台保存代数未变、音色与预设未变 · " +
+                    "判为 stamp 抖动，沿用当前套成果不搬不删")
+        }
+        try { seqFile.writeText(seqNow.toString()) } catch (_: Throwable) { }
         val sw = VoiceCache.switchTo(work, cacheKey)
         // R368 · 「认领 N 段」只数根目录散段；章音频固化、小块按 R361 删掉后
         // 这里是 0 或本轮新做的几段，真机日志写成「认领 5 段」让人以为前面
@@ -1111,6 +1147,19 @@ object Producer {
                 "首段=$targetSeg 章=$targetChapter · " +
                 "覆盖跳过=${coveredByChapterAtStart.values.sum()}" + redoDiag,
             level = EventLog.Level.TRACE, fields = mapOf("src" to "reconcile"))
+        // R453 · 连带可观测性：09:40 那次点继续把 214 段成果删成 93 段，
+        // 主循环从第 94 段按每段 2~3 分钟全速重算 121 段，手机烫、格子
+        // 长时间转圈、数字爬得极慢，用户看着就是「一直转圈没往前推进」。
+        // 根修在上面 VOICE_CACHE_HOLD；这里只做一件事：真出现大幅倒退时
+        // 立刻留 WARN 并把话写进通知，不再让人对着转圈干等。不动判定链、
+        // 不动格子派生、不动推理节奏，避免越修越多。
+        val regression = seedForDiag - restoredDone
+        if (regression >= 10) {
+            EventLog.log(EventLog.Kind.PIPELINE, "RESUME_REGRESSION",
+                "续跑起点从第 $targetSeg 段重做 · 比上次记录少 $regression 段 · " +
+                    "这一段会按序重算，耗时与发热来自这里",
+                level = EventLog.Level.WARN, fields = mapOf("src" to "reconcile"))
+        }
         // R448 · 续跑开局只读对账：段号≡文件名、段表长度≡本次分段总数、
         // 已固化章登记的块数≡该章计划段数。只记 WARN，不拦制作、不删文件，
         // 让「续跑音频节错位」下次能在日志里自证，而不是靠听感猜。
@@ -1149,8 +1198,12 @@ object Producer {
                 "；另有 $redoWorkCount 段标记重做，先补做（最靠前第 ${firstRedoSeg + 1} 段）"
             else ""
             val head = "已续上 $restoredDone/${annotated.size} 段$target"
+            // R453 · 大幅倒退时把「少了多少段、要按序重算」说在通知里，
+            // 用户不必对着一直转圈的格子猜是不是又坏了。
+            val regressionNote = if (regression >= 10)
+                "；比上次少 $regression 段，这段会按序重算" else ""
             emit("正在生成声音", restoredDone, annotated.size, gateFails,
-                head + redoNote,
+                head + redoNote + regressionNote,
                 chapterProgress = restoredChapter)
         }
         val sample = (0 until toSpeak.size).mapNotNull { i ->
