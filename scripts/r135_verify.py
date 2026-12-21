@@ -120,7 +120,9 @@ CURRENT_VERIFIERS = ["r131_verify.py", "r132_verify.py", "r133_verify.py",
             # R456 · 12-20 16:22 截图+日志：151 章章音频早已拼好、主循环按 R444 补 31~47 留档小块，网格头写「缺的是留档小块」、收尾条却写「做完再拼」。只手写收掉这两处口径矛盾（status 分支 + 菜单 toast），busyHere / keepSegsHere / canMerge / Producer 判定链零放宽，含状态分支行为复刻与反向注入
             "r456_verify.py",
             # R457 · 制作侧 covered / chapterSealed / RESUME_TARGET 只认 chapter_done.json，UI 侧 shownChapterDone / ensureChapterAudios 按 AudioLibrary 章成品认已完成，VoiceCache 切套把 chapter_done.json 归档后两套分家，已完成章被重新合成。开局按真章级成品补齐 doneChapterFiles，主循环每段只叠加开局缓存不重扫库；R444 / covered / skip / UI 判定链零放宽，含行为复刻与反向注入
-            "r457_verify.py"]
+            "r457_verify.py",
+            # R458 · 工程纪律落闸：193 个守门/315 条 CI 命令只有「当下绿」、没有「上一版绿的样子」可对拍。把回归测试/快照/看门狗/熔断/降级/制品落成 regression_gate.py --check（基线旧守门零失守）+ --selftest，全量实跑由 --run 产出制品报告；不碰任何 Kotlin 判定链
+            "regression_gate.py"]
 
 # R141 建立、R160 补第 6 项的轻量自检清单：改码轮只跑这 6 项，全套留到发版轮。
 # 换了三项：退役页统一守门（原来 17 个壳脚本各起一次）、最近两批 R140/R139。

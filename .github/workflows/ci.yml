@@ -41,6 +41,12 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python3 scripts/check_version_bump.py
 
+      # R458 · 回归纪律落闸：基线里 309 条旧守门必须在 CI 原样还在，
+      # 等值迁移/摘守门/删脚本一律当场红。毫秒级清单对拍，不重复跑全量。
+      - name: R458 回归清单对拍（旧守门零失守）
+        run: python3 scripts/regression_gate.py --check
+      - name: R458 回归闸反向注入
+        run: python3 scripts/regression_gate.py --selftest
       - name: 结构自检
         run: python3 scripts/check_structure.py
 

@@ -6,7 +6,7 @@
 
 > 本地离线把 txt / md / epub 变成能听的音频。端侧合成、正文一字不改、模型自己导入、默认零联网；本机网关与跨网中继要你手动开启，抽屉里点版本号进「关于听本」可手动检查更新（只读公开订阅文件，不上传任何信息）。
 
-[![版本](https://img.shields.io/badge/version-1.1.93-4F46E5)](https://github.com/zjh1934/tingben/releases/latest)
+[![版本](https://img.shields.io/badge/version-1.1.94-4F46E5)](https://github.com/zjh1934/tingben/releases/latest)
 [![CI](https://github.com/zjh1934/tingben/actions/workflows/ci.yml/badge.svg)](https://github.com/zjh1934/tingben/actions/workflows/ci.yml)
 [![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84)](https://www.android.com/)
 [![许可](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
@@ -21,23 +21,25 @@
 
 ## 下载
 
-**当前版本 `1.1.93`**（Android 8.0+ / arm64-v8a，固定签名，覆盖安装保留模型与已做好的音频）：
+**当前版本 `1.1.94`**（Android 8.0+ / arm64-v8a，固定签名，覆盖安装保留模型与已做好的音频）：
 
 R391 起安装包文件名带**软件名 + 版本号**，下载器里再也不用在一堆 `app-debug.apk` 里猜哪个项目：
 
 ```
-https://github.com/zjh1934/tingben/releases/download/v1.1.93/tingben-v1.1.93.apk
+https://github.com/zjh1934/tingben/releases/download/v1.1.94/tingben-v1.1.94.apk
 ```
 
 同内容的直链（同样带版本名）：
 
 ```
-https://cdn.jsdelivr.net/gh/zjh1934/ting-ben-apk@main/tingben-v1.1.93.apk
+https://cdn.jsdelivr.net/gh/zjh1934/ting-ben-apk@main/tingben-v1.1.94.apk
 ```
 
 兼容旧直链 `.../main/app-debug.apk` 仍是同一份字节，只给没刷新的老链接兜底；订阅源已改推上面带版本名的文件。
 
-抽屉底部点「v1.1.93」进**关于听本**：检查更新、版本信息（含 Git 短哈希与构建时间）、一键复制诊断信息、**运行日志**（近 24 小时的运行时状态 / 报错 / 事件，可筛选、可复制）、项目主页（打不开网页时给可复制/可重试/可分享的面板）、更新记录与开源组件。**导出完整日志 / 复制诊断摘要 / 上传诊断日志**都在 设置 → 开发者工具 → 导出日志区。
+抽屉底部点「v1.1.94」进**关于听本**：检查更新、版本信息（含 Git 短哈希与构建时间）、一键复制诊断信息、**运行日志**（近 24 小时的运行时状态 / 报错 / 事件，可筛选、可复制）、项目主页（打不开网页时给可复制/可重试/可分享的面板）、更新记录与开源组件。**导出完整日志 / 复制诊断摘要 / 上传诊断日志**都在 设置 → 开发者工具 → 导出日志区。
+
+> 1.1.94 是工程基建轮（R458），**软件功能零变化，不用装包验收**。之前每轮几百项检查只回答「这一版当下是绿的」，没有「上一版绿的样子」可对拍，所以老功能被改坏只能等真机发现。这版加了一道回归闸：把上一版所有检查记成快照，之后谁悄悄摘掉一条旧检查、改了检查的样子，发版前当场判红；本地全量回归还带单条超时看门狗、连续失败熔断、需联网项降级跳过，并产出回归报告随构建产物上传。实测 315 条清单 / 实跑 309 条 / 0 红 / 259 秒。Kotlin 业务代码一行没动。
 
 > 1.1.93 修的是整条制作链路（R457）：之前「已经拼好转码完的章节」在界面上算完成，后面制作逻辑却只认另一份章状态记录，切换音色设置时那份记录会被归档，于是已完成的章节又被当成新段重新合成——小块重新摊开、圈圈钉在旧章、手机白烫一轮。这版让制作逻辑直接认「我的音频」里真实的章成品，两套口径合为一份；成品库只在开局读一次，不会每段都去扫盘加重发热。界面判定链一个字没改，章号段号、圈圈位置会自己落到真正该做的那一章。推理节奏、心跳、拼章转码、归档还原全不碰。
 

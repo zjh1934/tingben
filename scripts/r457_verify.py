@@ -182,8 +182,13 @@ def check(s):
                     ('roadmap', 'ROADMAP'), ('map', '工程文件地图'), ('aoci', 'aoci.code')):
         if 'R457' not in s[k]:
             e.append(name + ' 没登记 R457')
-    if s['version'].strip() != '1.1.93':
-        e.append('版本真值不是 1.1.93')
+    # R458 同口径：版本真值每轮递增，守门不绑死当前版号，只认「不低于本轮基线」。
+    try:
+        ver = tuple(int(x) for x in s['version'].strip().split('.'))
+    except Exception:
+        ver = (0, 0, 0)
+    if ver < (1, 1, 93):
+        e.append('版本真值低于 R457 基线')
     if '能力边界：静态可读不等于 Kotlin 运行时' not in pathlib.Path(__file__).read_text(encoding='utf-8'):
         e.append('能力边界被摘')
     return e
@@ -263,7 +268,7 @@ BAD = [
     ('ROADMAP 删登记', lambda d: d.__setitem__('roadmap', d['roadmap'].replace('R457', 'R456')), 'ROADMAP 没登记'),
     ('地图删登记', lambda d: d.__setitem__('map', d['map'].replace('R457', 'R456')), '工程文件地图 没登记'),
     ('AOCI 删登记', lambda d: d.__setitem__('aoci', d['aoci'].replace('R457', 'R456')), 'aoci.code 没登记'),
-    ('版本回退', lambda d: d.__setitem__('version', '1.1.92\n'), '版本真值不是 1.1.93'),
+    ('版本回退', lambda d: d.__setitem__('version', '1.1.91\n'), '版本真值低于 R457 基线'),
 ]
 
 
