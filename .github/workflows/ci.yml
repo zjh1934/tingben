@@ -41,6 +41,11 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python3 scripts/check_version_bump.py
 
+      # R460 · 12-23 用户真机两条：多选重做该按序优先做完再往前推（旧口径主循环新段与重做段严格交替）；变黄只表示待重做，没在做的格子不该转圈（旧口径整片琥珀格一起转）。批调度 + 锚点唯一转圈 + 逻辑测试矩阵随 CI
+      - name: R460 多选重做逻辑测试（批调度/转圈落点）
+        run: python3 scripts/r460_verify.py
+      - name: R460 多选重做反向注入
+        run: python3 scripts/r460_verify.py --selftest
       # R459 · 12-23 07:55 诊断日志实证：重做标记在前方时主循环一路往前冲、STUCK 误报、重做 9 分钟通知不更、插队不传界面锚点。段边界统一调度同章标记 + 展示锚点/阶段/完成节点对齐，逻辑测试矩阵随 CI
       - name: R459 重做链路逻辑测试（调度/展示/续跑）
         run: python3 scripts/r459_verify.py

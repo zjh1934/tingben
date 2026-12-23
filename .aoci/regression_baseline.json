@@ -1,5 +1,5 @@
 {
-  "version": "1.1.95",
+  "version": "1.1.96",
   "items": [
     {
       "cmd": "python3 scripts/source_integrity.py",
@@ -11,6 +11,18 @@
       "cmd": "python3 scripts/source_integrity.py --selftest",
       "rc": 0,
       "fp": "f4a4e26e0e6cb460",
+      "state": "PASS"
+    },
+    {
+      "cmd": "python3 scripts/r460_verify.py",
+      "rc": 0,
+      "fp": "533fa3ae17cb9803",
+      "state": "PASS"
+    },
+    {
+      "cmd": "python3 scripts/r460_verify.py --selftest",
+      "rc": 0,
+      "fp": "d9b304dc23f51f25",
       "state": "PASS"
     },
     {
@@ -28,7 +40,7 @@
     {
       "cmd": "python3 scripts/regression_gate.py --check",
       "rc": 0,
-      "fp": "759a29bfd90f4266",
+      "fp": "0af5f6966337d853",
       "state": "PASS"
     },
     {
@@ -304,7 +316,7 @@
     {
       "cmd": "python3 scripts/r141_verify.py --selftest",
       "rc": 0,
-      "fp": "b5a94a11069a7bee",
+      "fp": "8924fb2284ef102b",
       "state": "PASS"
     },
     {
@@ -508,7 +520,7 @@
     {
       "cmd": "python3 scripts/r177_verify.py",
       "rc": 0,
-      "fp": "ecff49ae47ff3795",
+      "fp": "a8b836dcc916bb20",
       "state": "PASS"
     },
     {

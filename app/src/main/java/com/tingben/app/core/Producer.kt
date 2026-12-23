@@ -1854,27 +1854,47 @@ object Producer {
                 // 当前段一做完，就把**同章内最早的标记段**插队重做，无论前后。
                 // 同章限定不许动：插队会把 busySeg / 制作章 / 转圈格带到别的章。
                 val curChapter = segChapter.getOrElse(i) { -1 }
-                val nextRedo = SegPlan.pending(work)
-                    .filter { it.startsWith("seg:") }
-                    .mapNotNull { it.removePrefix("seg:").toIntOrNull() }
-                    .filter { j -> j in toSpeak.indices && j !in handledRedo &&
-                        segChapter.getOrElse(j) { -1 } == curChapter &&
-                        segChapter.getOrElse(j) { -1 } !in mergedThisRun &&
-                        // R346 · 已固化章不许再被回头认领
-                        !chapterSealed(segChapter.getOrElse(j) { -1 }) &&
-                        !SegDrops.matches(dropSnap, dropWav(j), dropText(j)) }
-                    .minOrNull()
-                if (nextRedo != null && !cancelRequested) {
+                // R460 · 12-23 用户真机实证（多选重做）：勾了好几个小块点重做，
+                // 后台是「往前推一格 → 回去重做一格 → 再往前推一格 → 再回去重做
+                // 一格」。R459 虽然让段边界能立刻插队，但每段收尾只挑 minOrNull()
+                // 一个标记段，做完就把控制权还给主循环；下一段收尾再挑下一个，
+                // 于是主循环新段与重做段严格交替。N 个标记就要穿插 N 个新段，
+                // 每段 2~3 分钟，用户盯着看就是「重做不痛快、一直在往前冲」。
+                // 要的是：这批标记按段号顺序**连续做完**，再回主循环往前推。
+                // R297 当年禁的是「一段收尾里整批同步跑完、进度钉住、通知不刷、
+                // 唤醒锁 30 分钟不 touch」；R459 之后每段都有独立的阶段帧、
+                // 锚点、touch 与完成节点，所以连续跑不会再变成卡死。这里仍然
+                // 一段一段做、一段一帧，只是不在中间把控制权交还主循环。
+                var redoBatchDone = 0
+                var redoBatchLast = -1
+                var redoBatchPicked = false
+                var redoBatchStopped = false
+                while (!cancelRequested) {
+                    val nextRedo = SegPlan.pending(work)
+                        .filter { it.startsWith("seg:") }
+                        .mapNotNull { it.removePrefix("seg:").toIntOrNull() }
+                        .filter { j -> j in toSpeak.indices && j !in handledRedo &&
+                            segChapter.getOrElse(j) { -1 } == curChapter &&
+                            segChapter.getOrElse(j) { -1 } !in mergedThisRun &&
+                            // R346 · 已固化章不许再被回头认领
+                            !chapterSealed(segChapter.getOrElse(j) { -1 }) &&
+                            !SegDrops.matches(dropSnap, dropWav(j), dropText(j)) }
+                        .minOrNull()
+                    if (nextRedo == null) break
+                    redoBatchPicked = true
                     handledRedo.add(nextRedo)
                     // R459 · 后台在重做这一段，界面锚点必须跟着它走：旧写法只换
                     // stage、不传 busySeg，顶部 / 制作章 / 转圈格还停在刚做完的
-                    // 主循环段，后台与前端展示脱节。与 TTS_INPUT 同频，不多刷帧。
+                    // 主循环段，后台与前端展示脱节。批内每段都移一次锚点，
+                    // 界面转圈就跟着重做顺序一格一格走。
                     markBusy(nextRedo)
+                    // R460 · 批内剩下几个要重做，说在通知里，用户不必对着琥珀格猜。
+                    val redoLeft = SegPlan.pending(work).size
                     emit("正在重做小块", i + 1, annotated.size, gateFails + synthFails,
-                        "正在重做段 ${nextRedo + 1} · 做完立刻接着往前做",
+                        "正在重做段 ${nextRedo + 1} · 还剩 $redoLeft 个待重做",
                         chapterProgress = chapterSnapshot, busySeg = nextRedo)
                     // 重做同样要喂唤醒锁，否则连续重做超过 UNIT_TIMEOUT_MS
-                    // 锁被系统释放，推理会挂在半路。
+                    // 锁被系统释放，推理会挂在半路。批内每段都喂一次。
                     ProduceService.touch(c.applicationContext, "重做段 ${nextRedo + 1}")
                     val wj = File(work, dropWav(nextRedo))
                     val lj = liveSeg(nextRedo)
@@ -1887,6 +1907,8 @@ object Producer {
                         SegPlan.clearRedo(work, "seg:$nextRedo")
                         EventLog.log(EventLog.Kind.PIPELINE, "SEG_REDO_DONE",
                             "seg=${nextRedo + 1} · ${wj.length()} 字节")
+                        redoBatchDone++
+                        redoBatchLast = nextRedo
                     } else {
                         // R266 / R346 · 本次运行不再反复重试这个失败段：旧写法
                         // handledRedo.remove 会让下一段收尾又挑中它，每段都重做
@@ -1904,14 +1926,23 @@ object Producer {
                             "seg=${nextRedo + 1} code=$code " +
                                 (if (cancelled) "被停止打断，标记留着下次继续"
                                  else "留待下次续跑"))
+                        // R460 · 失败即收批：标记还在、本轮抑制集也记着它，
+                        // 继续挑只会空转；把控制权还给主循环，与 R266 同口径。
+                        redoBatchStopped = true
+                        break
                     }
-                    // 切回主阶段：stage 变化会驱动目录页重读 redo.json，
-                    // 格子由琥珀变回绿色，不用等整本跑完。
-                    // R459 · 锚点还给主循环当前段，界面跟着「继续往前做」一起回位。
+                }
+                // 批做完（或被失败打断）才切回主阶段一次，不再批内每段抖一次。
+                // stage 变化会驱动目录页重读 redo.json，格子由琥珀变回绿色。
+                // R459 · 锚点还给主循环当前段，界面跟着「继续往前做」一起回位。
+                if (redoBatchDone > 0 || redoBatchStopped) {
+                    // 第一段就失败时 redoBatchLast 还是 -1，别写出「末段 0」这种话。
+                    val batchNote = if (redoBatchDone > 0)
+                        "已重做 $redoBatchDone 段（末段 ${redoBatchLast + 1}） · 继续往前做"
+                    else "重做被打断 · 继续往前做"
                     markBusy(i)
                     emit("正在生成声音", i + 1, annotated.size, gateFails + synthFails,
-                        "已重做段 ${nextRedo + 1} · 继续往前做",
-                        chapterProgress = chapterSnapshot, busySeg = i)
+                        batchNote, chapterProgress = chapterSnapshot, busySeg = i)
                 }
                 // R452 · 标记还在却挑不动时留一条可查的真值，别再出现
                 // 「界面说还有 1 段待重做、日志里什么都没有」的黑洞。
@@ -1928,7 +1959,9 @@ object Producer {
                     .filter { j -> j in toSpeak.indices && j in handledRedo &&
                         segChapter.getOrElse(j) { -1 } == curChapter }
                     .sorted()
-                if (nextRedo == null && suppressed.isNotEmpty() && !cancelRequested) {
+                // R460 · nextRedo 现在是批内局部变量，段边界改用「本批一个都没挑动」
+                // 判定；被 handledRedo 抑制的同章待办仍照 R459 口径报出来。
+                if (!redoBatchPicked && suppressed.isNotEmpty() && !cancelRequested) {
                     stuckRedoCount++
                     if (stuckRedoCount == 1 || stuckRedoCount % 12 == 0)
                         EventLog.log(EventLog.Kind.PIPELINE, "SEG_REDO_STUCK",

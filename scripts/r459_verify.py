@@ -155,7 +155,8 @@ def check(s):
                 'markBusy(nextRedo)',
                 'chapterProgress = chapterSnapshot, busySeg = nextRedo)',
                 'markBusy(i)\n                    emit("正在生成声音", i + 1',
-                '"已重做段 ${nextRedo + 1} · 继续往前做"',
+                # R460 等值迁移：插队完成帧改成批结束统一切回，文案带本批段数
+                '"已重做 $redoBatchDone 段（末段 ${redoBatchLast + 1}） · 继续往前做"',
                 'chapterProgress = chapterSnapshot, busySeg = i)',
                 'if (redoSeg) emit("正在重做小块", _state.value.done, annotated.size,',
                 '"正在重做段 ${i + 1} · 做完继续往前做", busySeg = i)',
@@ -237,7 +238,8 @@ def check(s):
         ('主循环推理前', '正在重做小块', '正在重做段', 'busySeg = i'),
         ('主循环完成', '正在生成声音', '已重做段', 'src=main'),
         ('插队动手前', '正在重做小块', '正在重做段', 'busySeg = nextRedo'),
-        ('插队完成', '正在生成声音', '已重做段', 'busySeg = i'),
+        # R460 等值迁移：批结束帧文案带本批段数，仍是「切回主阶段 + 锚点回位」
+        ('插队完成', '正在生成声音', '已重做 $redoBatchDone 段', 'busySeg = i'),
     ]
     # 每组的三个字面量必须同时出现，且推理前帧在 touch 之前（已由 ② 保证）
     for name, stage, msg, anchor in seq:

@@ -2251,9 +2251,15 @@ private fun ChapterSegGrid(
                         if (multi) {
                             SelectBox(checked = isChecked, tint = HubPrimary,
                                 boxColor = HubCard, modifier = Modifier.size(16.dp))
-                        } else if (sg.pendingRedo || sg.index == busyIndex) {
-                            // R308 · 重做中 / 正在合成这一格：就地转圈，用户一眼看得出
+                        } else if (sg.index == busyIndex) {
+                            // R308 · 正在合成这一格：就地转圈，用户一眼看得出
                             // 进度停在哪，不必对着一片灰格子猜。
+                            // R460 · 变黄只表示「已标记待重做」，不等于正在做。
+                            // 旧条件 sg.pendingRedo || sg.index == busyIndex 让多选
+                            // 重做时整片琥珀格一起转圈，看着像 N 个段同时在推理，
+                            // 实际后台一段一段按序做。转圈只给真值锚点那一格：
+                            // R459 起批内每段 markBusy 会把锚点移到正在重做的段，
+                            // 颜色仍按这一格是不是待重做标记决定；其余黄格显数字。
                             CircularProgressIndicator(
                                 modifier = Modifier.size((cell.value * 0.5f).dp),
                                 strokeWidth = 2.dp,

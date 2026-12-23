@@ -80,7 +80,9 @@ def check(f):
               '"SEG_REDO_DONE"', '"SEG_REDO_FAIL"',
               # R459 等值迁移：插队完成文案改成带段号、与阶段切换同源，
               # 仍是「做完立刻 emit 回主循环」这一处判据，不放宽。
-              '"已重做段 ${nextRedo + 1} · 继续往前做"']:
+              # R460 等值迁移：段边界改成「一批按序做完再回主循环」，
+              # 回主阶段的 emit 文案带上本批段数；判据仍盯同一处收尾帧，不放宽。
+              '"已重做 $redoBatchDone 段（末段 ${redoBatchLast + 1}） · 继续往前做"']:
         if k not in m: e.append("R266/R297 回头重做缺: " + k[:56])
     # R297 · 整批同步回潮会重新把进度钉死
     for banned in ['val backlog = SegPlan.pending(work)', 'for (j in backlog)',
