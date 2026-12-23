@@ -244,9 +244,9 @@ def check(s):
     for k in ('status', 'roadmap', 'readme', 'changelog', 'map', 'guide', 'fixlist'):
         if 'R450' not in s[k]:
             e.append(k + ' 没登记 R450')
-    # 真机基线按上一份日志仍是 1.1.84，不许借维护轮偷偷改
+    # R459 等值迁移：真机基线按第五份日志更新到 1.1.93；「不许借本轮偷改基线」判据不放宽
     for k in ('status', 'roadmap'):
-        if '用户真机基线 `1.1.84`' not in s[k]:
+        if '用户真机基线 `1.1.93`' not in s[k]:
             e.append(k + ' 真机基线被改（本轮没有新日志）')
     return e
 
@@ -335,7 +335,7 @@ BAD = [
         '"r450_verify.py"', '', 1)), '现行清单'),
     ('版本号被改回', lambda d: d.__setitem__('version', '1.1.85\n'), '版本真值'),
     ('真机基线被偷改', lambda d: d.__setitem__('status', d['status'].replace(
-        '用户真机基线 `1.1.84`', '用户真机基线 `1.1.86`', 1)), '真机基线被改'),
+        '用户真机基线 `1.1.93`', '用户真机基线 `1.1.86`', 1)), '真机基线被改'),
     ('STATUS 删登记', lambda d: d.__setitem__('status', d['status'].replace('R450', 'R000')), 'status'),
     ('ROADMAP 删登记', lambda d: d.__setitem__('roadmap', d['roadmap'].replace('R450', 'R000')), 'roadmap'),
     ('README 删登记', lambda d: d.__setitem__('readme', d['readme'].replace('R450', 'R000')), 'readme'),

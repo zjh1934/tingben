@@ -91,7 +91,9 @@ def sources():
 # ── 日志实证样本（正文/书名/音色描述原文一律不落盘，这里只有段号与短词）──
 EVIDENCE = {
     'version': '1.1.84',
-    'exported': '2026-12-12 04:15:50',
+    # R459 等值迁移：真机基线按 12-23 第五份日志更新，证据串跟着换，
+    # 「STATUS/ROADMAP 必须写明基线证据」这条判据本身一字未放宽。
+    'exported': '2026-12-23 07:55:07',
     'device': 'Xiaomi 24117RK2CC / Android 17 API 37 / arm64-v8a',
     'resume_0330': 'seed=290 扫盘=290 差=0 · 首段=291 章=5',
     'first_tts_0330': 282,
@@ -278,7 +280,9 @@ def check(s):
                 'if (redoSeg) "重做段 ${i + 1}/${toSpeak.size}"',
                 'else "合成段 ${i + 1}/${toSpeak.size}"',
                 '"src" to if (redoSeg) "redo" else "new"',
-                '(if (redoSeg) "正在重做段 ${i + 1}"'):
+                # R459 等值迁移：这帧是「做完之后」发的，旧文案写「正在重做段」
+                # 时态反了，改成「已重做段 N · 继续往前做」；判据仍盯同一处区分口径。
+                '(if (redoSeg) "已重做段 ${i + 1} · 继续往前做"'):
         if tok not in p:
             e.append('续跑起点/重做口径被削: ' + tok[:58])
     for tok in ('val cancelled = code == -5', '"SEG_REDO_CANCELLED"',
@@ -350,10 +354,10 @@ def check(s):
     for k in ('status', 'roadmap', 'readme', 'changelog', 'map', 'code', 'guide', 'fixlist'):
         if 'R449' not in s[k]:
             e.append(k + ' 没登记 R449')
-    # 用户真机基线按这份日志从 1.1.83 提到 1.1.84（R421 规矩：按日志自己改）
+    # R459 等值迁移：真机基线按第五份日志从 1.1.84 提到 1.1.93（R421 规矩：按日志自己改）
     for k in ('status', 'roadmap'):
-        if '用户真机基线 `1.1.84`' not in s[k] or EVIDENCE['exported'] not in s[k]:
-            e.append(k + ' 没按 12-12 日志更新真机基线')
+        if '用户真机基线 `1.1.93`' not in s[k] or EVIDENCE['exported'] not in s[k]:
+            e.append(k + ' 没按 12-23 日志更新真机基线')
     return e
 
 
@@ -416,7 +420,7 @@ BAD = [
     ('TTS_INPUT 丢 src 字段', lambda d: d.__setitem__('producer', d['producer'].replace(
         '"src" to if (redoSeg) "redo" else "new"', '', 1)), '续跑起点/重做口径被削'),
     ('emit 文案不区分重做', lambda d: d.__setitem__('producer', d['producer'].replace(
-        '(if (redoSeg) "正在重做段 ${i + 1}"',
+        '(if (redoSeg) "已重做段 ${i + 1} · 继续往前做"',
         '"已生成 ${i + 1}/${annotated.size} 段声音" // ', 1)),
      '续跑起点/重做口径被削'),
     ('取消分流被摘', lambda d: d.__setitem__('producer', d['producer'].replace(
@@ -468,7 +472,7 @@ BAD = [
         '"r449_verify.py"', '', 1)), '现行清单'),
     ('版本号被改回', lambda d: d.__setitem__('version', '1.1.84\n'), '版本真值'),
     ('基线没按日志更新', lambda d: d.__setitem__('status', d['status'].replace(
-        '用户真机基线 `1.1.84`', '用户真机基线 `1.1.83`', 1)), 'status'),
+        '用户真机基线 `1.1.93`', '用户真机基线 `1.1.92`', 1)), 'status'),
     # 文档里 R449 会出现多次（卷头注释 + 多个 Entry / 段落），只替换第一处
     # 会被后面的同名锚顶替成假绿，一律全量替换。
     ('STATUS 删登记', lambda d: d.__setitem__('status', d['status'].replace('R449', 'R000')), 'status'),

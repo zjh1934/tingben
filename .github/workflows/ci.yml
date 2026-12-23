@@ -41,6 +41,11 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python3 scripts/check_version_bump.py
 
+      # R459 · 12-23 07:55 诊断日志实证：重做标记在前方时主循环一路往前冲、STUCK 误报、重做 9 分钟通知不更、插队不传界面锚点。段边界统一调度同章标记 + 展示锚点/阶段/完成节点对齐，逻辑测试矩阵随 CI
+      - name: R459 重做链路逻辑测试（调度/展示/续跑）
+        run: python3 scripts/r459_verify.py
+      - name: R459 重做链路反向注入
+        run: python3 scripts/r459_verify.py --selftest
       # R458 · 回归纪律落闸：基线里 309 条旧守门必须在 CI 原样还在，
       # 等值迁移/摘守门/删脚本一律当场红。毫秒级清单对拍，不重复跑全量。
       - name: R458 回归清单对拍（旧守门零失守）

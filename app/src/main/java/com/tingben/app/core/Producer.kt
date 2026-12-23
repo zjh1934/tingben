@@ -1667,6 +1667,15 @@ object Producer {
                     // 不动 done / stage / 通知，也不多发一帧进度噪声。
                     // 下游顶部标题、制作章、格子转圈全读这一份真值。
                     markBusy(i)
+                    // R459 · 重做一段要 2~9 分钟（12-23 日志：段 12 从 07:30:28
+                    // 跑到 07:39:32）。旧链路只在**做完之后**才 emit，文案还写着
+                    // 「正在重做段 N」（时态反了）；推理期间通知钉在开局那条
+                    // 「已续上 12/1960 段，从第 13 段接着做」，done 也不涨，
+                    // 用户对着琥珀圈干等。动手前先切阶段：stageChanged 让通知
+                    // 立即更新、不靠 1.5s 节流；done 沿用已有真值，绝不倒退。
+                    if (redoSeg) emit("正在重做小块", _state.value.done, annotated.size,
+                        gateFails + synthFails,
+                        "正在重做段 ${i + 1} · 做完继续往前做", busySeg = i)
                     ProduceService.touch(c.applicationContext,
                         if (redoSeg) "重做段 ${i + 1}/${toSpeak.size}"
                         else "合成段 ${i + 1}/${toSpeak.size}")
@@ -1754,6 +1763,12 @@ object Producer {
                     segCostSum += (System.currentTimeMillis() - segT0).coerceAtLeast(0L)
                     segCostCount++
                     SegPlan.clearRedo(work, "seg:$i")
+                    // R459 · 主循环体内这条路径以前只有插队路径记 SEG_REDO_DONE：
+                    // 12-23 07:30 重做段 12 跑了 9 分钟，日志里没有任何「重做完成」
+                    // 节点，前端只能靠 2s 心跳读到标记清掉、琥珀圈变绿。补一个
+                    // 同源收尾点，下一份诊断能直接对上「动手段 / 完成段 / 下一锚点」。
+                    if (redoSeg) EventLog.log(EventLog.Kind.PIPELINE, "SEG_REDO_DONE",
+                        "seg=${i + 1} · ${wav.length()} 字节 · src=main")
                     segStartBytes.add(cursorBytes)
                     cursorBytes += (wav.length() - 44) + gapBytes
                 }
@@ -1786,7 +1801,7 @@ object Producer {
                 // OVERLAY_PCT 刷成 O(N) 条。只有真正合成/重做过的段才推进。
                 if (!skip) emit("正在生成声音", i + 1, annotated.size,
                     gateFails + synthFails,
-                    (if (redoSeg) "正在重做段 ${i + 1}"
+                    (if (redoSeg) "已重做段 ${i + 1} · 继续往前做"
                      else "已生成 ${i + 1}/${annotated.size} 段声音") +
                         if (eta > 0L) " · 按当前速度还需约 ${formatEta(eta)}" else "",
                     chapterProgress = chapterSnapshot)
@@ -1831,10 +1846,19 @@ object Producer {
                             "n=$revived · 用户重新标记，本轮允许再重做一次 " +
                                 "(失败段仍按 R266 抑制)")
                 }
+                // R459 · 12-20 与 12-23 两份真机日志的同一类投诉：「点了重做，
+                // 它没去重做那个音频小块，还是往前冲」。旧 nextRedo 只认 j <= i
+                //（已经越过、能回头认领的段）；标记段在主循环前方时只能等主循环
+                // 逐段走过去，中间每段 2~3 分钟，几十格就是一小时以上。R452 修的是
+                // 「标记被 handledRedo 永久抑制」，没修这个。改成段边界统一调度：
+                // 当前段一做完，就把**同章内最早的标记段**插队重做，无论前后。
+                // 同章限定不许动：插队会把 busySeg / 制作章 / 转圈格带到别的章。
+                val curChapter = segChapter.getOrElse(i) { -1 }
                 val nextRedo = SegPlan.pending(work)
                     .filter { it.startsWith("seg:") }
                     .mapNotNull { it.removePrefix("seg:").toIntOrNull() }
-                    .filter { j -> j <= i && j in toSpeak.indices && j !in handledRedo &&
+                    .filter { j -> j in toSpeak.indices && j !in handledRedo &&
+                        segChapter.getOrElse(j) { -1 } == curChapter &&
                         segChapter.getOrElse(j) { -1 } !in mergedThisRun &&
                         // R346 · 已固化章不许再被回头认领
                         !chapterSealed(segChapter.getOrElse(j) { -1 }) &&
@@ -1842,9 +1866,13 @@ object Producer {
                     .minOrNull()
                 if (nextRedo != null && !cancelRequested) {
                     handledRedo.add(nextRedo)
+                    // R459 · 后台在重做这一段，界面锚点必须跟着它走：旧写法只换
+                    // stage、不传 busySeg，顶部 / 制作章 / 转圈格还停在刚做完的
+                    // 主循环段，后台与前端展示脱节。与 TTS_INPUT 同频，不多刷帧。
+                    markBusy(nextRedo)
                     emit("正在重做小块", i + 1, annotated.size, gateFails + synthFails,
                         "正在重做段 ${nextRedo + 1} · 做完立刻接着往前做",
-                        chapterProgress = chapterSnapshot)
+                        chapterProgress = chapterSnapshot, busySeg = nextRedo)
                     // 重做同样要喂唤醒锁，否则连续重做超过 UNIT_TIMEOUT_MS
                     // 锁被系统释放，推理会挂在半路。
                     ProduceService.touch(c.applicationContext, "重做段 ${nextRedo + 1}")
@@ -1879,20 +1907,33 @@ object Producer {
                     }
                     // 切回主阶段：stage 变化会驱动目录页重读 redo.json，
                     // 格子由琥珀变回绿色，不用等整本跑完。
+                    // R459 · 锚点还给主循环当前段，界面跟着「继续往前做」一起回位。
+                    markBusy(i)
                     emit("正在生成声音", i + 1, annotated.size, gateFails + synthFails,
-                        "已重做 1 个选中的小块，继续往前做",
-                        chapterProgress = chapterSnapshot)
+                        "已重做段 ${nextRedo + 1} · 继续往前做",
+                        chapterProgress = chapterSnapshot, busySeg = i)
                 }
                 // R452 · 标记还在却挑不动时留一条可查的真值，别再出现
                 // 「界面说还有 1 段待重做、日志里什么都没有」的黑洞。
                 // 按 R400 口径首行 + 每 12 次汇总，不每段刷屏。
+                // R459 · 12-23 07:30:28.255 真机日志实证：标记 seg:11 在主循环
+                // 前方（当时 i=0），21ms 后主循环正常认领重做，却先打了一条
+                // SEG_REDO_STUCK WARN。旧判据只看 nextRedo==null && pending 非空，
+                // 分不清「标记在前方马上会被认领」与「标记被抑制集挡住真的挑不动」。
+                // STUCK 只对后者留真值，并把被抑制的段号写出来，不再误导诊断。
                 val pendingAfter = SegPlan.pending(work)
-                if (nextRedo == null && pendingAfter.isNotEmpty() && !cancelRequested) {
+                val suppressed = pendingAfter
+                    .filter { it.startsWith("seg:") }
+                    .mapNotNull { it.removePrefix("seg:").toIntOrNull() }
+                    .filter { j -> j in toSpeak.indices && j in handledRedo &&
+                        segChapter.getOrElse(j) { -1 } == curChapter }
+                    .sorted()
+                if (nextRedo == null && suppressed.isNotEmpty() && !cancelRequested) {
                     stuckRedoCount++
                     if (stuckRedoCount == 1 || stuckRedoCount % 12 == 0)
                         EventLog.log(EventLog.Kind.PIPELINE, "SEG_REDO_STUCK",
-                            "at=${i + 1} n=$stuckRedoCount pending=" +
-                                pendingAfter.sorted().joinToString(","),
+                            "at=${i + 1} n=$stuckRedoCount 本轮已抑制=" +
+                                suppressed.joinToString(","),
                             level = EventLog.Level.WARN)
                 } else stuckRedoCount = 0
                 // R300 · 本段收尾后看章边界：这一章小块齐了就立刻拼成章音频、

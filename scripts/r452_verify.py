@@ -256,7 +256,7 @@ def check(s):
         if 'R452' not in s[k]:
             e.append(k + ' 没登记 R452')
     for k in ('status', 'roadmap'):
-        if '用户真机基线 `1.1.84`' not in s[k]:
+        if '用户真机基线 `1.1.93`' not in s[k]:
             e.append(k + ' 真机基线被借本轮改掉（日志仍是 1.1.86，用户未升级 1.1.87）')
     return e
 
@@ -346,7 +346,7 @@ BAD = [
         'r452_verify.py[', 'gone452.py[', 1)), 'AOCI 漏登记'),
     ('版本号被改回', lambda d: d.__setitem__('version', '1.1.86\n'), '版本真值'),
     ('基线被偷改', lambda d: d.__setitem__('status', d['status'].replace(
-        '用户真机基线 `1.1.84`', '用户真机基线 `1.1.86`', 1)), '真机基线被借本轮改掉'),
+        '用户真机基线 `1.1.93`', '用户真机基线 `1.1.86`', 1)), '真机基线被借本轮改掉'),
     ('STATUS 删登记', lambda d: d.__setitem__('status', d['status'].replace('R452', 'R000')), 'status'),
     ('ROADMAP 删登记', lambda d: d.__setitem__('roadmap', d['roadmap'].replace('R452', 'R000')), 'roadmap'),
     ('README 删登记', lambda d: d.__setitem__('readme', d['readme'].replace('R452', 'R000')), 'readme'),

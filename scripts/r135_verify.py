@@ -122,7 +122,9 @@ CURRENT_VERIFIERS = ["r131_verify.py", "r132_verify.py", "r133_verify.py",
             # R457 · 制作侧 covered / chapterSealed / RESUME_TARGET 只认 chapter_done.json，UI 侧 shownChapterDone / ensureChapterAudios 按 AudioLibrary 章成品认已完成，VoiceCache 切套把 chapter_done.json 归档后两套分家，已完成章被重新合成。开局按真章级成品补齐 doneChapterFiles，主循环每段只叠加开局缓存不重扫库；R444 / covered / skip / UI 判定链零放宽，含行为复刻与反向注入
             "r457_verify.py",
             # R458 · 工程纪律落闸：193 个守门/315 条 CI 命令只有「当下绿」、没有「上一版绿的样子」可对拍。把回归测试/快照/看门狗/熔断/降级/制品落成 regression_gate.py --check（基线旧守门零失守）+ --selftest，全量实跑由 --run 产出制品报告；不碰任何 Kotlin 判定链
-            "regression_gate.py"]
+            "regression_gate.py",
+            # R459 · 12-23 07:55 日志逐行推演：重做标记在前方要等主循环逐段走过去（点了重做还是往前冲）、SEG_REDO_STUCK 对前方标记误报、主循环 redoSeg 只在完成后 emit 且时态反了、插队换 stage 不传 busySeg、主循环路径无完成节点、Toast 跨章也承诺马上重做。改段边界统一调度（同章最早标记无论前后即插队）+ 锚点/阶段/完成节点/提示全链对齐；逻辑测试含调度矩阵 10 组、STUCK 复刻、阶段序列 4 组、顺序核对与反向注入
+            "r459_verify.py"]
 
 # R141 建立、R160 补第 6 项的轻量自检清单：改码轮只跑这 6 项，全套留到发版轮。
 # 换了三项：退役页统一守门（原来 17 个壳脚本各起一次）、最近两批 R140/R139。

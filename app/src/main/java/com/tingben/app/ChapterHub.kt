@@ -1254,9 +1254,16 @@ internal fun ChapterHubScreen(
                                                         }
                                                     }
                                                     localTick++   // 立刻重读 redo.json，格子转琥珀
+                                                    // R459 · 制作侧现在只把「当前制作章内」的
+                                                    // 标记在当前段收尾后插队重做；回看别的章
+                                                    // 勾的块要等主循环做到那一章。旧提示一律
+                                                    // 承诺「当前这段做完马上重做」，是误导。
+                                                    val sameChapter = ch != null && ch == liveChapter
                                                     Toast.makeText(c,
-                                                        if (busyHere)
+                                                        if (busyHere && sameChapter)
                                                             "已标记 $n 段（格子转黄）：当前这段做完马上重做，做完变回绿色"
+                                                        else if (busyHere)
+                                                            "已标记 $n 段（格子转黄）：做到这一章时重做"
                                                         else
                                                             "已标记 $n 段，按当前调音台重新合成",
                                                         Toast.LENGTH_LONG).show()

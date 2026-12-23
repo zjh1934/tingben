@@ -243,8 +243,10 @@ BAD = [
         'val bad = true', 1)), 'Producer 判定链被动了'),
     ('RESUME_TARGET 被摘', lambda d: d.__setitem__('producer', d['producer'].replace(
         '"RESUME_TARGET"', '"RESUME_TARGET_OLD"', 1)), 'Producer 判定链被动了'),
+    # R459 等值迁移：插队完成处手写新增一处 markBusy(i)，只替换第一处会被
+    # 后面那处顶成假绿。全量替换，判据不变。
     ('markBusy 被摘', lambda d: d.__setitem__('producer', d['producer'].replace(
-        'markBusy(i)', 'markBusy(-1)', 1)), 'Producer 判定链被动了'),
+        'markBusy(i)', 'markBusy(-1)')), 'Producer 判定链被动了'),
     ('UI liveChapter 被改', lambda d: d.__setitem__('hub', d['hub'].replace(
         'val liveChapter: Int? = if (bookRunning) {', 'val liveChapter: Int? = null.also { if (bookRunning) {', 1)),
      'UI 判定链被动了'),

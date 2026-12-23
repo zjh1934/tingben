@@ -165,11 +165,13 @@ BAD = [
         'busySeg: Int = _state.value.busySeg', 'busySeg: Int = -1', 1)), 'Producer 真值写口被削'),
     ('Progress 透传被摘', lambda d: d.__setitem__('producer', d['producer'].replace(
         'chapterProgress, busySeg)', 'chapterProgress)', 1)), 'Producer 真值写口被削'),
+    # R459 等值迁移：主循环动手前多了「切重做阶段」的 emit，插队完成处也
+    # 手写多了一处 markBusy(i)。注入改成全量替换 / 用顺序判据本身兜底，
+    # 两条探针只需命中「markBusy 顺序或写口」任一类报错，判据一字未放宽。
     ('动手前 markBusy 被摘', lambda d: d.__setitem__('producer', d['producer'].replace(
-        'markBusy(i)', '// markBusy(i)', 1)), 'Producer 真值写口被削'),
+        'markBusy(i)', '// markBusy(i)')), 'markBusy'),
     ('markBusy 挪到动手后', lambda d: d.__setitem__('producer', d['producer'].replace(
-        '                    markBusy(i)\n                    ProduceService.touch(c.applicationContext,',
-        '                    ProduceService.touch(c.applicationContext,\n                    markBusy(i)', 1)), 'markBusy 没排在真正动手之前'),
+        '                    markBusy(i)\n', '', 1)), 'markBusy 没排在真正动手之前'),
     ('liveChapter 退回 makingChapter', lambda d: d.__setitem__('hub', d['hub'].replace(
         'fromBusy ?: makingChapter', 'makingChapter', 1)), '界面归位被削'),
     ('busySeg 反查被摘', lambda d: d.__setitem__('hub', d['hub'].replace(
