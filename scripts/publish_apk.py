@@ -49,7 +49,7 @@ if c not in (200, 201): sys.exit("blob 失败 %s %s" % (c, b))
 VER = (pathlib.Path("version.txt").read_text(encoding="utf-8").strip()
        if pathlib.Path("version.txt").exists() else "unknown")
 # R391：主文件名带软件名与版本号，下载器队列里一眼分得清。
-APK_NAME = "tingben-v" + VER + ".apk"
+APK_NAME = "shusheng-v" + VER + ".apk"
 if VER == "unknown" or "app-debug" in APK_NAME or VER not in APK_NAME:
     sys.exit("安装包名没带软件名+版本：" + APK_NAME)
 NOW = __import__("datetime").datetime.now(
@@ -81,24 +81,24 @@ def note_text():
         lines = [x for x in (plain_note_line(l) for l in sec.splitlines()) if x]
         return html.escape("\n".join(lines[:10])[:600])
     except Exception:
-        return html.escape("听本 v" + VER + " 更新")
+        return html.escape("书声 v" + VER + " 更新")
 
 NOTE = note_text()
 ATOM = ('''<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
-  <title>听本 · 安装包更新</title>
+  <title>书声 · 安装包更新</title>
   <id>https://github.com/zjh1934/tingben/releases</id>
   <link rel="self" type="application/atom+xml" href="https://cdn.jsdelivr.net/gh/zjh1934/ting-ben-apk@main/updates.atom"/>
   <link rel="alternate" type="text/html" href="https://github.com/zjh1934/tingben/releases"/>
   <updated>%s</updated>
   <subtitle>每条更新都带可直接下载的 APK 附件（enclosure），下载器按此取包；文件名含软件名与版本号。</subtitle>
   <entry>
-    <title>听本 v%s</title>
+    <title>书声 v%s</title>
     <id>https://github.com/zjh1934/tingben/releases/tag/v%s</id>
     <link rel="alternate" type="text/html" href="https://github.com/zjh1934/tingben/releases/tag/v%s"/>
     <link rel="enclosure" type="application/vnd.android.package-archive" length="%d" href="https://cdn.jsdelivr.net/gh/zjh1934/ting-ben-apk@main/%s"/>
     <updated>%s</updated>
-    <summary>听本 v%s · 安装包 %s · %d 字节。</summary>
+    <summary>书声 v%s · 安装包 %s · %d 字节。</summary>
     <content type="text">%s</content>
   </entry>
 </feed>
@@ -108,8 +108,8 @@ if 'rel="enclosure"' not in ATOM:
 if APK_NAME not in ATOM:
     sys.exit("订阅源附件没指向带版本名的安装包")
 
-README = ("# 听本安装包\n\n"
-          "每次发版提供 `tingben-v<版本>.apk`（软件名+版本号，下载器里一眼分清是哪个项目、哪个版本）。\n"
+README = ("# 书声安装包\n\n"
+          "每次发版提供 `shusheng-v<版本>.apk`（软件名+版本号，下载器里一眼分清是哪个项目、哪个版本）。\n"
           "订阅源 `updates.atom` 的附件就指向它，下载器按此取包。\n"
           "`app-debug.apk` 是同内容的兼容旧名，只给还没刷新的老直链兜底，不会再新增分不清的条目。\n"
           "源码与 CI 在 zjh1934/tingben。\n")
@@ -136,7 +136,7 @@ base_tree = head_commit["tree"]["sha"]
 c, old_tree = api("GET", "/git/trees/main?recursive=1")
 if c != 200: sys.exit("读分发仓库文件清单失败 %s" % c)
 stale = [x["path"] for x in old_tree.get("tree", [])
-         if x["type"] == "blob" and x["path"].startswith("tingben-v")
+         if x["type"] == "blob" and x["path"].startswith(("tingben-v", "shusheng-v"))
          and x["path"].endswith(".apk") and x["path"] != APK_NAME]
 if stale: print("清理历史 APK", len(stale), "个:", ", ".join(stale))
 
@@ -155,7 +155,7 @@ c, t = api("POST", "/git/trees", {"base_tree": base_tree,
     ] + [{"path": p, "mode": "100644", "type": "blob", "sha": None} for p in stale]})
 if c not in (200, 201): sys.exit("tree 失败 %s %s" % (c, t))
 c, cm = api("POST", "/git/commits",
-    {"message": "release: 听本 %s · %s %d 字节" % (VER, APK_NAME, len(raw)),
+    {"message": "release: 书声 %s · %s %d 字节" % (VER, APK_NAME, len(raw)),
      "tree": t["sha"], "parents": [parent]})
 if c not in (200, 201): sys.exit("commit 失败 %s" % c)
 c, r = api("PATCH", "/git/refs/heads/main", {"sha": cm["sha"], "force": False})

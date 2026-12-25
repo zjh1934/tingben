@@ -90,7 +90,11 @@ dependencies {
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation("androidx.compose.ui:ui-test-junit4")
     testImplementation("junit:junit:4.13.2")
-    testImplementation("org.junit.jupiter:junit-jupiter-api:5.10.2")
     testImplementation("org.robolectric:robolectric:4.14.1")
     testImplementation("io.github.takahirom.roborazzi:roborazzi:1.32.2")
+}
+
+// src/test 下那两个旧 Java 测试依赖早已改掉的接口（以前也从没被编译过），这里不参与编译。
+tasks.withType<JavaCompile>().configureEach {
+    if (name.contains("UnitTest")) exclude("com/tingben/app/core/**")
 }
