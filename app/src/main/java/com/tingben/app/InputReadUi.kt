@@ -58,9 +58,7 @@ internal fun InputReadScreen(c: Context, onBack: () -> Unit, onAdded: (String) -
                             importingBook: Boolean = false,
                             modelMissing: Int = 0,
                             onModels: () -> Unit = {},
-                            // R230 · 调音/任务上移系统顶栏、悬浮开关收回设置页，
-                            // 首页内容区不再单独占一排按钮。
-                           ) {
+                            work: @Composable () -> Unit = {}) {
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     val inputScope = rememberCoroutineScope()
     var text by rememberSaveable { mutableStateOf("") }
@@ -223,8 +221,12 @@ internal fun InputReadScreen(c: Context, onBack: () -> Unit, onAdded: (String) -
     BackHandler(enabled = menuFor != null) { menuFor = null }
     BackHandler(enabled = selected.isNotEmpty() && menuFor == null) { selected = emptySet() }
 
-    Column(Modifier.fillMaxSize().background(Bg).padding(horizontal = HiPagePad)) {
-        Spacer(Modifier.height(8.dp))
+    Column(Modifier.fillMaxSize().background(Bg)) {
+    LazyColumn(Modifier.weight(1f).fillMaxWidth(),
+        contentPadding = PaddingValues(start = HiPagePad, end = HiPagePad,
+            top = 8.dp, bottom = 24.dp)) {
+    item(key = "head") {
+    Column(Modifier.fillMaxWidth()) {
         if (importingBook) {
             Text("正在后台导入一本书…", fontSize = 12.sp, color = Sub,
                 modifier = Modifier.padding(bottom = 8.dp))
@@ -246,6 +248,7 @@ internal fun InputReadScreen(c: Context, onBack: () -> Unit, onAdded: (String) -
             }
             Spacer(Modifier.height(10.dp))
         }
+        if (asHome) work()
         if (!asHome) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(44.dp).clickable { onBack() },
@@ -401,50 +404,50 @@ internal fun InputReadScreen(c: Context, onBack: () -> Unit, onAdded: (String) -
                 if (busy > 0) Text("还有 $busy 段在合成", fontSize = 12.sp, color = Warn)
             }
             Spacer(Modifier.height(10.dp))
-            Box(Modifier.weight(1f)) {
-                if (clips.isEmpty()) {
-                    Column(Modifier.fillMaxWidth().padding(top = 28.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(Modifier.size(64.dp).background(palette.primarySoft, CircleShape),
-                            contentAlignment = Alignment.Center) {
-                            UiIconGlyph(UiIcon.SYNTH, palette.primary, 28.dp)
-                        }
-                        Spacer(Modifier.height(12.dp))
-                        Text("合成好的声音会放在这里", fontSize = 13.sp, color = Sub)
-                    }
-                } else {
-                    LazyColumn(
-                        Modifier.fillMaxSize(),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        contentPadding = PaddingValues(bottom = 12.dp)
-                    ) {
-                        items(clips, key = { it.id }) { item ->
-                            ClipRow(
-                                item = item,
-                                selecting = selected.isNotEmpty(),
-                                checked = item.id in selected,
-                                menuExpanded = menuFor == item.id,
-                                onToggle = {
-                                    selected = if (item.id in selected) selected - item.id
-                                               else selected + item.id
-                                },
-                                onMenu = { menuFor = item.id },
-                                onDismissMenu = { menuFor = null },
-                                onPlay = { playClip(item) },
-                                onExport = {
-                                    menuFor = null
-                                    if (item.isDone) {
-                                        pendingSave = item
-                                        saveOne.launch(item.exportName)
-                                    } else Toast.makeText(c, "还没合成好", Toast.LENGTH_SHORT).show()
-                                },
-                                onRedo = { menuFor = null; redoOne(item) },
-                                onDelete = { menuFor = null; dropClips(setOf(item.id)) }
-                            )
-                        }
-                    }
+        }
+    }
+    }
+    if (asHome) {
+        if (clips.isEmpty()) item(key = "empty") {
+            Column(Modifier.fillMaxWidth().padding(top = 20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.size(64.dp).background(palette.primarySoft, CircleShape),
+                    contentAlignment = Alignment.Center) {
+                    UiIconGlyph(UiIcon.SYNTH, palette.primary, 28.dp)
                 }
+                Spacer(Modifier.height(12.dp))
+                Text("合成好的声音会放在这里", fontSize = 13.sp, color = Sub)
             }
+        }
+        else items(clips, key = { it.id }) { item ->
+            Box(Modifier.padding(bottom = 8.dp)) {
+                ClipRow(
+                    item = item,
+                    selecting = selected.isNotEmpty(),
+                    checked = item.id in selected,
+                    menuExpanded = menuFor == item.id,
+                    onToggle = {
+                        selected = if (item.id in selected) selected - item.id
+                                   else selected + item.id
+                    },
+                    onMenu = { menuFor = item.id },
+                    onDismissMenu = { menuFor = null },
+                    onPlay = { playClip(item) },
+                    onExport = {
+                        menuFor = null
+                        if (item.isDone) {
+                            pendingSave = item
+                            saveOne.launch(item.exportName)
+                        } else Toast.makeText(c, "还没合成好", Toast.LENGTH_SHORT).show()
+                    },
+                    onRedo = { menuFor = null; redoOne(item) },
+                    onDelete = { menuFor = null; dropClips(setOf(item.id)) }
+                )
+            }
+        }
+    }
+    }
+        if (asHome) {
             if (selected.isNotEmpty() && menuFor == null) {
                 MultiSelectBar(
                     count = selected.size,

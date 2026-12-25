@@ -1375,3 +1375,9 @@ internal fun settingsPageTitle(page: String): String = when (page) {
     "archive" -> "请求文本"
     else -> "设置"
 }
+
+internal fun modeText(id: String): String = when (id) {
+    "custom_voice" -> "预设音色"
+    "base" -> "参考音频"
+    else -> "描述造音色"
+}

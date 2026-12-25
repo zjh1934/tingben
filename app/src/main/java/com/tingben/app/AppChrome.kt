@@ -63,66 +63,11 @@ internal data class ChromeSpec(
     val canBack: Boolean = false,
 )
 
-// 代码绘制的返回箭头，不再用「‹」字符当图标。
 @Composable
-private fun BackChevron(tint: Color) {
-    Canvas(modifier = Modifier.size(22.dp)) {
-        val w = size.width
-        val h = size.height
-        val p = Path().apply {
-            moveTo(w * 0.62f, h * 0.22f)
-            lineTo(w * 0.34f, h * 0.50f)
-            lineTo(w * 0.62f, h * 0.78f)
-        }
-        drawPath(
-            p, color = tint,
-            style = Stroke(
-                width = 2.2.dp.toPx(),
-                cap = StrokeCap.Round,
-                join = StrokeJoin.Round
-            )
-        )
-    }
-}
+private fun BackChevron(tint: Color) = UiGlyph(UiIcon.BACK, tint, Modifier.size(24.dp))
 
-// R162 · 右上角齿轮：代码绘制，不用「⚙」字符，深浅主题都随色板取色。
 @Composable
-private fun GearIcon(tint: Color) {
-    Canvas(modifier = Modifier.size(21.dp)) {
-        val cx = size.width / 2f
-        val cy = size.height / 2f
-        val r = size.minDimension / 2f
-        val center = Offset(cx, cy)
-        // R169 · 真齿轮轮廓：8 枚方齿与轮体连成一条起伏闭合路径。
-        // 第一版只是把射线加粗，画出来仍像太阳/亮度；用户要的是齿轮（点它进设置）。
-        val teeth = 8
-        // Double 运算完再转 Float：Kotlin 不允许 Float × Double / Float ÷ Int
-        // 的隐式提升，写成 2f * PI 真编译会直接报错（静态脚本看不见）。
-        val step = (2.0 * kotlin.math.PI / teeth).toFloat()
-        val root = r * 0.68f
-        val tip = r * 0.96f
-        val gear = Path()
-        var first = true
-        for (i in 0 until teeth) {
-            val a = i * step
-            for ((ang, rad) in listOf(
-                a + step * 0.00f to root,
-                a + step * 0.18f to tip,
-                a + step * 0.32f to tip,
-                a + step * 0.50f to root
-            )) {
-                val x = cx + kotlin.math.cos(ang) * rad
-                val y = cy + kotlin.math.sin(ang) * rad
-                if (first) { gear.moveTo(x, y); first = false } else gear.lineTo(x, y)
-            }
-        }
-        gear.close()
-        drawPath(gear, color = tint,
-            style = Stroke(width = 2.dp.toPx(), join = StrokeJoin.Round))
-        drawCircle(tint, radius = r * 0.26f, center = center,
-            style = Stroke(width = 2.dp.toPx()))
-    }
-}
+private fun GearIcon(tint: Color) = UiGlyph(UiIcon.SETTINGS, tint, Modifier.size(22.dp))
 
 /** 品牌标记：和桌面图标同一张矢量图。 */
 @Composable
@@ -208,81 +153,10 @@ internal fun AppTopBar(
     }
 }
 
-/**
- * R230 · 抽屉壳按常见侧滑抽屉重排：
- *   · 顶部标题单独一行，「导入」独占一整排（主页右上角 ＋ 撤掉后这里是常驻入口）
- *   · 中间是书列表
- *   · 左下角一枚设置（主页右上角齿轮撤掉后收在这里）
- * 模型 / 调音台 / 任务 / 输入朗读仍各归其位，不再往抽屉塞功能菜单。
- */
-/**
- * R244 · 顶栏字按钮改代码自绘图标：混音推子 / 任务清单 / 停止 / 播放。
- * 用户口径「几竖加几竖里面有几个点」「三角和两竖」；全部 Canvas 画、不引图标库，
- * 深浅主题随调用方传的 tint。界面上不再出现文字，无障碍文案走 semantics。
- * internal 是因为 MainActivity 的顶栏要跨文件调用；本文件不参与 ui_sources 合并视图。
- */
 @Composable
 internal fun MixerIcon(tint: Color, label: String = "调音",
-                       modifier: Modifier = Modifier.size(18.dp)) {
-    Canvas(modifier.semantics { contentDescription = label }) {
-        val w = size.width; val h = size.height
-        val sw = 2.dp.toPx()
-        for (i in 0..2) {
-            val x = w * (0.20f + 0.30f * i)
-            // R246 · drawLine 没有 (Color, Offset, Offset, Stroke) 重载，
-            // 真编译报 None of the following candidates is applicable
-            drawLine(tint, Offset(x, h * 0.08f), Offset(x, h * 0.92f),
-                strokeWidth = sw, cap = StrokeCap.Round)
-        }
-        // 三根推子上各一枚滑块，高度错开才像调音台
-        val ys = listOf(0.32f, 0.62f, 0.44f)
-        for (i in 0..2) {
-            drawCircle(tint, radius = w * 0.11f,
-                center = Offset(w * (0.20f + 0.30f * i), h * ys[i]))
-        }
-    }
-}
-
-@Composable
-internal fun TasksIcon(tint: Color, label: String = "任务",
-                       modifier: Modifier = Modifier.size(18.dp)) {
-    Canvas(modifier.semantics { contentDescription = label }) {
-        val w = size.width; val h = size.height
-        val sw = 2.dp.toPx()
-        for (i in 0..2) {
-            val y = h * (0.22f + 0.28f * i)
-            drawCircle(tint, radius = w * 0.055f, center = Offset(w * 0.16f, y))
-            drawLine(tint, Offset(w * 0.34f, y), Offset(w * 0.88f, y),
-                strokeWidth = sw, cap = StrokeCap.Round)
-        }
-    }
-}
-
-@Composable
-internal fun StopIcon(tint: Color, label: String = "停止",
-                      modifier: Modifier = Modifier.size(18.dp)) {
-    Canvas(modifier.semantics { contentDescription = label }) {
-        val w = size.width; val h = size.height
-        val sq = Path().apply {
-            moveTo(w * 0.26f, h * 0.26f); lineTo(w * 0.74f, h * 0.26f)
-            lineTo(w * 0.74f, h * 0.74f); lineTo(w * 0.26f, h * 0.74f); close()
-        }
-        drawPath(sq, color = tint)
-    }
-}
-
-@Composable
-internal fun PlayIcon(tint: Color, label: String = "继续",
-                      modifier: Modifier = Modifier.size(18.dp)) {
-    Canvas(modifier.semantics { contentDescription = label }) {
-        val w = size.width; val h = size.height
-        val tri = Path().apply {
-            moveTo(w * 0.28f, h * 0.14f); lineTo(w * 0.86f, h * 0.50f)
-            lineTo(w * 0.28f, h * 0.86f); close()
-        }
-        drawPath(tri, color = tint)
-    }
-}
+                       modifier: Modifier = Modifier.size(22.dp)) =
+    UiGlyph(UiIcon.MIXER, tint, modifier.semantics { contentDescription = label })
 
 @Composable
 private fun DrawerFootButton(label: String, desc: String, mod: Modifier,
@@ -348,49 +222,3 @@ internal fun AppDrawerSheet(
     }
 }
 
-/** 抽屉书单那条小横条：按住往下拖一段刷新。R155 查实全软件只有这一处刷新手势。 */
-@Composable
-internal fun RefreshStrip(
-    onRefresh: () -> Unit,
-    primary: Color,
-    primarySoft: Color,
-    sub: Color,
-) {
-    var pulled by remember { mutableStateOf(false) }
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .height(if (pulled) 30.dp else 22.dp)
-            .background(if (pulled) primarySoft else Color.Transparent, RoundedCornerShape(12.dp))
-            // R328 · 主页改成输入框后书列表搬进抽屉，原来刷新热区被页面开关挡着
-            // 不渲染，等于把全软件唯一的刷新入口弄丢了。现在常显，且下拉之外
-            // 点一下也能刷新：整页下拉手势与 LazyColumn 滚动抢事件，风险高于收益，
-            // 不硬上；「刷新能力不丢」这条按可见热区 + 双触发方式兑现。
-            .clickable { onRefresh() }
-            .pointerInput(Unit) {
-                var acc = 0f
-                detectVerticalDragGestures(
-                    onDragStart = { acc = 0f },
-                    onDragEnd = {
-                        if (acc > 55f) onRefresh()
-                        pulled = false
-                        acc = 0f
-                    },
-                    onVerticalDrag = { _, dy ->
-                        if (dy > 0) {
-                            acc += dy
-                            pulled = acc > 20f
-                        }
-                    }
-                )
-            },
-        contentAlignment = Alignment.Center
-    ) {
-        Box(
-            Modifier
-                .width(if (pulled) 44.dp else 26.dp)
-                .height(3.dp)
-                .background(if (pulled) primary else sub.copy(alpha = 0.35f), RoundedCornerShape(50))
-        )
-    }
-}

@@ -62,7 +62,7 @@ import kotlinx.coroutines.Job
 import java.io.File
 
 // R132：任务详情页 / 我的音频页的独立入口与目的地都撤了，能力已归进目录页三列。
-internal enum class Screen { LIBRARY, PRODUCE, TASKS, SETTINGS, MODELS, CHAPTERS }
+internal enum class Screen { LIBRARY, PRODUCE, SETTINGS, MODELS, CHAPTERS }
 
 // R139 · 制作准备页的一次性加载结果（全部在 IO 线程算好，组合期不再碰磁盘）
 internal data class ProduceLoad(
@@ -467,9 +467,9 @@ internal fun App(incoming: String? = null, onConsumed: () -> Unit = {}) {
                     t?.bookId?.let { bid -> BookStore.list(ctx).find { it.id == bid } }
                 }
                 if (b != null) {
-                    bookId = b.id
                     nav.clear()
-                    screen = Screen.TASKS
+                    screen = Screen.LIBRARY
+                    openBook(b.id)
                     EventLog.ui("NOTIF_TASKS_OPEN", "book=${b.id.take(8)}")
                 } else {
                     Toast.makeText(ctx, "暂时没有没做完的任务", Toast.LENGTH_SHORT).show()
@@ -686,14 +686,6 @@ internal fun App(incoming: String? = null, onConsumed: () -> Unit = {}) {
                             EventLog.ui("OVERLAY_MIXER", "open:home") }) {
                             MixerIcon(Primary)
                         }
-                        IconButton(onClick = {
-                            // R243 · 主页任务通向全局任务页，不是目录页就地看板
-                            // R303 · 没任务也能点进去看空态，不再置灰把入口拦住
-                            EventLog.ui("HOME_TASKS", "open:global")
-                            nav.push(Screen.TASKS)
-                        }) {
-                            TasksIcon(Primary)
-                        }
                     }
                 }
                 Screen.CHAPTERS -> {
@@ -723,7 +715,9 @@ internal fun App(incoming: String? = null, onConsumed: () -> Unit = {}) {
                     asHome = true,
                     importingBook = bookImporting,
                     modelMissing = modelMissing,
-                    onModels = { modelsFrom = Screen.LIBRARY; nav.push(Screen.MODELS) })
+                    onModels = { modelsFrom = Screen.LIBRARY; nav.push(Screen.MODELS) },
+                    work = { WorkPanel(ctx, refresh, onOpen = { openBook(it) },
+                        onResume = resumeTask) })
                 Screen.CHAPTERS -> {
                     ChapterHubScreen(ctx, bookId, refresh,
                         onBack = { nav.pop() },
@@ -745,8 +739,7 @@ internal fun App(incoming: String? = null, onConsumed: () -> Unit = {}) {
                             modelsFrom = Screen.CHAPTERS
                             nav.push(Screen.MODELS)
                         },
-                        // R352 · 进度卡下面「队列 N · 去任务页 ›」的真出口
-                        onOpenTasks = { nav.push(Screen.TASKS) })
+                        onOpenTasks = { nav.clear(); screen = Screen.LIBRARY })
                 }
                 Screen.PRODUCE -> ProduceScreen(ctx, bookId, refresh,
                     onBack = { nav.pop() },
@@ -755,11 +748,6 @@ internal fun App(incoming: String? = null, onConsumed: () -> Unit = {}) {
                     onStarted = { lastSelection = it },
                     onResplit = { nav.pop(); resplitTick++ },
                     onSettings = { settingsPage = ""; nav.push(Screen.SETTINGS) })
-                Screen.TASKS -> TaskCenterScreen(ctx, refresh,
-                    onOpenTask = { id -> openBook(id) },
-                    onProgress = { id -> openBook(id) },
-                    onLibrary = { screen = Screen.LIBRARY; nav.clear() },
-                    onResume = resumeTask)
                 Screen.SETTINGS -> SettingsScreen(ctx, refresh,
                     onModels = { modelsFrom = Screen.SETTINGS; nav.push(Screen.MODELS) },
                     onLibrary = { screen = Screen.LIBRARY; nav.clear() },
@@ -863,8 +851,9 @@ internal fun App(incoming: String? = null, onConsumed: () -> Unit = {}) {
                                 Toast.makeText(ctx, hint, Toast.LENGTH_LONG).show()
                         }
                         Producer.ResumeAction.VIEW -> {
-                            screen = Screen.TASKS
                             nav.clear()
+                            screen = Screen.LIBRARY
+                            openBook(p.task.bookId)
                         }
                     }
                 },
@@ -872,8 +861,9 @@ internal fun App(incoming: String? = null, onConsumed: () -> Unit = {}) {
                     EventLog.ui("RESUME_ASK_VIEW", "id=${p.task.bookId.take(8)}")
                     resumeAsk = null
                     resumeDecided = true
-                    screen = Screen.TASKS
                     nav.clear()
+                    screen = Screen.LIBRARY
+                    openBook(p.task.bookId)
                 },
                 onLater = {
                     EventLog.ui("RESUME_ASK_LATER", "id=${p.task.bookId.take(8)}")

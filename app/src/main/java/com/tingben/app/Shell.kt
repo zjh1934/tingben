@@ -85,8 +85,6 @@ internal fun canGoBack(s: Screen): Boolean = s !in ROOT_SCREENS
 
 internal fun backTargetOf(s: Screen, modelsFrom: Screen): Screen =
     when (s) {
-        // 任务页不再有常驻入口（从通知/书里进），回退统一到主页
-        Screen.TASKS -> Screen.LIBRARY
         Screen.MODELS -> modelsFrom
         else -> Screen.LIBRARY
     }
@@ -100,7 +98,6 @@ internal fun chromeOf(s: Screen): ChromeSpec = when (s) {
     // R218 · 目录页顶栏直接写书名，不写「目录」二字（都进这本书了）。
     // 标题由 App 层按 bookId 覆盖；这里留空串占位。
     Screen.CHAPTERS -> ChromeSpec("", TAB_LIBRARY, canBack = true)
-    Screen.TASKS    -> ChromeSpec("任务", TAB_TASKS, canBack = true)
     // R390 · 标题留空：由 App 层按当前设置子页填（首页＝设置，子页＝页名），
     // 顶栏只留「返回箭头 + 一行标题」，不再叠第二条大标题。
     Screen.SETTINGS -> ChromeSpec("", canBack = true)

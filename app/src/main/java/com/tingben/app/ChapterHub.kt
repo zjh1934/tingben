@@ -123,7 +123,8 @@ private data class ChapterUi(
     val audio: AudioItem?,
     val playable: Boolean,
     val stalled: Boolean = false,
-    val mark: ChapterMark = ChapterMark.PLAIN
+    val mark: ChapterMark = ChapterMark.PLAIN,
+    val chars: Int = 0
 )
 
 private fun chapterStates(
@@ -140,6 +141,7 @@ private fun chapterStates(
         ChapterUi(
             index = ch.index,
             title = ch.title,
+            chars = (ch.end - ch.start).coerceAtLeast(0),
             synthesized = if (a != null) 1f else live,
             audio = a,
             playable = ch.index in playable,
@@ -775,6 +777,30 @@ internal fun ChapterHubScreen(
         EventLog.ui("HUB_MULTI", "ch=$i")
     }
     fun exitMulti() { multiMode = false; selected = emptySet() }
+    // 多选时一次导出所有选中章节到导出文件夹（整本合并文件只导一份）
+    fun exportMany() {
+        val tree = AudioExport.treeUri(c)
+        if (tree == null) {
+            Toast.makeText(c, "先到「设置 → 音频文件」里挑一个导出位置", Toast.LENGTH_LONG).show()
+            return
+        }
+        val dir = AudioLibrary.safeName(book.title)
+        val files = selected.sorted()
+            .mapNotNull { i -> ui.firstOrNull { it.index == i }?.audio?.file }
+            .distinctBy { it.absolutePath }
+            .map { AudioExport.Item(dir, it.name, it) }
+        if (files.isEmpty()) {
+            Toast.makeText(c, "选中的章节还没有做好的音频", Toast.LENGTH_SHORT).show()
+            return
+        }
+        EventLog.ui("CHAPTERS_EXPORT", "n=${files.size}")
+        exportScope.launch {
+            val res = withContext(Dispatchers.IO) { AudioExport.exportPicked(c, tree, files) }
+            Toast.makeText(c, res.reason.ifBlank { "导出了 ${res.ok} 个文件" },
+                Toast.LENGTH_LONG).show()
+            exitMulti()
+        }
+    }
     fun exitSegMulti() { segMulti = false; segChecked = emptySet() }
     // R171 · 勾选态 / 分段勾选态都自己消费返回键：
     // 先关掉当前这层并留在目录页，不再让全局 goBack 直接把人送回书架。
@@ -867,7 +893,7 @@ internal fun ChapterHubScreen(
             val shown = shownChapter
             val extra = if (shown != null && shown < makingChapter)
                 2 + chapterSegs.chunked(SEG_GRID_COLUMNS).size else 0
-            chapterListState.animateScrollToItem((makingChapter + extra).coerceAtLeast(0))
+            chapterListState.animateScrollToItem((makingChapter + extra + 1).coerceAtLeast(0))
         }
     }
     /**
@@ -996,44 +1022,6 @@ internal fun ChapterHubScreen(
     Box(Modifier.fillMaxSize().background(HubBg)) {
         Column(Modifier.fillMaxSize()) {
             // R226 · 三枚操作已上移到系统顶栏，与书名同一排右侧；这里不再单独占一行。
-            front?.let { fi ->
-                if (fi.chars > 40 && fi.noisy) {
-                    Text("书前 ${fi.chars} 字已跳过",
-                        fontSize = 11.sp, color = HubWarn, maxLines = 1,
-                        modifier = Modifier.fillMaxWidth().background(HubCard)
-                            .padding(horizontal = 14.dp, vertical = 3.dp))
-                }
-            }
-            // R315 · 图 10/11/15 里两条裸进度条谁也认不出是哪根：各补一行
-            // 极短标签（消歧义，不是说明文），右侧给百分比；条高收细一点，
-            // 点整块滚到制作章照旧，数据源一根没动。
-            Column(Modifier.fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 8.dp)
-                .clip(RoundedCornerShape(HiCardRadius))
-                .background(HubCard)
-                .border(1.dp, HubLine, RoundedCornerShape(HiCardRadius))
-                .clickable { scrollToMaking() }
-                .padding(horizontal = 16.dp, vertical = 14.dp)) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("制作进度", fontSize = 13.sp, color = palette.text)
-                    Spacer(Modifier.weight(1f))
-                    Text("${(bookPct * 100).toInt()}%", fontSize = 12.sp, color = HubSub)
-                }
-                Spacer(Modifier.height(5.dp))
-                ProgressLine(bookPct, HubPrimary, HubLine)
-                Spacer(Modifier.height(12.dp))
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("可以听的章节", fontSize = 13.sp, color = palette.text)
-                    Spacer(Modifier.weight(1f))
-                    Text("${(chapterPctNow * 100).toInt()}%", fontSize = 12.sp, color = HubSub)
-                }
-                Spacer(Modifier.height(5.dp))
-                ProgressLine(chapterPctNow, HubGood, HubLine)
-            }
-            HubDivider()
-            // R352 · 停止 / 继续 / 开始 和 接着听 / 按顺序播放 同一排、同样大小：
-            // 不再缩在右上角只给一枚小图标，也不再「只能停止不能继续 / 开始」。
-            // 播放队列仍是一处构造、两个入口共用，只读一次盘。
             fun playBook(atId: String?, fromMs: Long?) {
                 val list = AudioLibrary.playableItems(c, book.id)
                 if (list.isEmpty()) return
@@ -1050,81 +1038,54 @@ internal fun ChapterHubScreen(
                 onPlayBook(book.id)
             }
             val canListen = finishedChapters > 0
-            // R352 · 看图后定：这枚就是「任务开关」，文案在不同状态下写清点下去会怎样，
-            // 不再让人对着右上角一枚小图标猜「现在是能停、能续还是能开」。
+            val hasResume = resumePos != null && resumePos.positionMs > 5000L
             val primaryLabel = when {
-                bookRunning -> "停止制作"
-                stalledTask -> "继续制作"
-                needModels -> "去导入模型 ›"
+                bookRunning -> "停下"
+                stalledTask -> "接着做"
+                needModels -> "导入声音模型"
                 else -> "开始制作"
             }
-            val primarySub = when {
-                bookRunning -> "收尾这一段"
-                // R363 · 副文案一律压到 5 字内：系统字体放大时，长句会顶出
-                // 1/3 宽的按键外沿；短文案 + 单行省略双保险，语义不丢。
-                spaceFull -> "先清空间"
-                stalledTask -> "断点续做"
-                needModels -> "模型没齐"
-                else -> "按勾选开做"
+            val statusLine: String? = when {
+                bookRunning -> "正在做第 ${(liveChapter ?: 0) + 1} 章 · ${(bookPct * 100).toInt()}%"
+                spaceFull -> "空间不够了，清出一些再接着做"
+                stalledTask -> "做到一半停下了，可以接着做"
+                else -> null
             }
-            // R413 · 不用展开格子就知道现在在哪一章。真机反馈「转圈钉在第一章，
-            // 我不知道第二章有没有在合成」——进度卡直接给一句明账。
-            if (bookRunning) {
-                val segHint = if (st.total > 0) " · 已做 ${st.done}/${st.total} 段" else ""
-                // R454 · 把真正在做的段号摆出来，不再只给一个错章号让人干等。
-                val busyHint = if (st.busySeg >= 0) " · 第 ${st.busySeg + 1} 段" else ""
-                Text("正在制作第 ${(liveChapter ?: 0) + 1} 章$segHint$busyHint",
-                    fontSize = HiBodySp, fontWeight = FontWeight.SemiBold,
-                    color = HubPrimary, maxLines = 1)
-                Spacer(Modifier.height(4.dp))
-            }
-            Row(Modifier.fillMaxWidth()
-                .padding(start = 14.dp, end = 14.dp, bottom = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                HubActChip(primaryLabel, if (bookRunning) HubWarn else palette.onPrimary,
-                    if (bookRunning) HubWarn.copy(alpha = 0.12f) else HubPrimary,
-                    true, sub = primarySub, onClick = { hubPrimaryAction() })
-                // 时间从主文案挪到副行：主文案恒为「接着听 / 从头听」，
-                // 12sp 单行在 1/3 宽里装不下 1:02:04 这种长进度也不会被截断。
-                val resumeLabel = if (resumePos != null && resumePos.positionMs > 5000L)
-                    "接着听" else "从头听"
-                // R401 · 「断点 2:13」和播放器「已暂停 02:12」两个数几乎一样，
-                // 不标来源会被当成显示错；这里写清是断点位置。
-                val resumeSub = if (resumePos != null && resumePos.positionMs > 5000L)
-                    "断点 %d:%02d".format(resumePos.positionMs / 60000,
-                        (resumePos.positionMs / 1000) % 60) else "从第一章"
-                HubActChip(resumeLabel, HubPrimary, HubSoft, canListen, sub = resumeSub,
-                    onClick = {
-                        playBook(resumePos?.trackId, resumePos?.positionMs)
-                        EventLog.ui("HUB_RESUME_LISTEN", "book=${book.id.take(8)}")
-                    })
-                // R401 · 制作中重置播放队列到第一章会打断正在做的音频焦点，
-                // 禁用并写明「做完再听」；「接着听」仍可听已出章音频。
-if (resumeLabel == "接着听") HubActChip("从头听", HubPrimary, HubSoft,
-                    canListen && !bookRunning,
-                    sub = if (bookRunning) "做完再听" else "从第一章起",
-                    onClick = { playBook(null, null) })
-            }
-            if (queued.isNotEmpty()) {
-                LaunchedEffect(queued.size) { EventLog.ui("HUB_QUEUE", "n=${queued.size}") }
-                Row(Modifier.fillMaxWidth().background(HubCard)
-                    .clickable { onOpenTasks() }
-                    .padding(horizontal = 14.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Text("队列 ${queued.size} · 去任务页 ›", fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold, color = HubPrimary)
-                    Spacer(Modifier.weight(1f))
-                    if (bookRunning) Text("第 ${liveChapter?.plus(1) ?: 1} 章正在制作",
-                        fontSize = 12.sp, color = HubSub)
-                }
-            }
-            HubDivider()
-
-            // R401 · 真机截图实证：底部播放器（约 150dp）+ 三键导航栏（48dp）
-            // 把最后一章整行压住，100dp 够不着。留足 208dp，最后一项能滚上来。
             LazyColumn(Modifier.fillMaxSize(), state = chapterListState,
                 contentPadding = PaddingValues(bottom = 208.dp)) {
+                item(key = "hub_head") {
+                    HubHeader(
+                        title = book.title,
+                        total = chapters.size,
+                        finished = finishedChapters,
+                        progress = if (bookRunning) bookPct
+                                   else if (chapters.isNotEmpty())
+                                       finishedChapters.toFloat() / chapters.size else 0f,
+                        statusLine = statusLine,
+                        note = front?.takeIf { it.chars > 40 && it.noisy }
+                            ?.let { "书前 ${it.chars} 字已跳过" },
+                        onStatus = { if (bookRunning) scrollToMaking() },
+                        primaryLabel = primaryLabel,
+                        stopping = bookRunning,
+                        onPrimary = { hubPrimaryAction() },
+                        listenLabel = when {
+                            !canListen -> "还没得听"
+                            hasResume -> "接着听 %d:%02d".format(resumePos!!.positionMs / 60000,
+                                (resumePos.positionMs / 1000) % 60)
+                            else -> "从头听"
+                        },
+                        canListen = canListen,
+                        onListen = {
+                            if (hasResume) playBook(resumePos!!.trackId, resumePos.positionMs)
+                            else playBook(null, null)
+                        },
+                        onRestart = if (hasResume && canListen) ({ playBook(null, null) }) else null,
+                        queuedOthers = queued.count { it.bookId != book.id },
+                        onQueue = { onOpenTasks() },
+                        multi = multiMode,
+                        onMulti = { if (multiMode) exitMulti() else multiMode = true }
+                    )
+                }
                 ui.forEach { r ->
                     item(key = "ch_${r.index}") {
                         // R342 · 回看中间态章时，制作章仍要有一键回默认的入口，
@@ -1157,7 +1118,10 @@ if (resumeLabel == "接着听") HubActChip("从头听", HubPrimary, HubSoft,
                             menuExpanded = menuChapter == r.index,
                             onDismissMenu = { menuChapter = null },
                             onMenuSelect = { enterMulti(r.index) },
-                            onMenuRedo = { redoWholeChapter(r.index) },
+                            onMake = {
+                                if (r.audio != null || r.playable) redoWholeChapter(r.index)
+                                else { selected = setOf(r.index); startAction(HubAction.SYNTH) }
+                            },
                             canRedo = r.audio != null || r.playable,
                             busyLabel = mergeBusy
                                 ?.takeIf { it.bookId == book.id && it.chapter == r.index }
@@ -1165,24 +1129,19 @@ if (resumeLabel == "接着听") HubActChip("从头听", HubPrimary, HubSoft,
                             // R342 · 中间态章给「待拼 N 段」回看入口；制作章在回看态
                             // 给「制作中 · 返回」。两枚都只切换展开的那一章。
                             peekHint = when {
-                                backToLive -> "制作中 · 返回"
+                                backToLive -> "回到正在做"
                                 // R343 · 判定换成「没固化成章音频且这一章已经动过」，
                                 // 不再只看 mergeReady：重做中 / 没重做完时旧 WAV 已删、
                                 // 新 WAV 还没落，段数为 0 也必须能展开。
                                 r.index in unmergedChapters && r.index != shownChapter ->
                                     when {
-                                        redoOf(r.index) > 0 ->
-                                            "待重做 ${redoOf(r.index)} 段 · 展开"
+                                        redoOf(r.index) > 0 -> "重做 ${redoOf(r.index)} 段"
                                         (mergeReady[r.index] ?: 0) > 0 ->
-                                            "待拼 ${mergeReady[r.index]} 段"
-                                        else -> "展开这一章的小块"
+                                            "${mergeReady[r.index]} 段待合成"
+                                        else -> "看分段"
                                     }
                                 else -> null
                             },
-                            onTapName = if (r.index in unmergedChapters &&
-                                r.index != shownChapter) {
-                                { exitSegMulti(); peekChapter = r.index }
-                            } else null,
                             onPeek = {
                                 // R342 · 制作中也允许回看中间态章，不再把点击吞掉。
                                 exitSegMulti()
@@ -1351,31 +1310,30 @@ if (resumeLabel == "接着听") HubActChip("从头听", HubPrimary, HubSoft,
                     // 别说成「把上面这些小块做成一个章音频」，免得以为还没拼过。
                     val keepSegsHere = keepSegs && hasDone && readyHere > 0 && !busyHere
                     val status = when {
-                        spaceFull -> "空间不足 · 清出空间后再拼接，已做好的小块都留着"
-                        keepSegsHere -> "章音频已生成 · 中间小块按设置留着，可在「音频文件」里导出或删除"
+                        spaceFull -> "空间不够了，清出一些再合成整章"
+                        keepSegsHere -> "整章做好了，分段按设置保留着"
                         phaseHere != null -> phaseHere
-                        mergingChapter == r.index -> "正在拼这一章…"
+                        mergingChapter == r.index -> "正在合成整章…"
                         // R456 · 12-20 16:22 截图：151 章章音频 06:11 已 M4A_OK 并清过 47 块，
                         // 16:21 主循环按 R444 半成品章认领在补 31~47 留档小块（seed=100 差=0），
                         // 网格头按 R433 已写「章音频已拼好，缺的是留档小块」，收尾条却因
                         // busyHere（真在跑）落进「做完再拼」——章音频明明好了，还让用户等拼章。
                         // 只把「已固化 + 仍在补散块」这一态从 busyHere 里分出来，
                         // busyHere 定义 / keepSegsHere / canMerge / 判定链一律不动。
-                        hasDone && busyHere -> "章音频已生成 · 正在补留档小块"
-                        busyHere -> "这一章还在制作中，做完再拼"
-                        redoHere > 0 -> "还有 $redoHere 段待重做，先重做完再拼"
+                        hasDone && busyHere -> "整章已经能听，分段还在补齐"
+                        busyHere -> "这一章还在做，做完再合成"
+                        redoHere > 0 -> "有 $redoHere 段要重做，做完再合成"
                         // R343 · 重做中的段旧 WAV 已删、新 WAV 还没落时 readyHere 为 0，
                         // 收尾条不能跟着消失：按钮置灰但写明在等什么，小块原样摊开。
                         readyHere == 0 && unmergedHere ->
-                            "小块还在重做中，补齐后才能拼这一章"
-                        readyHere == 0 -> "这一章还没有音频小块"
-                        else -> (if (!bookRunning && !hasDone) "已暂停 · " else "") +
-                            "$readyHere 段就绪 · 把上面这些小块做成一个章音频"
+                            "分段还在重做，补齐后再合成"
+                        readyHere == 0 -> "这一章还没有分段"
+                        else -> "$readyHere 段做好了，可以合成整章"
                     }
                     if (readyHere > 0 || hasDone || busyHere || unmergedHere) {
                         item(key = "merge_footer_${r.index}") {
                             MergeChapterFooter(
-                                label = if (hasDone) "重新拼接并转码" else "拼接并转码",
+                                label = if (hasDone) "重新合成" else "合成整章",
                                 status = status, enabled = canMerge, busy = busyHere,
                                 onClick = {
                                     // R333 · 点下去当场锁这一章，不等状态回流，防连点
@@ -1397,13 +1355,13 @@ if (resumeLabel == "接着听") HubActChip("从头听", HubPrimary, HubSoft,
                                                         declickMs = Prefs.mergeDeclickMs(c))
                                                 }
                                                 Toast.makeText(c,
-                                                    if (rr == null) "这一章还没有可拼的音频小块"
-                                                    else if (rr.ok) rr.reason.ifBlank { "已拼接并转码" }
+                                                    if (rr == null) "这一章还没有做好的分段"
+                                                    else if (rr.ok) rr.reason.ifBlank { "整章合成好了" }
                                                     else rr.reason, Toast.LENGTH_LONG).show()
                                             } catch (t: Throwable) {
                                                 EventLog.log(EventLog.Kind.MODEL, "MERGE_MANUAL_FAIL",
                                                     "ch=${r.index} msg=${EventLog.safe(t.message ?: "")}")
-                                                Toast.makeText(c, "拼接没走完，小块都留着，可以再试一次",
+                                                Toast.makeText(c, "没合成成功，分段都还在，可以再试一次",
                                                     Toast.LENGTH_LONG).show()
                                             } finally {
                                                 mergingChapter = null
@@ -1441,7 +1399,7 @@ if (resumeLabel == "接着听") HubActChip("从头听", HubPrimary, HubSoft,
                 // R365 · 一排纯图标：主按钮恒在，没勾选时只置灰，不换排。
                 // R304 · 这张菜单不带「已选多少章」，也不重复摆调音台 / 制作设置
                 //（右上角已有），只管选中的这几章本身。
-                primaryLabel = "制作选中章节",
+                primaryLabel = if (selected.isEmpty()) "制作选中章节" else "制作 ${selected.size} 章",
                 primaryEnabled = selected.isNotEmpty(),
                 onPrimary = { startAction(HubAction.SYNTH) },
                 primaryIcon = UiIcon.SYNTH,
@@ -1453,8 +1411,10 @@ if (resumeLabel == "接着听") HubActChip("从头听", HubPrimary, HubSoft,
                     // R365 · 两枚都换成纯图标、与主按钮同一排；下拉菜单的锚点
                     // 仍挂在带 weight 的 Box 上，窄屏不会再挤掉任何一枚。
                     Box(Modifier.weight(1f)) {
-                        IconChip("导出与另存", UiIcon.M4A,
-                            onClick = { exportMenu = true },
+                        IconChip("导出", UiIcon.EXPORT,
+                            onClick = {
+                                if (selected.size > 1) exportMany() else exportMenu = true
+                            },
                             modifier = Modifier.fillMaxWidth())
                         DropdownMenu(expanded = exportMenu,
                             onDismissRequest = { exportMenu = false }) {
@@ -1464,7 +1424,7 @@ if (resumeLabel == "接着听") HubActChip("从头听", HubPrimary, HubSoft,
                             } ?: false
                             if (i != null && has) {
                                 DropdownMenuItem(leadingIcon = { UiIconGlyph(UiIcon.MERGE, HubPrimary, glyphSize = 18.dp) },
-                                    text = { Text("拼成整章", fontSize = 13.sp) },
+                                    text = { Text("合成整章", fontSize = 13.sp) },
                                     onClick = {
                                         exportMenu = false
                                         // R334 · 和收尾条同一个闸：待重做的坏块没消化、
@@ -1481,10 +1441,10 @@ if (resumeLabel == "接着听") HubActChip("从头听", HubPrimary, HubSoft,
                                             // R456 · 此分支本就只在 has（章音频已生成）时进来，
                                             // 旧 toast 却写「做完再拼」，与收尾条同一处口径矛盾，一并收掉。
                                             busyHere -> Toast.makeText(c,
-                                                "章音频已生成 · 正在补留档小块",
+                                                "整章已经能听，分段还在补齐",
                                                 Toast.LENGTH_SHORT).show()
                                             pendingHere > 0 -> Toast.makeText(c,
-                                                "还有 $pendingHere 段待重做，先重做完再拼",
+                                                "有 $pendingHere 段要重做，做完再合成",
                                                 Toast.LENGTH_SHORT).show()
                                             mergingChapter == null -> {
                                                 mergingChapter = i
@@ -1503,15 +1463,15 @@ if (resumeLabel == "接着听") HubActChip("从头听", HubPrimary, HubSoft,
                                                                 declickMs = Prefs.mergeDeclickMs(c))
                                                         }
                                                         Toast.makeText(c,
-                                                            if (rr == null) "这一章还没有可拼的音频小块"
-                                                            else if (rr.ok) rr.reason.ifBlank { "已拼成整章" }
+                                                            if (rr == null) "这一章还没有做好的分段"
+                                                            else if (rr.ok) rr.reason.ifBlank { "整章合成好了" }
                                                             else rr.reason, Toast.LENGTH_LONG).show()
                                                     } catch (t: Throwable) {
                                                         EventLog.log(EventLog.Kind.MODEL,
                                                             "MERGE_MENU_FAIL",
                                                             "ch=$i msg=${EventLog.safe(t.message ?: "")}")
                                                         Toast.makeText(c,
-                                                            "拼接没走完，小块都留着，可以再试一次",
+                                                            "没合成成功，分段都还在，可以再试一次",
                                                             Toast.LENGTH_LONG).show()
                                                     } finally {
                                                         mergingChapter = null
@@ -1850,214 +1810,222 @@ if (resumeLabel == "接着听") HubActChip("从头听", HubPrimary, HubSoft,
     }
 }
 
-/**
-private val TITLE_HAS_NO = Regex("""^\s*(第.{1,9}[章节回卷集部篇]|Chapter\s*\d|序|楔子|引子|尾声|番外)""")
+@Composable
+private fun HubHeader(
+    title: String, total: Int, finished: Int, progress: Float,
+    statusLine: String?, note: String?, onStatus: () -> Unit,
+    primaryLabel: String, stopping: Boolean, onPrimary: () -> Unit,
+    listenLabel: String, canListen: Boolean, onListen: () -> Unit,
+    onRestart: (() -> Unit)?,
+    queuedOthers: Int, onQueue: () -> Unit,
+    multi: Boolean, onMulti: () -> Unit
+) {
+    val shape = RoundedCornerShape(HiCardRadius)
+    Column(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 6.dp)
+            .clip(shape).background(HubCard)
+            .border(1.dp, HubLine, shape)
+            .padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                BookCover(title, Modifier.size(width = 58.dp, height = 78.dp))
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(title, fontFamily = BrandFont, fontSize = 19.sp,
+                        fontWeight = FontWeight.Bold, color = palette.text,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Spacer(Modifier.height(4.dp))
+                    Text("共 $total 章 · 做好 $finished 章", fontSize = 13.sp, color = HubSub)
+                    Spacer(Modifier.height(10.dp))
+                    ProgressLine(progress, if (stopping) HubPrimary else HubGood, HubSoft)
+                }
+            }
+            if (statusLine != null) {
+                Spacer(Modifier.height(10.dp))
+                Text(statusLine, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                    color = if (stopping) HubPrimary else HubWarn,
+                    modifier = Modifier.fillMaxWidth().clickable { onStatus() })
+            }
+            if (note != null) {
+                Spacer(Modifier.height(6.dp))
+                Text(note, fontSize = 12.sp, color = HubSub)
+            }
+            Spacer(Modifier.height(14.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                HubButton(primaryLabel,
+                    if (stopping) UiIcon.STOP else UiIcon.SYNTH,
+                    if (stopping) HubWarn else palette.onPrimary,
+                    if (stopping) HubWarn.copy(alpha = 0.12f) else HubPrimary,
+                    true, Modifier.weight(1f), onPrimary)
+                HubButton(listenLabel, UiIcon.LISTEN, HubPrimary, HubSoft,
+                    canListen, Modifier.weight(1f), onListen)
+            }
+            if (onRestart != null) {
+                TextButton(onClick = onRestart, modifier = Modifier.align(Alignment.End)) {
+                    Text("从头听", fontSize = 13.sp)
+                }
+            }
+        }
+        if (queuedOthers > 0) {
+            Text("另有 $queuedOthers 本在排队 ›", fontSize = 13.sp, color = HubPrimary,
+                modifier = Modifier.fillMaxWidth().clickable { onQueue() }
+                    .padding(horizontal = 30.dp, vertical = 6.dp))
+        }
+        Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 10.dp, top = 6.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Text("目录", style = MaterialTheme.typography.titleMedium, color = palette.text,
+                modifier = Modifier.weight(1f))
+            TextButton(onClick = onMulti) {
+                Text(if (multi) "完成" else "选择章节", fontSize = 13.sp)
+            }
+        }
+    }
+}
 
-private fun chapterLabel(index: Int, title: String): String =
-    if (TITLE_HAS_NO.containsMatchIn(title)) title else "${index + 1}. $title"
+@Composable
+private fun HubButton(label: String, icon: UiIcon, fg: Color, bg: Color, enabled: Boolean,
+                      mod: Modifier, onClick: () -> Unit) {
+    Row(mod.height(50.dp).clip(RoundedCornerShape(16.dp))
+        .background(if (enabled) bg else HubLine)
+        .clickable(enabled = enabled) { onClick() },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center) {
+        UiIconGlyph(icon, if (enabled) fg else HubSub, 18.dp)
+        Spacer(Modifier.width(8.dp))
+        Text(label, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+            color = if (enabled) fg else HubSub, maxLines = 1)
+    }
+}
 
- * R219 · 章名左边常驻一枚勾（点勾即选中、不再靠长按进多选），
- * 右边只留小眼睛（看原文）/ 小耳机（听成品）。
- * R264 · 制作中的那一章自动展开小段区，章名不再管展开/收起，只保留长按菜单。
- * 章名下一根细进度条直接表达合成进度。
- */
 @Composable
 private fun ChapterRow(
     r: ChapterUi, multi: Boolean, checked: Boolean,
     onLong: () -> Unit, onToggle: (Int) -> Unit,
     onRead: () -> Unit, onListen: () -> Unit,
     menuExpanded: Boolean, onDismissMenu: () -> Unit, onMenuSelect: () -> Unit,
-    onMenuRedo: () -> Unit, canRedo: Boolean,
+    onMake: () -> Unit, canRedo: Boolean,
     busyLabel: String? = null,
-    peekHint: String? = null, onPeek: () -> Unit = {},
-    onTapName: (() -> Unit)? = null
+    peekHint: String? = null, onPeek: () -> Unit = {}
 ) {
     val p = r.synthesized?.coerceIn(0f, 1f)
+    val ready = r.audio != null || r.playable
+    val making = r.mark == ChapterMark.MAKING
     Box(Modifier.fillMaxWidth()) {
     Column(Modifier.fillMaxWidth()) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 60.dp)
-                .background(if (r.mark == ChapterMark.MAKING) HubSoft else Color.Transparent)
+            Modifier.fillMaxWidth().heightIn(min = 68.dp)
+                .background(if (making || checked) HubSoft else Color.Transparent)
                 .pointerInput(r.index, multi, checked) {
-                    // R264 · 只留长按菜单，点章名不再切换展开/收起
-                    // R343 · 中间态章例外：没拼没转码之前，点章名就摊开这一章的
-                    // 小块、重做、收尾条与导出入口，不再逼用户去找那枚小标签。
                     detectTapGestures(
                         onLongPress = { onLong() },
-                        onTap = { onTapName?.invoke() }
+                        onTap = { if (multi) onToggle(r.index) else onRead() }
                     )
                 }
-                .padding(horizontal = 12.dp),
+                .padding(start = 14.dp, end = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // R362 · 左侧 3dp 状态竖条：已固化绿 / 正在做主色 / 本次范围内待做
-            // 淡主色 / 完全没动过透明。字色一律不动（R169 定过可读性口径），
-            // 不靠把字压淡区分；参考 Vivid 目录「当前章左侧竖线」的做法。
-            val markColor = when (r.mark) {
-                ChapterMark.DONE -> HubGood
-                ChapterMark.MAKING -> HubPrimary
-                ChapterMark.SCOPED -> HubPrimary.copy(alpha = 0.42f)
-                ChapterMark.PLAIN -> Color.Transparent
-            }
-            Box(Modifier.width(4.dp).height(32.dp).background(markColor, RoundedCornerShape(50)))
-            Spacer(Modifier.width(6.dp))
-            // R169 · 真机截图（1.1.5 浅色）：103 章整列几乎看不见。HubGrey 对白卡
-            // 只有 1.74~1.85:1，远低于 4.5:1。R167 把「浅色保留灰字层级」当层级，
-            // 实际是读不了。深浅两色统一 palette.text（浅色近黑 / 深色纯白），
-            // 「有没有做好」交给右侧耳机图标的颜色，不再靠把字压淡来表达。
-            // R219 · 章名左边一排勾：点一下即选中，不需要长按才出现
-            Box(Modifier.size(34.dp).clickable { onToggle(r.index) },
+            // 章号圆块兼勾选框：点一下就勾上
+            Box(Modifier.size(42.dp).clickable { onToggle(r.index) },
                 contentAlignment = Alignment.Center) {
-                SelectBox(checked = checked, tint = HubPrimary,
-                    boxColor = HubCard, modifier = Modifier.size(18.dp))
+                if (multi) {
+                    SelectBox(checked = checked, tint = HubPrimary,
+                        boxColor = HubCard, modifier = Modifier.size(24.dp))
+                } else {
+                    Box(Modifier.size(36.dp).background(
+                        when {
+                            ready -> HubGood.copy(alpha = 0.14f)
+                            making -> HubPrimary.copy(alpha = 0.16f)
+                            else -> HubLine.copy(alpha = 0.7f)
+                        }, RoundedCornerShape(12.dp)),
+                        contentAlignment = Alignment.Center) {
+                        Text("${r.index + 1}", fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                            color = when {
+                                ready -> HubGood
+                                making -> HubPrimary
+                                else -> HubSub
+                            })
+                    }
+                }
             }
-            // R362 · 两行章名区：状态短标签放第二行，不抢章名的横向宽度。
-            // 只有「制作中」加粗，其余保持 R169 的统一字色与常规字重。
-            Column(Modifier.weight(1f)) {
-                Text(chapterLabel(r.index, r.title), fontSize = 15.sp, maxLines = 1,
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
+                Text(r.title, fontSize = 15.sp, maxLines = 1,
                     overflow = TextOverflow.Ellipsis, color = palette.text,
-                    fontWeight = if (r.mark == ChapterMark.MAKING)
-                        FontWeight.Bold else FontWeight.Normal)
-                val markLabel = when (r.mark) {
-                    ChapterMark.DONE -> "已完成"
-                    ChapterMark.MAKING -> "制作中"
-                    ChapterMark.SCOPED -> "本次待做"
-                    ChapterMark.PLAIN -> null
-                }
-                if (markLabel != null) {
-                    Text(markLabel, fontSize = 11.sp, maxLines = 1,
-                        color = when (r.mark) {
-                            ChapterMark.DONE -> HubGood
-                            ChapterMark.MAKING -> HubPrimary
-                            else -> HubSub
-                        })
-                }
+                    fontWeight = if (making) FontWeight.Bold else FontWeight.Medium)
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    when {
+                        making -> "正在做" + (p?.takeIf { it > 0f }
+                            ?.let { " · ${(it * 100).toInt()}%" } ?: "")
+                        ready -> "可以听了 · ${r.chars} 字"
+                        r.mark == ChapterMark.SCOPED -> "排队中 · ${r.chars} 字"
+                        else -> "${r.chars} 字"
+                    },
+                    fontSize = 12.sp, maxLines = 1,
+                    color = when { making -> HubPrimary; ready -> HubGood; else -> HubSub })
             }
-            // R333 · 有待固化小块的章给一枚回看入口，点开就摊开那一章的小块，
-            // 收尾条就在格子下面；不再让按钮孤零零挂在章名下一行。
             if (peekHint != null) {
-                Box(Modifier.height(26.dp)
-                    .background(HubSoft, RoundedCornerShape(50))
+                Box(Modifier.height(32.dp).clip(RoundedCornerShape(50))
+                    .background(HubSoft)
                     .clickable { onPeek() }
-                    .padding(horizontal = 8.dp),
+                    .padding(horizontal = 12.dp),
                     contentAlignment = Alignment.Center) {
-                    Text(peekHint, fontSize = 11.sp, maxLines = 1, color = HubPrimary)
+                    Text(peekHint, fontSize = 12.sp, maxLines = 1, color = HubPrimary)
                 }
                 Spacer(Modifier.width(4.dp))
             }
-            IconButton(onClick = onRead, modifier = Modifier.size(36.dp)) {
-                EyeIcon(HubPrimary)
-            }
-            IconButton(onClick = onListen,
-                enabled = r.audio != null || r.playable,
-                modifier = Modifier.size(36.dp)) {
-                HeadphoneIcon(if (r.audio != null || r.playable) HubPrimary else HubGrey)
-            }
-        }
-        // R401 · 真机截图里这条 fillMaxWidth 的 3dp 绿线横穿整屏、
-        // 把「已完成」那行切成两半。收进卡片内边距 + 圆角，只做章行内的细进度。
-        if (p != null && p > 0f) {
-            Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp)
-                .height(3.dp).clip(RoundedCornerShape(50)).background(HubLine)) {
-                Box(Modifier.fillMaxWidth(p).fillMaxHeight()
-                    .clip(RoundedCornerShape(50))
-                    .background(if (r.audio != null) HubGood else HubPrimary))
-            }
-        }
-        HubDivider()
-    }
-    // R308 · 拼章 / 转码期间在章名上盖一层，明说在干什么。
-    // 整章 WAV 大、转码要几十秒，没有这层用户只看到进度条不动。
-    if (busyLabel != null) {
-        // R315 · 图 14：整块深底把章名盖没了，用户不知道是哪一章在流转。
-        // 蒙层降到半透，第一行把章名亮出来，第二行才是阶段 + 转圈；
-        // 同一时刻只有这一章在拼 / 转，不会两章各显示一个阶段。
-        Box(Modifier.matchParentSize()
-            .background(HubCard.copy(alpha = 0.78f))
-            .clickable(enabled = false) { },
-            contentAlignment = Alignment.Center) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("${r.index + 1}. ${r.title}", fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold, color = palette.text, maxLines = 1)
-                Spacer(Modifier.height(3.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    CircularProgressIndicator(Modifier.size(15.dp), strokeWidth = 2.dp,
-                        color = HubPrimary)
-                    Spacer(Modifier.width(8.dp))
-                    Text(busyLabel, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+            if (ready) {
+                IconButton(onClick = onListen) {
+                    Box(Modifier.size(36.dp).background(HubSoft, RoundedCornerShape(50)),
+                        contentAlignment = Alignment.Center) {
+                        UiIconGlyph(UiIcon.PLAY, HubPrimary, 16.dp)
+                    }
+                }
+            } else if (making) {
+                Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp,
                         color = HubPrimary)
                 }
             }
         }
+        if (p != null && p > 0f && p < 1f) {
+            Box(Modifier.padding(start = 66.dp, end = 16.dp, bottom = 6.dp)) {
+                ProgressLine(p, HubPrimary, HubLine, 3.dp)
+            }
+        }
+        Box(Modifier.padding(start = 66.dp)) { HubDivider() }
     }
-    // R315 · 长按就地菜单先亮出是哪一章、现在什么状态，再按状态给动作。
+    if (busyLabel != null) {
+        Box(Modifier.matchParentSize()
+            .background(HubCard.copy(alpha = 0.85f))
+            .clickable(enabled = false) { },
+            contentAlignment = Alignment.Center) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp,
+                    color = HubPrimary)
+                Spacer(Modifier.width(8.dp))
+                Text(busyLabel, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                    color = HubPrimary)
+            }
+        }
+    }
     DropdownMenu(expanded = menuExpanded, onDismissRequest = onDismissMenu) {
-        val status = when {
-            r.audio != null || r.playable -> "已完成 · 章音频"
-            (r.synthesized ?: 0f) > 0f -> "制作中"
-            else -> "未开始"
-        }
-        DropdownMenuItem(enabled = false, onClick = { },
-            text = { Column {
-                Text("${r.index + 1}. ${r.title}", fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold, color = palette.text, maxLines = 1)
-                Text(status, fontSize = 12.sp, color = HubSub)
-            } })
-        if (r.audio != null || r.playable) {
-            DropdownMenuItem(text = { Text("试书声章", fontSize = 13.sp) },
-                onClick = { onDismissMenu(); onListen() })
-        }
-        DropdownMenuItem(
-            text = { Text(if (status == "未开始") "从此章开始制作" else "勾选此章",
-                fontSize = 13.sp) },
-            onClick = { onDismissMenu(); onMenuSelect() })
-        if (canRedo) {
+        @Composable
+        fun item(label: String, icon: UiIcon, action: () -> Unit) {
             DropdownMenuItem(
-                text = { Text("整章重做", fontSize = 13.sp) },
-                onClick = { onDismissMenu(); onMenuRedo() })
+                leadingIcon = { UiIconGlyph(icon, HubPrimary, 18.dp) },
+                text = { Text(label, fontSize = 14.sp) },
+                onClick = { onDismissMenu(); action() })
         }
+        if (ready) item("听这一章", UiIcon.LISTEN, onListen)
+        item("看原文", UiIcon.TEXT, onRead)
+        item(if (canRedo) "重做这一章" else "做这一章", UiIcon.SYNTH, onMake)
+        if (peekHint != null) item("看分段", UiIcon.QUEUE, onPeek)
+        item("多选", UiIcon.ALL, onMenuSelect)
     }
     }
 }
 
-/** R218 · 代码绘制的小眼睛：看这一章原文。 */
-@Composable
-private fun EyeIcon(tint: Color) {
-    Canvas(modifier = Modifier.size(18.dp)) {
-        val w = size.width; val h = size.height
-        val s = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-        val eye = Path().apply {
-            moveTo(w * 0.08f, h * 0.5f)
-            cubicTo(w * 0.30f, h * 0.18f, w * 0.70f, h * 0.18f, w * 0.92f, h * 0.5f)
-            cubicTo(w * 0.70f, h * 0.82f, w * 0.30f, h * 0.82f, w * 0.08f, h * 0.5f)
-            close()
-        }
-        drawPath(eye, color = tint, style = s)
-        drawCircle(tint, radius = w * 0.12f, center = Offset(w * 0.5f, h * 0.5f))
-    }
-}
-
-/** 代码绘制的耳机：书声章。 */
-@Composable
-private fun HeadphoneIcon(tint: Color) {
-    Canvas(modifier = Modifier.size(18.dp)) {
-        val w = size.width; val h = size.height
-        val s = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-        val band = Path().apply {
-            moveTo(w * 0.14f, h * 0.56f)
-            cubicTo(w * 0.14f, h * 0.06f, w * 0.86f, h * 0.06f, w * 0.86f, h * 0.56f)
-        }
-        drawPath(band, color = tint, style = s)
-        drawLine(tint, Offset(w * 0.14f, h * 0.54f), Offset(w * 0.14f, h * 0.86f),
-            3.dp.toPx(), StrokeCap.Round)
-        drawLine(tint, Offset(w * 0.86f, h * 0.54f), Offset(w * 0.86f, h * 0.86f),
-            3.dp.toPx(), StrokeCap.Round)
-    }
-}
-
-/** R333 · 小块区末尾的收尾条：跟它要处理的格子同一个视觉块。
- *  不再整行实心大蓝条；左边说清这一章现在能不能拼、还差什么，
- *  右边只留一枚小圆角按钮。忙碌时按钮位转圈，阶段文字直接亮出来。 */
 @Composable
 private fun MergeChapterFooter(label: String, status: String,
                                enabled: Boolean, busy: Boolean,
@@ -2076,7 +2044,7 @@ private fun MergeChapterFooter(label: String, status: String,
             CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp,
                 color = HubPrimary)
         } else {
-            Box(Modifier.height(34.dp)
+            Box(Modifier.height(40.dp)
                 .background(if (enabled) HubPrimary else HubGrey.copy(alpha = 0.35f),
                     RoundedCornerShape(50))
                 .clickable(enabled = enabled) { onClick() }
@@ -2089,42 +2057,6 @@ private fun MergeChapterFooter(label: String, status: String,
     }
 }
 
-/**
- * R352 · 目录页进度卡下面那一排「同样大小」的按键。
- * 三枚各占 1/3 宽、同高 44dp；主文案一行、状态/时间放副行；
- * 置灰仍占位，不因为没做出章音频就塌成两枚。
- *
- * R363 · 原来 Column 是 wrap_content，Text 单行按内容宽测量，真机上字体一放大
- * 就整行画到色块外面（截图里「接着做不用重来」「整本连着听」都顶出按键）。
- * 现在列宽锁死为按键宽、文字居中且单行省略，任何字号下都不会越出圆角边界。
- */
-@Composable
-private fun RowScope.HubActChip(
-    label: String, fg: Color, bg: Color, enabled: Boolean, onClick: () -> Unit,
-    sub: String = ""
-) {
-    Box(Modifier.weight(1f).height(54.dp)
-        .clip(RoundedCornerShape(16.dp))
-        .background(if (enabled) bg else HubLine)
-        .clickable(enabled = enabled) { onClick() },
-        contentAlignment = Alignment.Center) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 3.dp),
-            horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(label, modifier = Modifier.fillMaxWidth(),
-                textAlign = TextAlign.Center, fontSize = 14.sp, fontWeight = FontWeight.Bold,
-                color = if (enabled) fg else HubSub, maxLines = 1,
-                softWrap = false, overflow = TextOverflow.Ellipsis)
-            if (sub.isNotBlank()) {
-                Text(sub, modifier = Modifier.fillMaxWidth(),
-                    textAlign = TextAlign.Center, fontSize = 11.sp,
-                    color = if (enabled) fg.copy(alpha = 0.75f) else HubSub, maxLines = 1,
-                    softWrap = false, overflow = TextOverflow.Ellipsis)
-            }
-        }
-    }
-}
-
-/** R315 · 制作章的小片头部：常驻进度 + 图例，多选时再叠一行操作。 */
 @Composable
 private fun SegGridHead(
     segs: List<SegRow>, multi: Boolean, picked: Int,
@@ -2146,21 +2078,21 @@ private fun SegGridHead(
         // 哪种在重做、哪种被删了。这里给一行真实进度 + 一行极简图例。
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             // R401 · 55 段 / 45 段是两章不同，不写章号会被读成同一章跳变。
-            Text("第 $chapterNo 章 · 已生成 $done / ${segs.size} 段" +
+            Text("第 $chapterNo 章 · 做好 $done / ${segs.size} 段" +
                  // R433 · 章音频已拼好、中间小块按设置删过或清空时，格子里的
                  // hasAudio 数必然小于段数；不补这句就会被读成「还有一段没做」，
                  // 与章行「已完成 · 章音频」长期打架（删段后真机可见）。
                  if (chapterDone && done < segs.size)
-                     " · 章音频已拼好，缺的是留档小块" else "", fontSize = 12.sp,
+                     " · 整章已能听" else "", fontSize = 12.sp,
                 fontWeight = FontWeight.Bold, color = palette.text)
             Spacer(Modifier.weight(1f))
             // R401 · 暂停态（主按钮「继续制作」）不能再说「正在往下做」。
             // R443 · 制作中回看别的章：那一章没在跑，写「这章待续做」，
             // 不再和顶部「正在制作第 N 章」打架。
             Text(if (spaceFull) "空间不足"
-                 else if (!running) "已暂停 · 等续做"
-                 else if (!isLive) "这章待续做"
-                 else if (redoing > 0) "重做中 $redoing 段" else "正在往下做",
+                 else if (!running) "已暂停"
+                 else if (!isLive) "还没轮到"
+                 else if (redoing > 0) "重做 $redoing 段" else "正在做",
                 fontSize = 12.sp, color = HubSub)
         }
         Spacer(Modifier.height(4.dp))
@@ -2168,8 +2100,8 @@ private fun SegGridHead(
             // R401 · 旧图例是假的：写「已生成=紫」，实际 segCellColor 里
             // 已生成是 HubGood 绿、待生成是 HubGrey 灰。按真实色值改准，
             // 并去掉网格里根本不存在的「已删」态，不列没有的图例。
-            listOf("已生成" to HubGood, "合成中" to HubPrimary,
-                   "重做中" to HubWarn, "待生成" to HubGrey).forEach { (label, tint) ->
+            listOf("做好" to HubGood, "正在做" to HubPrimary,
+                   "要重做" to HubWarn, "还没做" to HubGrey).forEach { (label, tint) ->
                 Box(Modifier.size(9.dp).background(tint, RoundedCornerShape(2.dp)))
                 Text(label, fontSize = 11.sp, color = HubSub,
                     modifier = Modifier.padding(start = 3.dp, end = 10.dp))
@@ -2185,17 +2117,17 @@ private fun SegGridHead(
                 Spacer(Modifier.weight(1f))
                 TextButton(onClick = onAll, modifier = Modifier.height(40.dp),
                     contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)) {
-                    Text("全选已生成", fontSize = 12.sp, color = HubPrimary)
+                    Text("全选做好的", fontSize = 12.sp, color = HubPrimary)
                 }
                 TextButton(onClick = onTrial, modifier = Modifier.height(40.dp),
                     contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)) {
-                    Text("试听选中", fontSize = 12.sp, color = HubPrimary)
+                    Text("试听", fontSize = 12.sp, color = HubPrimary)
                 }
-                ActionChip("重做选中", onClick = onRedo, primary = true,
+                ActionChip("重做", onClick = onRedo, primary = true,
                     modifier = Modifier.height(40.dp))
                 TextButton(onClick = onDelete, modifier = Modifier.height(40.dp),
                     contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)) {
-                    Text("删除选中", fontSize = 12.sp, color = HubWarn)
+                    Text("删除", fontSize = 12.sp, color = HubWarn)
                 }
             }
         }
@@ -2331,39 +2263,35 @@ private fun ReaderPane(
     // 就是独立全屏 Pane，这层 fillMaxSize + 实底就是不许底下列表透上来。
     // 顺手补章进度与当前字号，翻页按钮给底色，正文区仍填满。
     Column(Modifier.fillMaxSize().background(HubCard)) {
-        Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onClose) { Text("‹ 目录") }
+        Row(Modifier.padding(start = 6.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onClose) { IconBack(palette.text) }
             Column(Modifier.weight(1f)) {
-                Text(ch.title, fontSize = 16.sp, fontWeight = FontWeight.Bold,
-                    maxLines = 1)
+                Text(ch.title, fontFamily = BrandFont, fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold, color = palette.text,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text("第 ${i + 1} / ${chapters.size} 章", fontSize = 12.sp, color = HubSub)
             }
-            Text("${size.toInt()}", fontSize = 12.sp, color = HubSub)
-            TextButton(onClick = {
-                size = (size - 1f).coerceIn(12f, 24f)
-                Prefs.setReaderFontScale(c, size)
-            }) { Text("A-") }
-            TextButton(onClick = {
-                size = (size + 1f).coerceIn(12f, 24f)
-                Prefs.setReaderFontScale(c, size)
-            }) { Text("A+") }
+            listOf("A−" to -1f, "A+" to 1f).forEach { (label, step) ->
+                Box(Modifier.padding(start = 6.dp).size(36.dp)
+                    .background(HubSoft, RoundedCornerShape(50))
+                    .clickable {
+                        size = (size + step).coerceIn(12f, 24f)
+                        Prefs.setReaderFontScale(c, size)
+                    },
+                    contentAlignment = Alignment.Center) {
+                    Text(label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                        color = HubPrimary)
+                }
+            }
         }
-        // R155 · 用户实证「进去读的话，这些文本应该可以复制」：裸 Text 长按没反应，
-        // 包 SelectionContainer 后长按选词 / 系统复制可用，滚动与字号按钮不受影响。
-        // R447 · 1.1.82 真机日志实证（12-07 00:57:23 主线程 Java 崩溃）：
-        // 外层一个 SelectionContainer 包住 LazyColumn 的多个 Text 时，
-        // foundation(BOM 2024.12.01) 给每段注册独立 selectable；滚动回收或跨段
-        // 拖选择手柄时 SelectionManager.getSelectionLayout 去 LongIntMap 查已回收
-        // 的 selectableId，直接抛 NoSuchElementException: Cannot find value for key 3。
-        // 改成每段一个独立容器：每个容器里只有一个可选项，id 不会失效，长按选词 /
-        // 段落内拖选 / 复制都还在；代价是不能一次跨多段连续拖选（如实写进更新记录）。
-        // listState 与 ReadingState 的段落位置口径一字不动，阅读进度不丢。
         LazyColumn(state = listState,
-            modifier = Modifier.weight(1f).padding(horizontal = 18.dp)) {
+            modifier = Modifier.weight(1f).padding(horizontal = 22.dp)) {
             items(body) { p ->
                 SelectionContainer {
-                    Text(p, fontSize = size.sp, lineHeight = (size * 1.7f).sp,
-                        modifier = Modifier.padding(bottom = 10.dp))
+                    Text(p, fontFamily = BrandFont, fontSize = size.sp,
+                        lineHeight = (size * 1.8f).sp, color = palette.text,
+                        modifier = Modifier.padding(bottom = 12.dp))
                 }
             }
         }
