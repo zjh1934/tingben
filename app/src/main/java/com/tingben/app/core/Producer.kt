@@ -77,13 +77,13 @@ object Producer {
         _resume.value = fixed.copy(done = real)
         _state.value = Progress(false, "上次中断", real, fixed.total, 0,
             if (t.phase == "blocked")
-                "《${fixed.title}》上次没能开始制作；请在任务页点「继续制作」重试。"
+                "《${fixed.title}》上次没能开始制作；请在首页点「接着做」重试。"
             else if (t.phase == "reconfirm")
                 "《${fixed.title}》重新分过章，旧任务不能接着用；请重新选章制作。"
             else if (why != null)
-                "上次做到《${fixed.title}》。$why，分段文字还留着，点「继续制作」接着做。"
+                "上次做到《${fixed.title}》。$why，分段文字还留着，点「接着做」接着做。"
             else
-                "上次做到《${fixed.title}》，已做好的块都留着。点「继续制作」从这接着跑，不用重算。")
+                "上次做到《${fixed.title}》，已做好的块都留着。点「接着做」从这接着跑，不用重算。")
         EventLog.log(EventLog.Kind.PIPELINE, "TASK_RESTORE",
             "book=${EventLog.safe(fixed.title)} phase=${fixed.phase} real=$real/${fixed.total}" +
                 (if (why != null) " invalidate=$why" else ""))
@@ -181,7 +181,7 @@ object Producer {
 
     /**
      * R284 · 暂停标记只该防「进程重启后自动把停掉的队列跑起来」（R213）。
-     * 用户在任务页主动点「继续制作」是明确意图，内存态与落盘态要一起清，
+     * 用户在任务页主动点「接着做」是明确意图，内存态与落盘态要一起清，
      * 否则 pumpQueue 仍被 queuePaused 挡住，排队项永远卡死。
      */
     fun unpauseQueue(c: Context) {
@@ -258,7 +258,7 @@ object Producer {
                     else -> "排队中"
                 }
                 // 手动停 / 失败 / 规则变过 / 队列暂停：都不自动跑，给「查看任务」，
-                // 由用户在任务页点「继续制作」（resumeTask）主动续这本。
+                // 由用户在任务页点「接着做」（resumeTask）主动续这本。
                 return if (paused || liveWhy != null)
                     PendingTask(live, ResumeAction.VIEW, liveLabel,
                         liveWhy ?: "队列已暂停")
@@ -298,9 +298,9 @@ object Producer {
 
     // 软件重新打开时调用：队列优先（用户要「队列里有任务就自动开始跑」），
     // 没有排队任务才处理崩溃中断的单本续跑。
-    // G1 之后只在弹窗里用户点「继续制作」时才被调，不再由 ON_RESUME 直接触发。
+    // G1 之后只在弹窗里用户点「接着做」时才被调，不再由 ON_RESUME 直接触发。
     fun autoResume(c: Context): String? {
-        // R412 · 冷启恢复弹窗点「继续制作」也是用户显式发起的电子书请求，同样拦。
+        // R412 · 冷启恢复弹窗点「接着做」也是用户显式发起的电子书请求，同样拦。
         BatteryGate.bookBlockReason(c)?.let { why ->
             EventLog.log(EventLog.Kind.PIPELINE, "BOOK_BATTERY_GATE",
                 "at=autoResume · " + BatteryGate.logLine(BatteryGate.snap(c)))
@@ -428,7 +428,7 @@ object Producer {
         // 就是空表，开局三帧全空 → 目录页转圈钉回第一章、下球退化成单球哨兵。
         // 八处停机出口都走 halted()，这里补上就等于八处同源。
         return Progress(false, "已停止", done, total, failed,
-            "已停在 $done/$total 段，已做好的都留着。点「继续制作」从这接着跑。",
+            "已停在 $done/$total 段，已做好的都留着。点「接着做」从这接着跑。",
             chapterProgress = _state.value.chapterProgress)
     }
 
@@ -580,7 +580,7 @@ object Producer {
      * 现在显式落 blocked 阶段并说清原因，finally 不再碰它。
      */
     /**
-     * R451 · 1.1.86 真机日志实证：点「继续制作」连崩三次。
+     * R451 · 1.1.86 真机日志实证：点「接着做」连崩三次。
      * 根因是 start() 先 ProduceService.begin()（startForegroundService），
      * 配置门控却放在 scope.launch { run() } 里面；base 模式没导入参考音频时
      * 12ms 内 abortBeforeStart → finally → finish() → stopService()，服务还没
@@ -1563,7 +1563,7 @@ object Producer {
             }
             if (h == 0L) {
                 EventLog.log(EventLog.Kind.PIPELINE, "PRODUCE_RESUME_FAIL",
-                    "seg=${i + 1} · 让路后模型没加载回来，已做段全留着，点继续制作接着做",
+                    "seg=${i + 1} · 让路后模型没加载回来，已做段全留着，点「接着做」就行",
                     level = EventLog.Level.WARN)
                 _state.value = halted(i, annotated.size, gateFails + synthFails)
                 setYielding(false)
@@ -1747,7 +1747,7 @@ object Producer {
                             stage = "没完成",
                             message = "第 ${i + 1} 段没生成声音（${SynthErrors.reason(lastCode, false)}）；" +
                                 "前面 ${stoppedHere.done} 段都留着，" +
-                                "点「继续制作」从这一段接着做，不会重算切分")
+                                "点「接着做」从这一段接着做，不会重算切分")
                         EventLog.log(EventLog.Kind.PIPELINE, "TTS_SEG_ABORT",
                             "seg=${i + 1} code=$lastCode kept=${stoppedHere.done}")
                         return
@@ -1982,7 +1982,7 @@ object Producer {
                 // 点下去第一段就再撞空间预算退出，用户以为「继续」坏了。改成可辨识态。
                 _state.value = Progress(false, "空间用完", _state.value.done, annotated.size,
                     gateFails + synthFails,
-                    "空间用完了，已做好 ${_state.value.done} 段并都留着；清出空间后再点「继续制作」",
+                    "空间用完了，已做好 ${_state.value.done} 段并都留着；清出空间后再点「接着做」",
                     chapterProgress = _state.value.chapterProgress)
                 EventLog.log(EventLog.Kind.PIPELINE, "STORAGE_PARTIAL_STOP",
                     "kept=${wavs.size} newly=$newlyWritten total=${annotated.size} free=$freeBytes")

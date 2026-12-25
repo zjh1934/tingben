@@ -326,13 +326,13 @@ object TaskResume {
         // R175 · P2-5：配置/系统原因「没开始」，不是手动停、也不是意外中断。
         // 明确拦住自动续跑，避免开软件反复弹窗、反复重试。
         if (t.phase == "blocked")
-            return "上次制作没能开始（${t.stage}），没自动续跑；在任务页点「继续制作」重试"
+            return "上次制作没能开始（${t.stage}），没自动续跑；在首页点「接着做」重试"
         if (t.phase == "stopped")
-            return "上次是你手动停的，没自动续跑；在任务页点「继续制作」"
+            return "上次是你手动停的，没自动续跑；在首页点「接着做」"
         if (t.phase != "interrupted")
             return "上次任务状态不是「中断」，没自动续跑"
         if (t.stage in listOf("没完成", "出错了", "已停止"))
-            return "上次没做完（${t.stage}），没自动续跑；在任务页点「继续制作」"
+            return "上次没做完（${t.stage}），没自动续跑；在首页点「接着做」"
         val book = BookStore.list(c).find { it.id == t.bookId }
             ?: return "这本书已从抽屉删掉，没法续跑"
         if (t.splitRule != SPLIT_RULE) {
@@ -347,7 +347,7 @@ object TaskResume {
             }
         }
         ModelStore.synthesisBlockReason(c)?.let { return "模型没齐（$it），没自动续跑" }
-        invalidationReason(c, t)?.let { return "$it，没自动续跑；请在任务页手动确认" }
+        invalidationReason(c, t)?.let { return "$it，没自动续跑；请打开这本书确认" }
         return null
     }
 

@@ -48,7 +48,7 @@ internal fun WorkPanel(c: Context, refresh: Int, onOpen: (String) -> Unit,
             val books = BookStore.list(c).map { it.id }.toSet()
             val ts = TaskResume.list(c).filter { it.bookId in books }
             val qs = TaskResume.queue(c).filter { it.bookId in books }
-            val real = if (st.running) emptyMap()
+            val real = if (st.running) emptyMap<String, Int>()
                        else ts.associate { it.bookId to TaskResume.realProgress(c, it) }
             val qp = Producer.queueState(c).second
             withContext(Dispatchers.Main) {
