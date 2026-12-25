@@ -30,7 +30,7 @@ class ProduceService : Service() {
         private var wakeLock: PowerManager.WakeLock? = null
 
         @Volatile private var lastBook = ""
-        @Volatile private var lastTitle = "听本 · 本地制作中"
+        @Volatile private var lastTitle = "书声 · 本地制作中"
         @Volatile private var lastText = "准备中…"
         @Volatile private var lastDone = 0
         @Volatile private var lastTotal = 0
@@ -69,7 +69,7 @@ class ProduceService : Service() {
         fun begin(c: Context, title: String, done: Int = 0, total: Int = 0): Boolean {
             val ctx = c.applicationContext
             lastBook = title
-            lastTitle = "听本 · 本地制作中"
+            lastTitle = "书声 · 本地制作中"
             lastText = "《$title》 · 准备中"
             lastStage = "准备中"
             lastDone = done.coerceAtLeast(0)
@@ -140,7 +140,7 @@ class ProduceService : Service() {
             val wasForeground = foreground
             finished = true
             foreground = false
-            lastTitle = "听本 · 任务已结束"
+            lastTitle = "书声 · 任务已结束"
             lastStage = stage
             lastDone = done
             lastTotal = total
@@ -277,7 +277,7 @@ class ProduceService : Service() {
         UiErrors.report(why)
         // 复用同一条停止链：写回 stopped、暂停队列、保留断点、释放唤醒锁
         Producer.onServiceTimeout(applicationContext, fgsType)
-        lastTitle = "听本 · 已到时长上限"
+        lastTitle = "书声 · 已到时长上限"
         lastStage = "已达时长上限"
         lastText = "《$lastBook》 · $lastDone/$lastTotal · $why"
         finished = true
@@ -357,7 +357,7 @@ private fun buildNotification(
         (chapterPct.coerceIn(0f, 1f) * 100f).toInt(), false)
     val b = Notification.Builder(c, "tingben_produce")
         .setContentTitle(title)
-        .setSmallIcon(com.tingben.app.R.mipmap.ic_launcher)
+        .setSmallIcon(com.tingben.app.R.drawable.ic_stat)
         .setOngoing(!final)
         .setOnlyAlertOnce(true)
         .setCategory(Notification.CATEGORY_PROGRESS)
@@ -370,9 +370,9 @@ private fun buildNotification(
         .setVisibility(Notification.VISIBILITY_PRIVATE)
         .setPublicVersion(
             Notification.Builder(c, "tingben_produce")
-                .setContentTitle("听本")
+                .setContentTitle("书声")
                 .setContentText("正在本地制作音频")
-                .setSmallIcon(com.tingben.app.R.mipmap.ic_launcher)
+                .setSmallIcon(com.tingben.app.R.drawable.ic_stat)
                 .build())
         .setContentIntent(open)
     if (!final) {

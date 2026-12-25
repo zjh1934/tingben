@@ -105,8 +105,8 @@ class ClipBallService : Service() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val b = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
             Notification.Builder(this, CHANNEL) else Notification.Builder(this)
-        return b.setSmallIcon(android.R.drawable.ic_media_play)
-            .setContentTitle("听本 · 剪贴板朗读球")
+        return b.setSmallIcon(com.tingben.app.R.drawable.ic_stat)
+            .setContentTitle("书声 · 剪贴板朗读球")
             .setContentText("点红色小喇叭读剪贴板 · 这里可关闭")
             .setContentIntent(open)
             .setOngoing(true)
@@ -149,8 +149,8 @@ class ClipBallService : Service() {
         // R436 · 两球共用同一套大小与不透明度口径，不再各写一个 56。
         val ball = OverlayLayoutPolicy.ballPx(this)
         val (dx0, dy) = OverlayLayoutPolicy.default(this, ball)
-        // R444 · 用户纠正：「那个红球不是听本的，是别的悬浮球」；并指出
-        // 听本的朗读球跟「跟进度的悬浮球」不能共存。R436 已去掉制作中把
+        // R444 · 用户纠正：「那个红球不是书声的，是别的悬浮球」；并指出
+        // 书声的朗读球跟「跟进度的悬浮球」不能共存。R436 已去掉制作中把
         // 朗读球 alpha 设 0 的主动互斥，但初始落点仍各写各的：R443 让进度球
         // 新建时读贴边 / 半隐藏，朗读球这里还固定用 default() 的右侧安全区，
         // 两球一个贴边一个不贴边，看着就像「不能共存」。现在同一套设置口径，

@@ -1,0 +1,50 @@
+name: 界面截图
+'on':
+  push:
+    branches:
+    - v2
+permissions:
+  contents: write
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+    - uses: actions/checkout@v4
+    - name: JDK 17
+      uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: '17'
+    - name: Android SDK 35 + CMake
+      run: "set +e\necho \"ANDROID_HOME=$ANDROID_HOME\"\nSM=\"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager\"\nif [ -x \"$SM\" ]; then\n  yes | \"$SM\" --licenses > /dev/null 2>&1\n  # 以前只装 platforms/build-tools，把 cmake;3.22.1 留给 AGP 在\n  # configureCMakeDebug 阶段自己下。sdkmanager 偶发拿到损坏 zip\n  # （Error on ZipFile unknown archive），Gradle 才炸，且报错看着像代码错。\n  # 这里显式预装并校验可执行文件，坏了就删包重装一次。\n  \"$SM\" --install \"platforms;android-35\" \"build-tools;35.0.0\" \"platform-tools\" \"cmake;3.22.1\" 2>&1 | tail -30\nfi\nCM=\"$ANDROID_HOME/cmake/3.22.1/bin/cmake\"\nif [ ! -x \"$CM\" ] || ! \"$CM\" --version >/dev/null 2>&1; then\n  echo \"::warning::cmake 3.22.1 包损坏或未装，清理后重试一次\"\n  rm -rf \"$ANDROID_HOME/cmake/3.22.1\"\n  \"$SM\" --install \"cmake;3.22.1\" 2>&1 | tail -30\nfi\n\"$CM\" --version | head -1\nls \"$ANDROID_HOME/platforms\" | tail -5\ntest -d \"$ANDROID_HOME/platforms/android-35\"\ntest -x \"$CM\"\n"
+    - name: Gradle 8.9
+      uses: gradle/actions/setup-gradle@v4
+      with:
+        gradle-version: '8.9'
+        cache-read-only: false
+    - name: 渲染页面截图
+      run: 'python3 scripts/make_changelog_asset.py
+
+        set -o pipefail
+
+        gradle testDebugUnitTest --tests com.tingben.app.ScreenshotTest --no-daemon --stacktrace 2>&1 | tee /tmp/shots.log
+
+        '
+    - name: 截图和日志推到 ui-shots 分支
+      if: always()
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: 'mkdir -p /tmp/out && cp app/build/shots/*.png /tmp/out/ 2>/dev/null || true
+
+        grep -nE "^e:|FAILED|Exception|Test.*FAIL|What went wrong|at com\.tingben" /tmp/shots.log | head -150 > /tmp/out/log.txt || true
+
+        tail -n 40 /tmp/shots.log >> /tmp/out/log.txt || true
+
+        cp app/build/test-results/testDebugUnitTest/*.xml /tmp/out/ 2>/dev/null || true
+
+        cd /tmp/out && git init -q && git checkout -qb ui-shots && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "shots ${GITHUB_SHA::7}"
+
+        git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ui-shots
+
+        '

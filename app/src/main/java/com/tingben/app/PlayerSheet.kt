@@ -57,18 +57,7 @@ private fun chromeAlpha(pull: Float): Float = (1f - pull * 1.6f).coerceIn(0f, 1f
 @Composable
 internal fun PlayerCover(tint: Color, coverSize: Dp, playing: Boolean = false) {
     Box(Modifier.size(coverSize), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.matchParentSize()) {
-            val w = size.width
-            val h = size.height
-            val cx = w / 2f
-            val cy = h / 2f
-            val sw = (w * 0.012f).coerceAtLeast(1.5f)
-            drawCircle(tint.copy(alpha = if (playing) 0.14f else 0.10f),
-                radius = w * 0.44f, center = Offset(cx, cy))
-            drawCircle(tint.copy(alpha = 0.18f), radius = w * 0.34f,
-                center = Offset(cx, cy), style = Stroke(width = sw))
-        }
-        IconMusicNote(tint, Modifier.size(coverSize * 0.54f))
+        BrandMark(if (playing) coverSize else coverSize * 0.94f)
     }
 }
 

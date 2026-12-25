@@ -479,7 +479,7 @@ internal fun App(incoming: String? = null, onConsumed: () -> Unit = {}) {
             raw == "player:" -> { playerOpen = true; scope.launch { sheetY.snapTo(0f) } }
             raw == "empty:" -> {
                 EventLog.log(EventLog.Kind.CRASH, "EXTERNAL_IMPORT_EMPTY", "收到分享但没拿到 Uri/文字")
-                Toast.makeText(ctx, "听本收到打开了，但对方没给文件；试试先在文件管理器里长按分享",
+                Toast.makeText(ctx, "书声收到打开了，但对方没给文件；试试先在文件管理器里长按分享",
                     Toast.LENGTH_LONG).show()
             }
             raw.startsWith("text:") -> {
@@ -625,7 +625,6 @@ internal fun App(incoming: String? = null, onConsumed: () -> Unit = {}) {
         gesturesEnabled = screen == Screen.LIBRARY,
         drawerContent = {
             AppDrawerSheet(
-                title = "",
                 onImport = {
                     openBookPicker()
                     scope.launch { drawerState.close() }
@@ -639,9 +638,7 @@ internal fun App(incoming: String? = null, onConsumed: () -> Unit = {}) {
                     refresh++
                     scope.launch { drawerState.close() }
                 },
-                surface = Card,
-                primary = Primary,
-                sub = Sub
+                surface = Bg
             ) {
                 // R328 · 抽屉里只挂书单，独立书架页和 compact 开关都撤了：
                 // 进度条、置顶、删除一个不少，导入失败提示与空态也真正生效。
@@ -679,7 +676,7 @@ internal fun App(incoming: String? = null, onConsumed: () -> Unit = {}) {
                 nav.push(Screen.SETTINGS)
                 refresh++
             },
-            surface = Card,
+            surface = Bg,
             primary = Primary,
             onBack = if (chrome.canBack) backAction else null,
             trailing = when (screen) {

@@ -4,7 +4,7 @@ package com.tingben.app.gateway
  * R375 · 手机端语音合成网关的单一常量真值。
  *
  * 与 contracts/gateway_contract.json 逐项对齐（scripts/r375_verify.py 静态核对）。
- * 决策真值在 方案/听本_手机端语音合成网关_方案研究.md 的「Phase 0 决策记录」，
+ * 决策真值在 方案/书声_手机端语音合成网关_方案研究.md 的「Phase 0 决策记录」，
  * 后续每轮必须回头对照，不许偷偷扩到云端、不许给 API 加音色参数、
  * 不许放开并发、不许另造合成链。
  *
@@ -58,9 +58,9 @@ internal object GatewayContract {
     /** 内置单文件网页：浏览器打开网关地址就能输文字、填 Token、播放 / 下载。 */
     val INDEX_HTML = """<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>听本 · 语音网关</title></head>
+<title>书声 · 语音网关</title></head>
 <body style="font:15px/1.6 system-ui;padding:24px;max-width:640px;margin:auto">
-<h2>听本语音网关</h2>
+<h2>书声语音网关</h2>
 <p>音色用的是这台手机上设好的预设，这里只填文字。</p>
 <textarea id="t" rows="4" style="width:100%;box-sizing:border-box">你好，这是一段测试文字。</textarea>
 <p>Token&nbsp;<input id="k" style="width:70%"></p>

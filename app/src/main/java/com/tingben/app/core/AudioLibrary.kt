@@ -36,7 +36,7 @@ object AudioLibrary {
         val cleaned = s.map { ch ->
             if (ch in "/\\:*?\"<>|\u0000\u0001" || ch.isISOControl()) '_' else ch
         }.joinToString("").trim().trim('.')
-        return cleaned.take(60).ifBlank { "听本" }
+        return cleaned.take(60).ifBlank { "书声" }
     }
 
     /**

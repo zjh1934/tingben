@@ -1,5 +1,11 @@
 package com.tingben.app
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import android.content.Context
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -217,116 +223,96 @@ internal fun InputReadScreen(c: Context, onBack: () -> Unit, onAdded: (String) -
     BackHandler(enabled = menuFor != null) { menuFor = null }
     BackHandler(enabled = selected.isNotEmpty() && menuFor == null) { selected = emptySet() }
 
-    Column(Modifier.fillMaxSize().background(Bg).padding(16.dp)) {
+    Column(Modifier.fillMaxSize().background(Bg).padding(horizontal = HiPagePad)) {
+        Spacer(Modifier.height(8.dp))
         if (importingBook) {
             Text("正在后台导入一本书…", fontSize = 12.sp, color = Sub,
-                modifier = Modifier.padding(bottom = 6.dp))
+                modifier = Modifier.padding(bottom = 8.dp))
         }
         if (modelMissing > 0) {
-            // R307 · 裸红字改成一条淡红胶囊，不再横在内容区最上面抢视线。
             Row(verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(HiChipRadius))
                     .background(Warn.copy(alpha = 0.10f))
-                    .padding(horizontal = 14.dp, vertical = 10.dp)) {
-                Text("还差 $modelMissing 份模型没导入", fontSize = 12.sp,
-                    color = Warn, modifier = Modifier.weight(1f))
-                TextButton(onClick = onModels) {
-                    Text("去导入 ›", fontSize = 12.sp, color = Primary)
+                    .clickable { onModels() }
+                    .padding(horizontal = 14.dp, vertical = 12.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text("还差 $modelMissing 份声音模型", fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold, color = Warn)
+                    Text("导入后才能合成", fontSize = HiCaptionSp, color = Sub)
                 }
+                Text("去导入 ›", fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                    color = Warn)
             }
+            Spacer(Modifier.height(10.dp))
         }
         if (!asHome) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(44.dp).clickable { onBack() },
                     contentAlignment = Alignment.Center) {
-                    IconBack(Primary)
+                    IconBack(palette.text)
                 }
-                Text("输入朗读", fontSize = HiTitleSp,
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                Text("输入朗读", style = MaterialTheme.typography.titleLarge,
                     color = palette.text)
                 Spacer(Modifier.weight(1f))
-                TextButton(onClick = onBack) { Text("关闭", fontSize = 12.sp, color = Sub) }
+                TextButton(onClick = onBack) { Text("关闭", fontSize = 13.sp, color = Sub) }
             }
             Spacer(Modifier.height(12.dp))
         }
-        // R307 · 主页重绘：输入区收成一张卡（标题 + 字数 + 正文 + 两枚胶囊）。
-        // 口径不变：贴一段 → 点合成 → 产物进下方留白列表，空槽位不写「还没有片段」。
         if (asHome && fullInput) {
-            Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 10.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Text("念点什么", fontSize = HiSectionSp,
-                    fontWeight = FontWeight.Bold, color = palette.text)
-                Spacer(Modifier.weight(1f))
-                Text("${text.length} 字", fontSize = HiCaptionSp, color = Sub)
-            }
+            Text("想听点什么？", fontFamily = BrandFont, fontSize = 26.sp,
+                fontWeight = FontWeight.Bold, color = palette.text,
+                modifier = Modifier.padding(top = 6.dp, bottom = 14.dp))
         }
-        if (fullInput) Box(Modifier.fillMaxWidth().fillMaxHeight(0.26f)
-            .clip(RoundedCornerShape(HiCardRadius))
-            .background(palette.card)
-            .border(1.dp, Line, RoundedCornerShape(HiCardRadius))) {
-            BasicTextField(
-                value = text, onValueChange = { text = it },
-                modifier = Modifier.fillMaxSize()
-                    .padding(16.dp).padding(bottom = 36.dp),
-                textStyle = TextStyle(fontSize = 14.sp, color = palette.text,
-                    lineHeight = 20.sp),
-                decorationBox = { inner ->
-                    Box(Modifier.fillMaxSize()) {
-                        if (text.isEmpty()) Text("粘贴或输入要念的正文",
-                            fontSize = 14.sp, color = Sub)
-                        inner()
+        val paste: () -> Unit = {
+            val got = clipboard.getText()?.text ?: ""
+            if (got.isNotBlank()) { text = got; inputForceExpand = true }
+            else Toast.makeText(c, "剪贴板里没有文字", Toast.LENGTH_SHORT).show()
+        }
+        if (fullInput) {
+            val shape = RoundedCornerShape(HiCardRadius)
+            Column(Modifier.fillMaxWidth().height(230.dp).clip(shape)
+                .background(palette.card).border(1.dp, Line, shape)) {
+                BasicTextField(
+                    value = text, onValueChange = { text = it },
+                    modifier = Modifier.fillMaxWidth().weight(1f)
+                        .padding(start = 18.dp, end = 18.dp, top = 16.dp),
+                    textStyle = TextStyle(fontSize = 16.sp, color = palette.text,
+                        lineHeight = 26.sp),
+                    cursorBrush = SolidColor(palette.primary),
+                    decorationBox = { inner ->
+                        Box(Modifier.fillMaxSize()) {
+                            if (text.isEmpty()) Text("粘贴或输入要念的文字",
+                                fontSize = 16.sp, color = Sub.copy(alpha = 0.75f))
+                            inner()
+                        }
                     }
-                }
-            )
-            Row(Modifier.align(Alignment.BottomEnd)
-                    .padding(end = 12.dp, bottom = 10.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.clip(RoundedCornerShape(18.dp))
-                    .background(palette.primarySoft)
-                    .clickable {
-                        val got = clipboard.getText()?.text ?: ""
-                        if (got.isNotBlank()) text = got
-                        else Toast.makeText(c, "剪贴板里没有文字",
-                            Toast.LENGTH_SHORT).show()
-                    }
-                    .padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    Text("粘贴", fontSize = 12.sp, color = Primary)
-                }
-                Spacer(Modifier.width(10.dp))
-                Box(Modifier.clip(RoundedCornerShape(18.dp))
-                    .background(palette.primarySoft)
-                    .clickable { text = "" }
-                    .padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    Text("清除", fontSize = 12.sp, color = Primary)
+                )
+                Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 10.dp, bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Text("${text.length} 字", fontSize = HiCaptionSp, color = Sub)
+                    Spacer(Modifier.weight(1f))
+                    if (text.isNotEmpty()) SoftPill("清空") { text = "" }
+                    Spacer(Modifier.width(8.dp))
+                    SoftPill("粘贴", paste)
                 }
             }
         } else {
-            // R313 · 一行紧凑入口：点开写新的一段，或直接把剪贴板贴进来。
-            // 与下方卡片同宽同圆角，看起来是「收起来的输入框」而不是第三条片段。
-            Row(Modifier.fillMaxWidth().height(52.dp)
-                .clip(RoundedCornerShape(HiCardRadius))
+            val shape = RoundedCornerShape(HiCardRadius)
+            Row(Modifier.fillMaxWidth().height(64.dp)
+                .clip(shape)
                 .background(palette.card)
-                .border(1.dp, Line, RoundedCornerShape(HiCardRadius))
+                .border(1.dp, Line, shape)
                 .clickable { inputForceExpand = true }
-                .padding(horizontal = 16.dp),
+                .padding(start = 18.dp, end = 10.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Text("＋ 念一段", fontSize = 14.sp, color = Primary,
-                    fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-                Text("粘贴", fontSize = 12.sp, color = Primary,
-                    modifier = Modifier.clip(RoundedCornerShape(14.dp))
-                        .background(palette.primarySoft)
-                        .clickable {
-                            val got = clipboard.getText()?.text ?: ""
-                            if (got.isNotBlank()) { text = got; inputForceExpand = true }
-                            else Toast.makeText(c, "剪贴板里没有文字",
-                                Toast.LENGTH_SHORT).show()
-                        }
-                        .padding(horizontal = 14.dp, vertical = 7.dp))
+                Text("写点什么，念给你听", fontSize = 15.sp, color = Sub,
+                    modifier = Modifier.weight(1f))
+                SoftPill("粘贴", paste)
             }
         }
         Spacer(Modifier.height(12.dp))
-        if (fullInput) Row(verticalAlignment = Alignment.CenterVertically) {
+        if (fullInput) {
             if (asHome) {
                 Button(enabled = text.isNotBlank(), onClick = {
                     if (text.isBlank()) {
@@ -339,9 +325,6 @@ internal fun InputReadScreen(c: Context, onBack: () -> Unit, onAdded: (String) -
                             Toast.LENGTH_LONG).show()
                         return@Button
                     }
-                    // R301 · 60 秒内同一段文字连点不再生成几条重复片段：
-                    // 1.1.32 真机日志 15:40:52~15:40:53 一秒内两条同 hash，
-                    // 每条都要等好几分钟。要换音色重做走长按菜单，不靠连点。
                     val recentSame = clips.any { old ->
                         System.currentTimeMillis() - old.createdAt < 60_000L &&
                             old.chars == text.length &&
@@ -357,14 +340,19 @@ internal fun InputReadScreen(c: Context, onBack: () -> Unit, onAdded: (String) -
                     refresh()
                     synth(item, snapshot, false)
                 },
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
-                    shape = RoundedCornerShape(HiCardRadius),
+                    modifier = Modifier.fillMaxWidth().height(54.dp),
+                    shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Primary, contentColor = palette.onPrimary,
                         disabledContainerColor = palette.primarySoft,
                         disabledContentColor = Sub)
-                ) { Text("▶  " + if (busy > 0) "再合成一段" else "合成这段",
-                    fontSize = 15.sp, fontWeight = FontWeight.Bold) }
+                ) {
+                    UiIconGlyph(UiIcon.PLAY,
+                        if (text.isNotBlank()) palette.onPrimary else palette.sub, 16.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Text(if (busy > 0) "再合成一段" else "合成朗读",
+                        fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                }
             } else {
                 Button(enabled = !adding, onClick = {
                     if (text.isBlank()) {
@@ -398,68 +386,42 @@ internal fun InputReadScreen(c: Context, onBack: () -> Unit, onAdded: (String) -
                         }
                     }
                 },
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
-                    shape = RoundedCornerShape(HiCardRadius)
-                ) { Text(if (adding) "正在加…" else "建书", fontSize = 15.sp,
+                    modifier = Modifier.fillMaxWidth().height(54.dp),
+                    shape = RoundedCornerShape(16.dp)
+                ) { Text(if (adding) "正在加…" else "建书", fontSize = 16.sp,
                     fontWeight = FontWeight.Bold) }
             }
         }
-
-        // R276 · 下方留白 = 片段常驻列表。每条前 10 字名 + 状态，点一下走播放条。
         if (asHome) {
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(22.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("合成好的音频", fontSize = 13.sp, color = Sub)
+                Text("最近合成", style = MaterialTheme.typography.titleMedium,
+                    color = palette.text)
                 Spacer(Modifier.weight(1f))
-                // R313 · 进度停在哪一眼看得见，别只靠悬浮球那个百分比猜
                 if (busy > 0) Text("还有 $busy 段在合成", fontSize = 12.sp, color = Warn)
             }
             Spacer(Modifier.height(10.dp))
             Box(Modifier.weight(1f)) {
                 if (clips.isEmpty()) {
-                    // R307 · 空槽位改成与真实条目同构的骨架：勾选位 / 两行文字 /
-                    // 播放位，一眼看得出这里以后放什么；仍不写「还没有片段」。
-                    Column(Modifier.fillMaxSize(),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        repeat(3) {
-                            Row(Modifier.fillMaxWidth().height(64.dp)
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(palette.card)
-                                .border(1.dp, Line, RoundedCornerShape(14.dp))
-                                .padding(horizontal = 16.dp),
-                                verticalAlignment = Alignment.CenterVertically) {
-                                Box(Modifier.size(20.dp)
-                                    .border(1.5.dp, Line, RoundedCornerShape(12.dp)))
-                                Spacer(Modifier.width(14.dp))
-                                Column(Modifier.weight(1f)) {
-                                    Box(Modifier.width(160.dp).height(12.dp)
-                                        .clip(RoundedCornerShape(6.dp))
-                                        .background(palette.sub.copy(alpha = 0.16f)))
-                                    Spacer(Modifier.height(8.dp))
-                                    Box(Modifier.width(96.dp).height(9.dp)
-                                        .clip(RoundedCornerShape(5.dp))
-                                        .background(palette.sub.copy(alpha = 0.10f)))
-                                }
-                                Box(Modifier.size(28.dp)
-                                    .border(1.5.dp, Line, RoundedCornerShape(14.dp)),
-                                    contentAlignment = Alignment.Center) {
-                                    // R313 · 空槽位不是渲染坏了的白框：淡播放位说明「以后这里能播」
-                                    UiIconGlyph(UiIcon.PLAY,
-                                        palette.sub.copy(alpha = 0.30f), glyphSize = 13.dp)
-                                }
-                            }
+                    Column(Modifier.fillMaxWidth().padding(top = 28.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(Modifier.size(64.dp).background(palette.primarySoft, CircleShape),
+                            contentAlignment = Alignment.Center) {
+                            UiIconGlyph(UiIcon.LISTEN, palette.primary, 28.dp)
                         }
+                        Spacer(Modifier.height(12.dp))
+                        Text("合成好的声音会放在这里", fontSize = 13.sp, color = Sub)
                     }
                 } else {
-                    // R285 · 片段多时最后一条要能完整滚出：列表在 weight(1f) 容器里，
-                    // 多选条与全局播放条各占一行，留 10dp 尾部余量，末条不贴边。
                     LazyColumn(
                         Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(bottom = 10.dp)
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        contentPadding = PaddingValues(bottom = 12.dp)
                     ) {
                         items(clips, key = { it.id }) { item ->
                             ClipRow(
                                 item = item,
+                                selecting = selected.isNotEmpty(),
                                 checked = item.id in selected,
                                 menuExpanded = menuFor == item.id,
                                 onToggle = {
@@ -483,7 +445,6 @@ internal fun InputReadScreen(c: Context, onBack: () -> Unit, onAdded: (String) -
                     }
                 }
             }
-            // R255 · 菜单弹着时底部条收起，两者不同时出现、不抢操作
             if (selected.isNotEmpty() && menuFor == null) {
                 MultiSelectBar(
                     count = selected.size,
@@ -523,11 +484,23 @@ internal fun InputReadScreen(c: Context, onBack: () -> Unit, onAdded: (String) -
     }
 }
 
-/** R276 · 一条首页片段：常驻勾 + 前 10 字名 + 状态 + 就地长按小菜单。 */
+/** 输入框里的小胶囊按钮。 */
+@Composable
+private fun SoftPill(label: String, onClick: () -> Unit) {
+    Box(Modifier.height(36.dp).clip(CircleShape)
+        .background(palette.primarySoft)
+        .clickable { onClick() }
+        .padding(horizontal = 16.dp),
+        contentAlignment = Alignment.Center) {
+        Text(label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Primary)
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun ClipRow(
     item: ClipLibrary.Item,
+    selecting: Boolean,
     checked: Boolean,
     menuExpanded: Boolean,
     onToggle: () -> Unit,
@@ -540,69 +513,71 @@ internal fun ClipRow(
 ) {
     val state = when {
         item.isRunning -> "合成中"
-        item.isDone -> "完成"
+        item.isDone -> "${item.chars} 字 · 点一下播放"
         item.reason.isNotBlank() -> "失败 · ${ClipLibrary.reasonText(item.reason)} · 可重做"
         else -> "失败 · 可重做"
     }
-    val tint = when {
-        item.isRunning -> Warn
-        item.isDone -> palette.primary
-        else -> palette.warn
-    }
+    val shape = RoundedCornerShape(16.dp)
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 64.dp)
-            // R313 · 与空槽位骨架同构：圆角卡片 + 描边，有片段就是「填进槽位」。
-            .clip(RoundedCornerShape(14.dp))
-            .background(palette.card)
-            .border(1.dp, Line, RoundedCornerShape(14.dp))
+        Modifier.fillMaxWidth().heightIn(min = 68.dp)
+            .clip(shape)
+            .background(if (checked) palette.primarySoft else palette.card)
+            .border(1.dp, if (checked) palette.primary else Line, shape)
             .combinedClickable(onClick = {
                 when {
+                    selecting -> onToggle()
                     item.isDone -> onPlay()
-                    !item.isRunning -> onRedo()   // 失败态点整行就重做，别点了没反应
+                    !item.isRunning -> onRedo()   // 失败态点整行就重做
                 }
             }, onLongClick = onMenu)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(start = 12.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        SelectBox(checked, modifier = Modifier.size(22.dp).clickable { onToggle() })
-        Spacer(Modifier.width(10.dp))
+        Box(Modifier.size(42.dp), contentAlignment = Alignment.Center) {
+            when {
+                selecting -> SelectBox(checked, modifier = Modifier.size(24.dp))
+                item.isRunning -> CircularProgressIndicator(
+                    modifier = Modifier.size(24.dp), strokeWidth = 2.dp, color = Warn)
+                item.isDone -> Box(Modifier.fillMaxSize()
+                    .background(palette.primarySoft, CircleShape),
+                    contentAlignment = Alignment.Center) {
+                    UiIconGlyph(UiIcon.PLAY, palette.primary, glyphSize = 16.dp)
+                }
+                else -> Box(Modifier.fillMaxSize()
+                    .background(palette.warn.copy(alpha = 0.12f), CircleShape),
+                    contentAlignment = Alignment.Center) {
+                    Text("!", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = palette.warn)
+                }
+            }
+        }
+        Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(item.name, fontSize = 13.sp, color = palette.text,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(state, fontSize = 12.sp, color = tint)
+            Text(item.name, fontSize = 14.sp, fontWeight = FontWeight.Medium,
+                color = palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.height(3.dp))
+            Text(state, fontSize = 12.sp, maxLines = 2,
+                color = if (item.isDone) palette.sub else palette.warn)
         }
-        when {
-            item.isDone -> Box(Modifier.size(36.dp).clickable { onPlay() },
-                contentAlignment = Alignment.Center) {
-                UiIconGlyph(UiIcon.PLAY, palette.primary, glyphSize = 18.dp)
+        Box {
+            IconButton(onClick = onMenu) {
+                Canvas(Modifier.size(18.dp).semantics { contentDescription = "更多操作" }) {
+                    for (i in 0..2) drawCircle(palette.sub, radius = size.width * 0.09f,
+                        center = Offset(size.width / 2f, size.height * (0.2f + 0.3f * i)))
+                }
             }
-            // R313 · 合成中给转圈，别让用户盯着「合成中」三个字猜是不是卡住
-            item.isRunning -> CircularProgressIndicator(
-                modifier = Modifier.size(22.dp), strokeWidth = 2.dp, color = Warn)
-            else -> Box(Modifier.clip(RoundedCornerShape(14.dp))
-                .background(palette.warn.copy(alpha = 0.12f))
-                .clickable { onRedo() }
-                .padding(horizontal = 12.dp, vertical = 7.dp)) {
-                Text("重做", fontSize = 12.sp, color = palette.warn)
+            DropdownMenu(expanded = menuExpanded, onDismissRequest = onDismissMenu) {
+                DropdownMenuItem(text = { Text("多选", fontSize = 14.sp) },
+                    onClick = { onDismissMenu(); onToggle() })
+                if (item.isDone) {
+                    DropdownMenuItem(text = { Text("播放", fontSize = 14.sp) },
+                        onClick = { onDismissMenu(); onPlay() })
+                    DropdownMenuItem(text = { Text("导出", fontSize = 14.sp) },
+                        onClick = onExport)
+                }
+                DropdownMenuItem(text = { Text("重做", fontSize = 14.sp) }, onClick = onRedo)
+                DropdownMenuItem(text = { Text("删除", fontSize = 14.sp,
+                    color = palette.warn) }, onClick = onDelete)
             }
-        }
-        DropdownMenu(expanded = menuExpanded, onDismissRequest = onDismissMenu) {
-            // R313 · 先亮出是哪一条、什么状态，再给操作；播放是主操作、删除是危险操作
-            DropdownMenuItem(enabled = false, onClick = { },
-                text = { Text("${item.name} · $state", fontSize = 12.sp,
-                    color = Sub, maxLines = 1, overflow = TextOverflow.Ellipsis) })
-            DropdownMenuItem(text = { Text("勾选此条", fontSize = 13.sp) },
-                onClick = { onDismissMenu(); onToggle() })
-            if (item.isDone) {
-                DropdownMenuItem(text = { Text("播放", fontSize = 13.sp,
-                    color = Primary, fontWeight = FontWeight.Bold) },
-                    onClick = { onDismissMenu(); onPlay() })
-                DropdownMenuItem(text = { Text("导出", fontSize = 13.sp) },
-                    onClick = onExport)
-            }
-            DropdownMenuItem(text = { Text("重做", fontSize = 13.sp) }, onClick = onRedo)
-            DropdownMenuItem(text = { Text("删除", fontSize = 13.sp,
-                color = palette.warn) }, onClick = onDelete)
         }
     }
 }

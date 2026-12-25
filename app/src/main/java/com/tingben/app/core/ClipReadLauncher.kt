@@ -119,8 +119,8 @@ object ClipReadLauncher {
             val b = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
                 Notification.Builder(c, CHANNEL) else Notification.Builder(c)
             val n = b
-                .setSmallIcon(android.R.drawable.ic_media_play)
-                .setContentTitle("听本 · 读取剪贴板")
+                .setSmallIcon(com.tingben.app.R.drawable.ic_stat)
+                .setContentTitle("书声 · 读取剪贴板")
                 .setContentText("点一下，把刚复制的文字读出来")
                 .setContentIntent(pi)
                 .setAutoCancel(true)

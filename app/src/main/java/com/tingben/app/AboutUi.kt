@@ -44,7 +44,7 @@ import java.io.File
 import java.security.MessageDigest
 
 /**
- * R408 · 「关于听本」页。三路调研综合定案：
+ * R408 · 「关于书声」页。三路调研综合定案：
  *  · 抽屉里那枚「v1.1.62」不再是「一次性跳浏览器」，而是一个入口；
  *  · 页内全部信息本地可生成，无网、无浏览器也能读完；
  *  · 检查更新只读 jsdelivr 上的公开 atom（UpdateChecker），手动触发 / 24h 节流；
@@ -69,7 +69,7 @@ private fun versionCodeOf(c: Context): Long = try {
 
 /** 复制/分享内容的唯一出口：纯文本键值对，隐私白名单写死在这里。 */
 private fun diagnostics(c: Context): String = buildString {
-    append("听本 ").append(BuildConfig.VERSION_NAME)
+    append("书声 ").append(BuildConfig.VERSION_NAME)
         .append(" (").append(versionCodeOf(c)).append(") ")
         .append(if (BuildConfig.DEBUG) "debug" else "release").append('\n')
     append("git:").append(BuildConfig.GIT_HASH)
@@ -225,7 +225,7 @@ internal fun AboutScreen(c: Context, onClose: () -> Unit) {
                             AboutBackGlyph(p.primary)
                         }
                         Spacer(Modifier.width(4.dp))
-                        Text("关于听本", fontSize = HiTitleSp,
+                        Text("关于书声", fontSize = HiTitleSp,
                             fontWeight = FontWeight.Bold, color = p.text)
                     }
                     Box(Modifier.fillMaxWidth().height(1.dp)

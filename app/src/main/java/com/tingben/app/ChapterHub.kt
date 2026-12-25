@@ -21,6 +21,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.border
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -1005,9 +1007,13 @@ internal fun ChapterHubScreen(
             // R315 · 图 10/11/15 里两条裸进度条谁也认不出是哪根：各补一行
             // 极短标签（消歧义，不是说明文），右侧给百分比；条高收细一点，
             // 点整块滚到制作章照旧，数据源一根没动。
-            Column(Modifier.fillMaxWidth().background(HubCard)
-                .padding(horizontal = 14.dp, vertical = 6.dp)
-                .clickable { scrollToMaking() }) {
+            Column(Modifier.fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 8.dp)
+                .clip(RoundedCornerShape(HiCardRadius))
+                .background(HubCard)
+                .border(1.dp, HubLine, RoundedCornerShape(HiCardRadius))
+                .clickable { scrollToMaking() }
+                .padding(horizontal = 16.dp, vertical = 14.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text("整本制作 · 全部段", fontSize = 12.sp, color = palette.text)
                     Spacer(Modifier.weight(1f))
@@ -1076,9 +1082,9 @@ internal fun ChapterHubScreen(
                     color = HubPrimary, maxLines = 1)
                 Spacer(Modifier.height(4.dp))
             }
-            Row(Modifier.fillMaxWidth().background(HubCard)
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            Row(Modifier.fillMaxWidth()
+                .padding(start = 14.dp, end = 14.dp, bottom = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 HubActChip(primaryLabel, if (bookRunning) HubWarn else palette.onPrimary,
                     if (bookRunning) HubWarn.copy(alpha = 0.12f) else HubPrimary,
@@ -1869,7 +1875,8 @@ private fun ChapterRow(
     Box(Modifier.fillMaxWidth()) {
     Column(Modifier.fillMaxWidth()) {
         Row(
-            Modifier.fillMaxWidth().height(52.dp)
+            Modifier.fillMaxWidth().heightIn(min = 60.dp)
+                .background(if (r.mark == ChapterMark.MAKING) HubSoft else Color.Transparent)
                 .pointerInput(r.index, multi, checked) {
                     // R264 · 只留长按菜单，点章名不再切换展开/收起
                     // R343 · 中间态章例外：没拼没转码之前，点章名就摊开这一章的
@@ -1891,8 +1898,8 @@ private fun ChapterRow(
                 ChapterMark.SCOPED -> HubPrimary.copy(alpha = 0.42f)
                 ChapterMark.PLAIN -> Color.Transparent
             }
-            Box(Modifier.width(3.dp).height(52.dp).background(markColor))
-            Spacer(Modifier.width(8.dp))
+            Box(Modifier.width(4.dp).height(32.dp).background(markColor, RoundedCornerShape(50)))
+            Spacer(Modifier.width(6.dp))
             // R169 · 真机截图（1.1.5 浅色）：103 章整列几乎看不见。HubGrey 对白卡
             // 只有 1.74~1.85:1，远低于 4.5:1。R167 把「浅色保留灰字层级」当层级，
             // 实际是读不了。深浅两色统一 palette.text（浅色近黑 / 深色纯白），
@@ -1906,8 +1913,8 @@ private fun ChapterRow(
             // R362 · 两行章名区：状态短标签放第二行，不抢章名的横向宽度。
             // 只有「制作中」加粗，其余保持 R169 的统一字色与常规字重。
             Column(Modifier.weight(1f)) {
-                Text("${r.index + 1}. ${r.title}", fontSize = 14.sp, maxLines = 1,
-                    color = palette.text,
+                Text("${r.index + 1}. ${r.title}", fontSize = 15.sp, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis, color = palette.text,
                     fontWeight = if (r.mark == ChapterMark.MAKING)
                         FontWeight.Bold else FontWeight.Normal)
                 val markLabel = when (r.mark) {
@@ -1996,7 +2003,7 @@ private fun ChapterRow(
                 Text(status, fontSize = 12.sp, color = HubSub)
             } })
         if (r.audio != null || r.playable) {
-            DropdownMenuItem(text = { Text("试听本章", fontSize = 13.sp) },
+            DropdownMenuItem(text = { Text("试书声章", fontSize = 13.sp) },
                 onClick = { onDismissMenu(); onListen() })
         }
         DropdownMenuItem(
@@ -2029,7 +2036,7 @@ private fun EyeIcon(tint: Color) {
     }
 }
 
-/** 代码绘制的耳机：听本章。 */
+/** 代码绘制的耳机：书声章。 */
 @Composable
 private fun HeadphoneIcon(tint: Color) {
     Canvas(modifier = Modifier.size(18.dp)) {
@@ -2075,7 +2082,7 @@ private fun MergeChapterFooter(label: String, status: String,
                 .padding(horizontal = 14.dp),
                 contentAlignment = Alignment.Center) {
                 Text(label, fontSize = HiSectionSp, fontWeight = FontWeight.Bold,
-                    color = if (enabled) Color.White else HubSub)
+                    color = if (enabled) palette.onPrimary else HubSub)
             }
         }
     }
@@ -2095,15 +2102,15 @@ private fun RowScope.HubActChip(
     label: String, fg: Color, bg: Color, enabled: Boolean, onClick: () -> Unit,
     sub: String = ""
 ) {
-    Box(Modifier.weight(1f).height(44.dp)
-        .clip(RoundedCornerShape(12.dp))
+    Box(Modifier.weight(1f).height(54.dp)
+        .clip(RoundedCornerShape(16.dp))
         .background(if (enabled) bg else HubLine)
         .clickable(enabled = enabled) { onClick() },
         contentAlignment = Alignment.Center) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 3.dp),
             horizontalAlignment = Alignment.CenterHorizontally) {
             Text(label, modifier = Modifier.fillMaxWidth(),
-                textAlign = TextAlign.Center, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center, fontSize = 14.sp, fontWeight = FontWeight.Bold,
                 color = if (enabled) fg else HubSub, maxLines = 1,
                 softWrap = false, overflow = TextOverflow.Ellipsis)
             if (sub.isNotBlank()) {
@@ -2413,6 +2420,7 @@ internal fun MiniPlayBar(
     // 上扒也只在把手那一带给反馈，不再出现「扒的位置和小横条打架」。
     var dragging by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)
+        .shadow(8.dp, RoundedCornerShape(HiCardRadius))
         .background(HubCard, RoundedCornerShape(HiCardRadius))
         // R272 / R332 · 上扒只挂这条小栏本身，不铺到外层页面免得抢列表滚动。
         // 净位移双向累计：往上扒加、往回带减，跟手不再只增不减。
@@ -2428,17 +2436,17 @@ internal fun MiniPlayBar(
                 }
             )
         }
-        .padding(horizontal = 12.dp, vertical = 10.dp)) {
+        .padding(start = 12.dp, end = 10.dp, top = 4.dp, bottom = 12.dp)) {
         // R319 / R332 · 顶部把手不再是纯装饰：按住这一带往上扒就是展开，
         // 拖起来变色变长，和全屏页顶部那条收起把手上下呼应。
-        Box(Modifier.fillMaxWidth().height(20.dp),
+        Box(Modifier.fillMaxWidth().height(14.dp),
             contentAlignment = Alignment.Center) {
             Box(Modifier.width(if (dragging) 48.dp else 36.dp).height(4.dp)
                 .background(if (dragging) HubPrimary else HubLine, RoundedCornerShape(50)))
         }
         Row(Modifier.fillMaxWidth().clickable { onExpand() },
             verticalAlignment = Alignment.CenterVertically) {
-            PlayerCover(HubPrimary, 44.dp, st.isPlaying)
+            PlayerCover(HubPrimary, 46.dp, st.isPlaying)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(st.label.ifBlank { "未在播放" }, fontSize = 13.sp, maxLines = 1,
@@ -2467,9 +2475,9 @@ internal fun MiniPlayBar(
                 IconSkip(false, HubPrimary, Modifier.size(18.dp))
             }
             IconButton(onClick = { PlayQueue.toggle() },
-                modifier = Modifier.size(36.dp)
+                modifier = Modifier.size(44.dp)
                     .background(HubPrimary, RoundedCornerShape(50))) {
-                IconPlayPause(st.isPlaying, palette.onPrimary, Modifier.size(18.dp))
+                IconPlayPause(st.isPlaying, palette.onPrimary, Modifier.size(20.dp))
             }
             IconButton(onClick = { PlayQueue.next() }, modifier = Modifier.size(34.dp)) {
                 IconSkip(true, HubPrimary, Modifier.size(18.dp))

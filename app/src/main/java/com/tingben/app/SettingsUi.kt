@@ -259,35 +259,30 @@ internal fun SettingsSection(
     collapsible: Boolean = true,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth().padding(bottom = HiSectionGap),
-        shape = RoundedCornerShape(HiCardRadius),
-        colors = CardDefaults.cardColors(containerColor = palette.card),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    ) {
-        Column(Modifier.fillMaxWidth()
-            .padding(horizontal = HiPagePad, vertical = 12.dp)) {
-            Row(
-                Modifier.fillMaxWidth()
-                    .let { if (collapsible) it.clickable { onToggle(!open) } else it }
-                    .semantics { contentDescription = "$title · $badge" },
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                // 代码画的主色竖条，替代原来的彩色徽标框
-                Box(Modifier.size(width = 3.dp, height = 16.dp)
-                    .background(Primary, RoundedCornerShape(2.dp)))
-                Spacer(Modifier.width(9.dp))
-                Text(title, fontWeight = FontWeight.Bold, fontSize = HiSectionSp,
-                    color = Primary, modifier = Modifier.weight(1f))
-                if (collapsible) {
-                    Text(if (open) "收起 ⌃" else "展开 ›", fontSize = HiCaptionSp,
-                        color = Sub.copy(alpha = HiHairAlpha))
-                }
+    val shape = RoundedCornerShape(HiCardRadius)
+    val header: @Composable () -> Unit = {
+        Row(
+            Modifier.fillMaxWidth()
+                .let { if (collapsible) it.clickable { onToggle(!open) } else it }
+                .semantics { contentDescription = "$title · $badge" }
+                .padding(vertical = if (collapsible) 12.dp else 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(title, fontWeight = FontWeight.SemiBold, fontSize = HiSectionSp,
+                color = if (collapsible) palette.text else palette.sub,
+                modifier = Modifier.weight(1f))
+            if (collapsible) {
+                Text(if (open) "收起 ⌃" else "展开 ›", fontSize = HiCaptionSp, color = Primary)
             }
-            if (!collapsible || open) {
-                Spacer(Modifier.height(8.dp))
-                content()
-            }
+        }
+    }
+    Column(Modifier.fillMaxWidth().padding(bottom = HiSectionGap)) {
+        if (!collapsible) Box(Modifier.padding(horizontal = 6.dp)) { header() }
+        Column(Modifier.fillMaxWidth().clip(shape).background(palette.card)
+            .border(1.dp, palette.line, shape)
+            .padding(horizontal = 14.dp, vertical = 4.dp)) {
+            if (collapsible) header()
+            if (!collapsible || open) content()
         }
     }
 }
@@ -506,7 +501,7 @@ internal fun SettingsScreen(c: Context, refresh: Int, onModels: () -> Unit,
                     }
                 }
                 // R417 · 用户点名：顶部卡下面这两行是重复的调试信息——
-                // 「模型已就绪」已经说了份数齐，抽屉点版本号进「关于听本」
+                // 「模型已就绪」已经说了份数齐，抽屉点版本号进「关于书声」
                 // 有版本与构建信息（R408），这里再摆一遍纯占地方。
                 // 缺件清单是有用的引导，保留：只有没齐时才显示。
                 if (missing.isNotEmpty()) {
@@ -844,7 +839,7 @@ internal fun SettingsScreen(c: Context, refresh: Int, onModels: () -> Unit,
                 }
             }
             // R436 · 用户口径：上传日志归到「导出日志」这一块，跟「一键复制摘要 /
-            // 导出完整 .md」同一处，不再藏在「版本 → 关于听本」里。卡片自带状态机，
+            // 导出完整 .md」同一处，不再藏在「版本 → 关于书声」里。卡片自带状态机，
             // 仍是唯一手动发起点；唯一改动是位置，上传链路一字未动。
             Spacer(Modifier.height(8.dp))
             LogUploadCard(c)

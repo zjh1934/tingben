@@ -1,6 +1,13 @@
 package com.tingben.app
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.background
@@ -117,8 +124,35 @@ private fun GearIcon(tint: Color) {
     }
 }
 
+/** 品牌标记：和桌面图标同一张矢量图。 */
 @Composable
-@OptIn(ExperimentalFoundationApi::class)
+internal fun BrandMark(size: Dp) {
+    Box(
+        Modifier.size(size).clip(RoundedCornerShape(size * 0.28f))
+            .background(Brush.linearGradient(listOf(Color(0xFF3B678F), Color(0xFF1D3550)))),
+        contentAlignment = Alignment.Center
+    ) {
+        Image(painterResource(R.drawable.ic_launcher_art), contentDescription = null,
+            modifier = Modifier.requiredSize(size * 1.5f))
+    }
+}
+
+/** 书架入口：两本立着、一本斜靠，比「☰」更说得清点开是什么。 */
+@Composable
+private fun ShelfIcon(tint: Color) {
+    Canvas(Modifier.size(22.dp).semantics { contentDescription = "打开书架" }) {
+        val w = size.width; val h = size.height
+        val sw = 2.dp.toPx()
+        fun ln(x1: Float, y1: Float, x2: Float, y2: Float) =
+            drawLine(tint, Offset(w * x1, h * y1), Offset(w * x2, h * y2),
+                strokeWidth = sw, cap = StrokeCap.Round)
+        ln(0.14f, 0.16f, 0.14f, 0.84f)
+        ln(0.40f, 0.30f, 0.40f, 0.84f)
+        ln(0.62f, 0.20f, 0.88f, 0.84f)
+    }
+}
+
+@Composable
 internal fun AppTopBar(
     spec: ChromeSpec,
     onMenu: () -> Unit,
@@ -127,39 +161,37 @@ internal fun AppTopBar(
     surface: Color,
     primary: Color,
     onBack: (() -> Unit)? = null,
-    // R226 · 二级页可把操作挂到书名同一排的右侧，不再单独占一行。
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
-    // R370 · 顶栏是「导航层」，内容是「信息层」：统一留白、标题提一级，
-    // 底下补一根极淡发丝线。所有页面共用这一处，不再各页各调 padding。
-    Column(Modifier.fillMaxWidth().background(surface)) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = HiPagePad, vertical = 10.dp),
+        Modifier.fillMaxWidth().background(surface).heightIn(min = 60.dp)
+            .padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (spec.canBack && onBack != null) {
-            IconButton(onClick = onBack) { BackChevron(primary) }
+            IconButton(onClick = onBack) { BackChevron(palette.text) }
         }
-        // R272 · ☰ 打开的是书抽屉，只在首页出现；进到书里/任务/设置不再挂它。
         if (spec.showMenu) {
-            IconButton(onClick = onMenu) {
-                Text("☰", fontSize = 20.sp, color = primary)
-            }
+            IconButton(onClick = onMenu) { ShelfIcon(primary) }
         }
-        // R164 · 首页不显示品牌名（「听本」是画蛇添足），二级页仍显示页面名。
+        Spacer(Modifier.width(4.dp))
         if (spec.title.isNotEmpty()) {
-            // R243 · 书名太长向左滚动，不换行把顶栏撑宽 / 不压掉右侧按钮
             Text(
                 spec.title,
-                fontSize = HiTitleSp,
-                fontWeight = FontWeight.Bold,
-                color = primary,
+                style = MaterialTheme.typography.titleLarge,
+                color = palette.text,
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f).basicMarquee()
             )
         } else {
+            if (spec.showMenu) {
+                BrandMark(30.dp)
+                Spacer(Modifier.width(10.dp))
+                Text("书声", fontFamily = BrandFont, fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold, color = palette.text)
+            }
             Spacer(Modifier.weight(1f))
         }
         if (spec.showSettings) {
@@ -168,16 +200,11 @@ internal fun AppTopBar(
         if (spec.showImport) {
             Button(
                 onClick = onImport,
-                shape = RoundedCornerShape(14.dp),
-                contentPadding = PaddingValues(horizontal = 15.dp, vertical = 7.dp)
-            ) {
-                Text("＋", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-            }
+                shape = RoundedCornerShape(HiChipRadius),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+            ) { Text("导入", fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
         }
         trailing()
-    }
-    Box(Modifier.fillMaxWidth().height(1.dp)
-        .background(palette.line.copy(alpha = HiHairAlpha)))
     }
 }
 
@@ -257,107 +284,64 @@ internal fun PlayIcon(tint: Color, label: String = "继续",
     }
 }
 
-/** R357 · 代码自绘的「外链」小图标：方框 + 右上角箭头。
- *  不拿一个放大汉字或字符冒充图标，与设置页前导图标同一套路子。 */
 @Composable
-private fun RepoLinkGlyph(tint: Color) {
-    Canvas(Modifier.size(16.dp)) {
-        val s = size.width
-        val sw = s * 0.09f
-        fun ln(x1: Float, y1: Float, x2: Float, y2: Float) =
-            drawLine(tint, Offset(s * x1, s * y1), Offset(s * x2, s * y2),
-                strokeWidth = sw, cap = StrokeCap.Round)
-        // 方框（右上角留口给箭头）
-        ln(0.20f, 0.46f, 0.20f, 0.80f)
-        ln(0.20f, 0.80f, 0.54f, 0.80f)
-        ln(0.54f, 0.80f, 0.54f, 0.56f)
-        // 右上斜出的箭头
-        ln(0.46f, 0.54f, 0.82f, 0.18f)
-        ln(0.60f, 0.18f, 0.82f, 0.18f)
-        ln(0.82f, 0.18f, 0.82f, 0.40f)
+private fun DrawerFootButton(label: String, desc: String, mod: Modifier,
+                             icon: UiIcon?, onClick: () -> Unit) {
+    Row(
+        mod.height(46.dp).clip(RoundedCornerShape(HiChipRadius))
+            .background(palette.card)
+            .border(1.dp, palette.line, RoundedCornerShape(HiChipRadius))
+            .clickable { onClick() }
+            .semantics { contentDescription = desc },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center
+    ) {
+        if (icon != null) {
+            UiIconGlyph(icon, palette.primary, 18.dp)
+            Spacer(Modifier.width(8.dp))
+        }
+        Text(label, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = palette.text)
     }
 }
 
 @Composable
 internal fun AppDrawerSheet(
-    title: String,
     onImport: () -> Unit,
     onSettings: () -> Unit,
     surface: Color,
-    primary: Color,
-    sub: Color,
     content: @Composable () -> Unit
 ) {
-    // R408 · 版本号不再是「一次性跳浏览器」：点它进「关于听本」页。
-    // 外链、检查更新、诊断、发版说明、兜底面板全在那一页里，抽屉只负责开门。
     var showAbout by remember { mutableStateOf(false) }
     ModalDrawerSheet(
-        modifier = Modifier.requiredWidth(272.dp),
+        modifier = Modifier.requiredWidth(308.dp),
         drawerContainerColor = surface
     ) {
-        Column(Modifier.fillMaxSize().padding(vertical = 12.dp)) {
-            // R243 · 抽屉顶上「我的书」是废话，标题为空就整行不渲染
-            if (title.isNotEmpty()) {
-                Text(title, fontSize = HiSectionSp, fontWeight = FontWeight.Bold,
-                    color = primary,
-                    modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 10.dp))
+        Column(Modifier.fillMaxSize().padding(top = 14.dp, bottom = 8.dp)) {
+            Row(Modifier.padding(horizontal = 18.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                BrandMark(44.dp)
+                Spacer(Modifier.width(12.dp))
+                Column {
+                    Text("书声", fontFamily = BrandFont, fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold, color = palette.text)
+                    Text("把书念给你听", fontSize = HiCaptionSp, color = palette.sub)
+                }
             }
-            // R230 · 导入独占一排，不再跟标题挤同一行
+            Spacer(Modifier.height(16.dp))
             Button(
                 onClick = onImport,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp).height(48.dp),
                 shape = RoundedCornerShape(HiChipRadius)
-            ) {
-                Text("＋ 导入一本书", fontSize = HiSectionSp)
-            }
-            // R430 · 抽屉只做导航层级，不再是一整块书单直接顶到底部按钮：
-            // 上面「书架」是内容段，下面「全局」是目的地段，两段各自有小标题。
-            Text("书架", fontSize = 12.sp, color = sub,
-                modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 6.dp))
+            ) { Text("＋  导入一本书", fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
             Box(Modifier.weight(1f)) { content() }
-            // R430 · 「全局」段：设置是主目的地，关于/版本是次要信息入口。
-            // 两个小标题把三段（标题+导入 / 书架 / 全局）分开，抽屉层级一眼可数。
-            Text("全局", fontSize = 12.sp, color = sub,
-                modifier = Modifier.padding(horizontal = 16.dp).padding(top = 10.dp, bottom = 6.dp))
-            // R357 / R408 · 设置与版本号同一行、各占一半宽，44dp 视觉令牌守恒。
-            // R408 起点版本号进「关于听本」页：不再把唯一出口押在外部浏览器上，
-            // 无浏览器机型也不会再被一句无法操作的提示挡在门外。
-            // 项目主页外链降级为关于页内一行，失败走复制/重试/分享/诊断兜底面板。
-            Box(Modifier.fillMaxWidth().height(1.dp)
-                .background(sub.copy(alpha = 0.18f)))
             val ctx = androidx.compose.ui.platform.LocalContext.current
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(Modifier.weight(1f).height(44.dp)
-                    .background(primary.copy(alpha = 0.18f), RoundedCornerShape(HiChipRadius))
-                    .clickable { onSettings() }
-                    .semantics { contentDescription = "打开设置，进入设置首页" }
-                    .padding(horizontal = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center) {
-                    UiIconGlyph(UiIcon.SETTINGS, primary, 18.dp)
-                    Spacer(Modifier.width(8.dp))
-                    Text("设置", fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                        color = primary)
-                    // R430 · 主目的地带进级箭头，与右侧「关于/版本」信息入口分清层级
-                    Spacer(Modifier.width(4.dp))
-                    Text("›", fontSize = 14.sp, color = primary)
-                }
-                Row(Modifier.weight(1f).height(44.dp)
-                    .background(primary.copy(alpha = 0.06f), RoundedCornerShape(HiChipRadius))
-                    .clickable { showAbout = true }
-                    .semantics {
-                        contentDescription = "关于听本，版本 " +
-                            com.tingben.app.BuildConfig.VERSION_NAME
-                    }
-                    .padding(horizontal = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center) {
-                    RepoLinkGlyph(primary)
-                    Spacer(Modifier.width(6.dp))
-                    Text("v" + com.tingben.app.BuildConfig.VERSION_NAME,
-                        fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = primary)
-                }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                DrawerFootButton("设置", "打开设置", Modifier.weight(1f),
+                    UiIcon.SETTINGS, onSettings)
+                DrawerFootButton("关于 v" + BuildConfig.VERSION_NAME,
+                    "关于书声，版本 " + BuildConfig.VERSION_NAME,
+                    Modifier.weight(1f), null) { showAbout = true }
             }
             if (showAbout) AboutScreen(ctx) { showAbout = false }
         }

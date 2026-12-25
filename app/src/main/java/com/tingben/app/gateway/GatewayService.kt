@@ -250,7 +250,7 @@ class GatewayService : Service() {
                 "{\"${e(t)}\":{\"schema\":{\"type\":\"string\",\"format\":\"binary\"}}}}}}}"
         }
         return GatewayHttp.json(200,
-            "{\"openapi\":\"3.0.3\",\"info\":{\"title\":\"听本网关\",\"version\":\"1\"}," +
+            "{\"openapi\":\"3.0.3\",\"info\":{\"title\":\"书声网关\",\"version\":\"1\"}," +
                 "\"paths\":{$body}}")
     }
 
@@ -381,8 +381,8 @@ class GatewayService : Service() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val b = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
             Notification.Builder(this, CHANNEL) else Notification.Builder(this)
-        return b.setSmallIcon(android.R.drawable.ic_media_play)
-            .setContentTitle("听本语音网关")
+        return b.setSmallIcon(com.tingben.app.R.drawable.ic_stat)
+            .setContentTitle("书声语音网关")
             .setContentText(GatewayPrefs.displayUrl(this) + " · 点这里关闭")
             .setContentIntent(pi)
             .setOngoing(true)

@@ -37,7 +37,7 @@ import java.io.File
 import java.util.UUID
 
 /**
- * R419 · 「关于听本 → 上传诊断日志」卡片。
+ * R419 · 「关于书声 → 上传诊断日志」卡片。
  *
  * R423 · 按 diagnostic-vault 远端权威 v1.2：手动上传可带图片 + 逐图注释，
  * 不设固定张数，按单次 16 MiB 装；装不下 / 读不出的图原样留在列表里，

@@ -42,7 +42,7 @@ object PlaySession {
         val active = !st.preview && st.label.isNotEmpty()
         ms.setActive(active)
         ms.setMetadata(MediaMetadata.Builder()
-            .putString(MediaMetadata.METADATA_KEY_TITLE, st.label.ifBlank { "听本" })
+            .putString(MediaMetadata.METADATA_KEY_TITLE, st.label.ifBlank { "书声" })
             .putLong(MediaMetadata.METADATA_KEY_DURATION, st.durationMs.coerceAtLeast(0L))
             .build())
         val state = when {

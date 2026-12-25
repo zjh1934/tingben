@@ -11,7 +11,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * R408 · 应用内「检查更新」。研究员 B 的定案：听本不需要更新 SDK、不需要服务器，
+ * R408 · 应用内「检查更新」。研究员 B 的定案：书声不需要更新 SDK、不需要服务器，
  * 现有的 jsdelivr 镜像 `updates.atom` 就是唯一数据源。
  *
  * 只做三件事：拉公开 Atom → 手析第一个 entry 的 title / updated / enclosure →
@@ -35,8 +35,8 @@ internal object UpdateChecker {
 
     /**
      * R409 · 真机实证（1.1.63 / Xiaomi 24117RK2CC）：线上 atom 的 entry 标题是
-     * 「听本 v1.1.63」而不是纯版本号。R408 把整串 title 当版本号喂进 compare()，
-     * 「听本 v1」转不成 Int，compare 返回 -2，真机上直接显示「更新信息格式异常」。
+     * 「书声 v1.1.63」而不是纯版本号。R408 把整串 title 当版本号喂进 compare()，
+     * 「书声 v1」转不成 Int，compare 返回 -2，真机上直接显示「更新信息格式异常」。
      * 静态用例当时只喂了 `1.1.64` / `v1.1.62` 这种干净串，没覆盖带中文前缀的标题。
      * 这里只抽第一段 `v?数字(.数字)+`；抽不到就留原文，让上层按格式异常兜底。
      */

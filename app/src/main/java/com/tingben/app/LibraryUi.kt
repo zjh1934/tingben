@@ -1,5 +1,7 @@
 package com.tingben.app
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.text.style.TextAlign
 import android.content.Context
 import android.net.Uri
 import android.os.Bundle
@@ -170,24 +172,31 @@ internal fun LibraryScreen(c: Context, refresh: Int, onOpen: (String) -> Unit,
         )
     }
 
+    if (books.isEmpty() && importError == null) {
+        Column(Modifier.fillMaxSize().padding(32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center) {
+            Box(Modifier.size(84.dp).background(palette.primarySoft, RoundedCornerShape(50)),
+                contentAlignment = Alignment.Center) {
+                UiIconGlyph(UiIcon.BOOK, palette.primary, 36.dp)
+            }
+            Spacer(Modifier.height(16.dp))
+            Text("书架还是空的", style = MaterialTheme.typography.titleLarge,
+                color = palette.text)
+            Spacer(Modifier.height(6.dp))
+            Text("导入 TXT 或 EPUB，让手机念给你听", fontSize = 13.sp,
+                color = palette.sub, textAlign = TextAlign.Center)
+        }
+        return
+    }
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        item(key = "head") {
-            RefreshStrip(
-                onRefresh = onChanged,
-                primary = Primary,
-                primarySoft = PrimarySoft,
-                sub = Sub
-            )
-            Spacer(Modifier.height(6.dp))
-        }
-        // R328 · 原来这整块被 if (!compact) 挡着，导入失败后错误只在 Toast
-        // 里一闪而过，抽屉里永远看不到；现在跟着书单常显，能关也能重选一次。
         if (importError != null) {
             item(key = "import-error") {
-                CardBox(Modifier.padding(bottom = 12.dp)) {
+                CardBox {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("上次没导进来", fontWeight = FontWeight.Bold, fontSize = 14.sp,
                             color = Warn, modifier = Modifier.weight(1f))
@@ -195,98 +204,79 @@ internal fun LibraryScreen(c: Context, refresh: Int, onOpen: (String) -> Unit,
                             Text("关闭", fontSize = 12.sp, color = Sub)
                         }
                     }
-                    Spacer(Modifier.height(3.dp))
                     Text(importError, fontSize = 12.sp, color = Sub)
-                    Spacer(Modifier.height(6.dp))
                     TextButton(onClick = onImportBook) {
-                        Text("再选一次文件 ›", fontSize = 12.sp, color = Primary)
+                        Text("再选一次文件 ›", fontSize = 13.sp, color = Primary)
                     }
                 }
             }
         }
+        items(books, key = { it.id }) { b ->
+            val (done, total) = progress[b.id] ?: (0 to 0)
+            val live = prodState.running && liveTask?.bookId == b.id
+            val pct = if (live) {
+                val t = maxOf(prodState.total, 1)
+                prodState.done.coerceIn(0, t).toFloat() / t.toFloat()
+            } else if (total > 0) done.toFloat() / total.toFloat() else 0f
+            val status = when {
+                live -> "制作中 · ${(pct * 100).toInt()}%"
+                total == 0 -> ""
+                done >= total -> "整本做好了 · $total 章"
+                done > 0 -> "做好 $done / $total 章"
+                else -> "共 $total 章 · 还没开始做"
+            }
+            val current = b.id == currentId
+            val shape = RoundedCornerShape(HiCardRadius)
+            Row(
+                Modifier.fillMaxWidth().clip(shape).background(palette.card)
+                    .border(if (current) 1.5.dp else 1.dp,
+                        if (current) palette.primary else palette.line, shape)
+                    .pointerInput(b.id) {
+                        detectTapGestures(
+                            onTap = { onOpen(b.id) },
+                            onLongPress = { menuBook = b.id })
+                    }
+                    .padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                BookCover(b.title, Modifier.size(width = 46.dp, height = 62.dp))
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(b.title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                        color = palette.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Spacer(Modifier.height(4.dp))
+                    Text((if (b.id in pinned) "置顶  " else "") + status,
+                        fontSize = HiCaptionSp, maxLines = 1,
+                        color = if (live) palette.primary else palette.sub)
+                    Spacer(Modifier.height(8.dp))
+                    Box(Modifier.fillMaxWidth().height(4.dp)
+                        .background(palette.primarySoft, RoundedCornerShape(50))) {
+                        Box(Modifier.fillMaxWidth(pct).fillMaxHeight()
+                            .background(
+                                if (total > 0 && done >= total && !live) Good else Primary,
+                                RoundedCornerShape(50)))
+                    }
+                }
+            }
+        }
+    }
+}
 
-        if (books.isNotEmpty()) {
-            items(books, key = { it.id }) { b ->
-                val lastRead = lastReads[b.id]
-                val (done, total) = progress[b.id] ?: (0 to 0)
-                val live = prodState.running && liveTask?.bookId == b.id
-                val pct = if (live) {
-                    val t = maxOf(prodState.total, 1)
-                    prodState.done.coerceIn(0, t).toFloat() / t.toFloat()
-                } else if (total > 0) done.toFloat() / total.toFloat() else 0f
-                val isPinned = b.id in pinned
-                // R230 · 点书名开书、长按书名弹置顶/删除，两个手势同一个检测器
-                CardBox(Modifier.padding(bottom = 12.dp).pointerInput(b.id) {
-                    detectTapGestures(
-                        onTap = { onOpen(b.id) },
-                        onLongPress = { menuBook = b.id })
-                }) {
-                    // R320 · 图 47：抽屉里三本书长得一模一样，不知道当前开的是
-                    // 哪一本。当前书顶部给一条主色横条，书名也转主色；不写
-                    // 「正在看」这类字，进度条下面依旧只有一条跟着动的条。
-                    if (currentId != null && b.id == currentId) {
-                        Box(Modifier.fillMaxWidth().height(3.dp)
-                            .background(Primary, RoundedCornerShape(50)))
-                        Spacer(Modifier.height(8.dp))
-                    }
-                    Row(Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                if (isPinned) {
-                                    Box(Modifier.size(6.dp)
-                                        .background(Primary, RoundedCornerShape(50)))
-                                    Spacer(Modifier.width(6.dp))
-                                }
-                                Text(b.title, fontWeight = FontWeight.Bold, fontSize = 16.sp,
-                                    maxLines = 1,
-                                    color = if (currentId != null && b.id == currentId)
-                                        Primary else palette.text,
-                                    modifier = Modifier.weight(1f))
-                            }
-                            // 书名后面紧跟一条颜色条：已做好的章数 / 总章数。
-                            // R314 · 原来三态都是同一根紫色条，制作中、已做完、
-                            // 还没开始根本分不出来。用颜色 + 制作中的小转圈区分，
-                            // 一个字都不加（进度条下面不写废话是定好的口径）。
-                            Spacer(Modifier.height(7.dp))
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(Modifier.weight(1f).height(5.dp)
-                                    .background(PrimarySoft, RoundedCornerShape(50))) {
-                                    Box(Modifier.fillMaxWidth(pct).fillMaxHeight()
-                                        .background(
-                                            if (total > 0 && done >= total && !live) Good else Primary,
-                                            RoundedCornerShape(50)))
-                                }
-                                if (live) {
-                                    Spacer(Modifier.width(10.dp))
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(14.dp),
-                                        strokeWidth = 2.dp,
-                                        color = Primary)
-                                }
-                            }
-                            // R298 · 进度条下面不写「已做好 X/Y 章」这类废话，
-                            // 书名下面只留这一条跟着制作动的进度条。
-                        }
-                    }
-                }
-            }
-        } else {
-            // R291 · 抽屉顶部已经有「＋ 导入一本书」那枚实心按钮，这里原来的
-            // 「导入第一本 ›」是第二个入口，已删。R314 · 但整页留白让新装 /
-            // 清干净后对着白屏不知道去哪，按主页片段空槽的样子补 3 个骨架：
-            // 不写「还没有书」这类废话，也不再加任何导入按钮（顶部那枚是唯一入口）。
-            // R328 · 原来挂在 !compact 死分支上，抽屉里根本画不出来，现在常显。
-            items(3, key = { "empty-slot-$it" }) {
-                Box(Modifier
-                    .fillMaxWidth()
-                    .height(92.dp)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(PrimarySoft.copy(alpha = 0.35f))
-                    .border(1.dp, Color(0xFFE7EAF2), RoundedCornerShape(18.dp)))
-                Spacer(Modifier.height(12.dp))
-            }
-        }
+private val COVER_TONES = listOf(
+    Color(0xFF2B5074), Color(0xFF2F6655), Color(0xFF8A4B2F),
+    Color(0xFF7A3345), Color(0xFF4F4A75), Color(0xFF6E5A2A)
+)
+
+/** 没有封面图的书：按书名固定取一种颜色，印上首字。 */
+@Composable
+internal fun BookCover(title: String, mod: Modifier) {
+    val tone = COVER_TONES[(title.hashCode() and 0x7fffffff) % COVER_TONES.size]
+    Box(mod.clip(RoundedCornerShape(topStart = 4.dp, bottomStart = 4.dp,
+        topEnd = 10.dp, bottomEnd = 10.dp)).background(tone)) {
+        Box(Modifier.width(5.dp).fillMaxHeight().background(Color.Black.copy(alpha = 0.18f)))
+        Text((title.firstOrNull { it.isLetterOrDigit() } ?: '书').toString(),
+            fontFamily = BrandFont, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+            color = Color.White, modifier = Modifier.align(Alignment.Center))
     }
 }
 

@@ -31,7 +31,8 @@ android {
         applicationId = "com.tingben.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = if (buildNumber != null) 100 + buildNumber else 1
+        // 按构建时刻的分钟数递增：换流程、换分支都不会倒退，覆盖安装永远成立。
+        versionCode = (System.currentTimeMillis() / 60_000L).toInt()
         versionName = appVersion
         // R408 · 关于页版本信息：commit 与构建时间在构建期固定，绝不用
         // currentTimeMillis()（那会让每次重组 / 每次复制的内容都不一样）。
@@ -63,6 +64,12 @@ android {
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true; buildConfig = true }
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            all { it.systemProperty("roborazzi.test.record", "true") }
+        }
+    }
     val ready = file("src/main/jniLibs/arm64-v8a/libllama.so").exists() &&
                 file("src/main/jniLibs/arm64-v8a/libqwen.so").exists()
     if (ready) externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt") } }
@@ -80,4 +87,10 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     debugImplementation(libs.androidx.ui.tooling)
     debugImplementation(libs.androidx.ui.test.manifest)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.junit.jupiter:junit-jupiter-api:5.10.2")
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.32.2")
 }

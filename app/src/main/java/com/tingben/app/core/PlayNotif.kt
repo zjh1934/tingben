@@ -57,13 +57,13 @@ object PlayNotif {
         val style = Notification.MediaStyle().setShowActionsInCompactView(0, 1, 2)
         PlaySession.token?.let { style.setMediaSession(it) }
         val b = Notification.Builder(c, CHANNEL)
-            .setContentTitle(s.label.ifBlank { "听本" })
+            .setContentTitle(s.label.ifBlank { "书声" })
             .setContentText(mmss(s.positionMs) + " / " + mmss(s.durationMs))
             .setProgress(
                 s.durationMs.coerceAtLeast(1L).coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
                 s.positionMs.coerceAtLeast(0L).coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
                 false)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(com.tingben.app.R.drawable.ic_stat)
             .setContentIntent(open)
             .setOnlyAlertOnce(true)
             .setOngoing(s.isPlaying)
