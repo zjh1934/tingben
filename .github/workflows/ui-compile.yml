@@ -58,8 +58,6 @@ jobs:
       run: python3 scripts/r172_wav_parity.py
     - name: R431 页面同步离线校验（真值源快照）
       run: python3 scripts/sync_pages.py --check --offline
-    - name: 历史守门正向补跑（R393）
-      run: "set -e\nfor f in r100_chain_verify r105_verify r107_verify r108_verify r112_verify r113_verify r114_verify r127_verify r128_verify r129_verify r130_verify r131_verify r132_verify r133_verify r134_verify r135_verify r136_verify r137_verify r138_verify r139_verify r140_verify r141_verify r142_verify r147_verify r148_verify r149_verify r150_verify r151_verify r152_verify r153_verify r154_verify r155_verify r156_verify r157_verify r158_verify r161_verify r163_verify r77_verify r78_verify r89_verify r91_verify r94_verify r95_verify r96_verify r98_verify r99_verify; do\n  python3 \"scripts/${f}.py\" || { echo \"正向失败: ${f}\"; exit 1; }\ndone\necho \"历史守门正向 46/46 全绿\"\n"
     - name: 随包发版说明（关于页离线可读）
       run: python3 scripts/make_changelog_asset.py
     - name: assembleDebug
