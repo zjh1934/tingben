@@ -1,5 +1,6 @@
 package com.tingben.app
 
+import androidx.compose.runtime.saveable.rememberSaveable
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -359,6 +360,7 @@ internal fun SettingsScreen(c: Context, refresh: Int, onModels: () -> Unit,
     var themeMode by remember { mutableStateOf(Prefs.themeMode(c)) }
     // R171 · 开发者工具默认收起，普通用户打开设置不再先看到两枚排查按钮。
     var devOpen by remember { mutableStateOf(false) }
+    var advOpen by rememberSaveable { mutableStateOf(false) }
     // R390 · page 上提到 App 层：主顶栏要按当前子页写标题、返回箭头要先回设置首页。
     // 这里只留「系统返回键先回首页」这一条，二级页不再自己画一条重复标题行。
     BackHandler(enabled = page.isNotEmpty()) { onPageChange("") }
@@ -522,41 +524,35 @@ internal fun SettingsScreen(c: Context, refresh: Int, onModels: () -> Unit,
         // 层级锁死两级：点任意一行只进对应子页，不出现第三层；低频与排查沉到末组。
         // 九条入口的标题、图标、副标题与 onPageChange 一字未动（能力守恒）。
         // R390 · 点入口只上报子页变化，标题与返回由 App 层唯一的主顶栏统一处理。
-        SettingsSection("听与显示", "主题 · 续跑 · 低电保护", collapsible = false) {
-            SettingsEntry(UiIcon.PALETTE, "外观设置", "主题 · 悬浮进度 · 图例") {
+        SettingsSection("常用", "声音 · 外观 · 文件", collapsible = false) {
+            SettingsEntry(UiIcon.SETTINGS, "制作设置", "音色 · 停顿 · 自动合成整章") {
+                onPageChange("produce")
+            }
+            SettingsEntry(UiIcon.PALETTE, "外观", "深色模式 · 悬浮进度") {
                 onPageChange("appearance")
             }
             SettingsEntry(UiIcon.RESUME, "运行与通知", "后台续做 · 低电量保护") {
                 onPageChange("runtime")
             }
-        }
-        SettingsSection("制作与朗读", "文字怎么变成声音", collapsible = false) {
-            SettingsEntry(UiIcon.SETTINGS, "制作设置", "停顿长短 · 自动合成整章") {
-                onPageChange("produce")
-            }
-            // R398 · 入口副标题不声称固定开关态：网关可能已经手动开启，
-            // 写死「默认关」会和 51 页状态卡打架。真值只在语音网关页读。
-            SettingsEntry(UiIcon.SYNTH, "语音网关", "让别的设备用手机念字") {
-                onPageChange("gateway")
-            }
-            SettingsEntry(UiIcon.M4A, "跨网中继", "在外面也能叫手机合成") {
-                onPageChange("relay")
-            }
-        }
-        SettingsSection("文件与记录", "成品音频 · 请求留存", collapsible = false) {
-            SettingsEntry(UiIcon.FOLDER, "音频文件", "浏览 · 批量导出 · 删除") {
+            SettingsEntry(UiIcon.FOLDER, "音频文件", "试听 · 导出 · 删除") {
                 onPageChange("files")
             }
-            // R390 · 请求文本：两渠道改成整宽选项卡切换，只留文字不留音频。
-            SettingsEntry(UiIcon.BOOK, "请求文本", "别处发来的文字记录") {
-                onPageChange("archive")
-            }
-        }
-        SettingsSection("权限与排查", "系统权限 · 诊断工具", collapsible = false) {
-            SettingsEntry(UiIcon.SHIELD, "权限管理", "通知 · 电池优化 · 悬浮窗") {
+            SettingsEntry(UiIcon.SHIELD, "权限", "通知 · 省电白名单 · 悬浮窗") {
                 onPageChange("perms")
             }
-            SettingsEntry(UiIcon.EXPORT, "开发者工具", "诊断摘要 · 完整日志") {
+        }
+        SettingsSection("高级", "给别的设备调用 · 排查问题", open = advOpen,
+            onToggle = { advOpen = it }) {
+            SettingsEntry(UiIcon.SYNTH, "语音网关", "让同一网络里的设备用手机念字") {
+                onPageChange("gateway")
+            }
+            SettingsEntry(UiIcon.EXPORT, "跨网中继", "在外面也能让手机合成") {
+                onPageChange("relay")
+            }
+            SettingsEntry(UiIcon.TEXT, "收到的文字", "别处发来要念的内容记录") {
+                onPageChange("archive")
+            }
+            SettingsEntry(UiIcon.PROGRESS, "诊断工具", "出问题时导出日志") {
                 devOpen = true; onPageChange("dev")
             }
         }
@@ -1364,15 +1360,15 @@ internal fun ChevronRight(tint: Color, modifier: Modifier = Modifier) {
  * 设置页自身不再画第二条标题行（真机截图实证两层重复、白占一整行）。
  */
 internal fun settingsPageTitle(page: String): String = when (page) {
-    "appearance" -> "外观设置"
+    "appearance" -> "外观"
     "runtime" -> "运行与通知"
     "produce" -> "制作设置"
-    "perms" -> "权限管理"
+    "perms" -> "权限"
     "files" -> "音频文件"
-    "dev" -> "开发者工具"
+    "dev" -> "诊断工具"
     "gateway" -> "语音网关"
     "relay" -> "跨网中继"
-    "archive" -> "请求文本"
+    "archive" -> "收到的文字"
     else -> "设置"
 }
 

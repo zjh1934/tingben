@@ -62,15 +62,7 @@ import kotlinx.coroutines.Job
 import java.io.File
 
 // R132：任务详情页 / 我的音频页的独立入口与目的地都撤了，能力已归进目录页三列。
-internal enum class Screen { LIBRARY, PRODUCE, SETTINGS, MODELS, CHAPTERS }
-
-// R139 · 制作准备页的一次性加载结果（全部在 IO 线程算好，组合期不再碰磁盘）
-internal data class ProduceLoad(
-    val book: com.tingben.app.core.Book,
-    val chapters: List<Chapter>,
-    val chunks: List<Chunk>,
-    val savedConfig: ProduceConfig?
-)
+internal enum class Screen { LIBRARY, SETTINGS, MODELS, CHAPTERS }
 
 internal class NavHost(
     initialStack: String,
@@ -696,11 +688,9 @@ internal fun App(incoming: String? = null, onConsumed: () -> Unit = {}) {
                         chapterMixerOpen = true; mixerFrom = "hubbar"
                         EventLog.ui("OVERLAY_MIXER", "open:hubbar")
                     }) { MixerIcon(Primary) }
-                    // R320 · ⚙ 字符换成自绘齿轮，和设置页前导图标同一套语言
-                    IconButton(onClick = { nav.push(Screen.PRODUCE) },
-                        modifier = Modifier.size(34.dp)) {
-                        UiIconGlyph(UiIcon.SETTINGS, Primary, 20.dp)
-                    }
+                    BookMenu(ctx, bookId,
+                        onResplit = { resplitTick++ },
+                        onSettings = { settingsPage = "produce"; nav.push(Screen.SETTINGS) })
                 }
                 }
                 else -> { {} }
@@ -729,25 +719,18 @@ internal fun App(incoming: String? = null, onConsumed: () -> Unit = {}) {
                         },
                         onPlayBook = { miniBook = it },
                         onMixer = { chapterMixerOpen = true; mixerFrom = "hub"; EventLog.ui("OVERLAY_MIXER", "open:hub") },
-                        onProduceSetup = { id -> bookId = id; nav.push(Screen.PRODUCE) },
                         onStarted = { id, sel ->
                             lastSelection = sel
                             openBook(id)
                         },
                         resplitRequest = resplitTick,
+                        onResplitHandled = { resplitTick = 0 },
                         onOpenModels = {
                             modelsFrom = Screen.CHAPTERS
                             nav.push(Screen.MODELS)
                         },
                         onOpenTasks = { nav.clear(); screen = Screen.LIBRARY })
                 }
-                Screen.PRODUCE -> ProduceScreen(ctx, bookId, refresh,
-                    onBack = { nav.pop() },
-                    onProgress = { openBook(bookId) },
-                    onDone = { nav.clear(); openBook(bookId); refresh++ },
-                    onStarted = { lastSelection = it },
-                    onResplit = { nav.pop(); resplitTick++ },
-                    onSettings = { settingsPage = ""; nav.push(Screen.SETTINGS) })
                 Screen.SETTINGS -> SettingsScreen(ctx, refresh,
                     onModels = { modelsFrom = Screen.SETTINGS; nav.push(Screen.MODELS) },
                     onLibrary = { screen = Screen.LIBRARY; nav.clear() },

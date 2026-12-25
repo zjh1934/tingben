@@ -99,7 +99,7 @@ internal fun ArchiveScreen(c: Context) {
 
     fun copy(entries: List<RequestArchive.Entry>) {
         if (entries.isEmpty()) {
-            Toast.makeText(c, "这个渠道还没有请求文本", Toast.LENGTH_SHORT).show()
+            Toast.makeText(c, "这个渠道还没有记录", Toast.LENGTH_SHORT).show()
             return
         }
         val s = RequestArchive.copyText(entries)
@@ -320,7 +320,7 @@ internal fun ArchiveScreen(c: Context) {
     if (askClear) {
         AlertDialog(
             onDismissRequest = { askClear = false },
-            title = { Text("清空全部请求文本？", fontSize = HiSectionSp) },
+            title = { Text("清空全部记录？", fontSize = HiSectionSp) },
             text = {
                 Text("跨网中继和语音网关一起清掉，共 " + (counts.first + counts.second) +
                     " 条。只删文字留存，不影响合成功能，也不删任何音频。",

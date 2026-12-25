@@ -10,6 +10,8 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import com.tingben.app.core.BookStore
 import com.tingben.app.core.ClipLibrary
 import com.tingben.app.core.PlayQueue
+import com.tingben.app.core.TaskInfo
+import com.tingben.app.core.TaskResume
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -83,11 +85,53 @@ class ScreenshotTest {
         start(false); openShelf()
         rule.onNodeWithContentDescription("打开设置").performClick()
         shot("s1_settings")
+        rule.onNodeWithText("展开 ›").performClick()
+        shot("s2_advanced")
+        rule.onNodeWithText("外观").performClick()
+        shot("s3_appearance")
     }
 
-    @Test fun tasks() {
-        seedBooks(); start(false)
-        rule.onNodeWithContentDescription("任务").performClick()
-        shot("t1_tasks")
+    @Test fun produceSettings() {
+        seedBooks(); start(false); openShelf()
+        rule.onNodeWithText("山中来信").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("更多").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("声音与制作设置").performClick()
+        shot("s4_produce")
+    }
+
+    @Test fun chapters() {
+        seedBooks(); start(false); openShelf()
+        rule.onNodeWithText("山中来信").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("选择章节").performClick()
+        rule.onNodeWithText("第2章 山路与灯火").performClick()
+        shot("c1_select")
+        rule.onNodeWithText("完成").performClick()
+        rule.onNodeWithText("第3章 山路与灯火").performClick()
+        shot("c2_reader")
+    }
+
+    @Test fun working() {
+        seedBooks()
+        val c = rule.activity
+        val book = BookStore.list(c).first { it.title == "人间草木" }
+        TaskResume.save(c, TaskInfo(book.id, book.title, null, false, false,
+            80, 20, "stopped", "", System.currentTimeMillis()))
+        start(false)
+        shot("w1_home_work")
+    }
+
+    @Test fun models() {
+        start(false)
+        rule.onNodeWithText("去导入 ›").performClick()
+        shot("m1_models")
+    }
+
+    @Test fun mixer() {
+        start(false)
+        rule.onNodeWithContentDescription("调音").performClick()
+        shot("m2_mixer")
     }
 }

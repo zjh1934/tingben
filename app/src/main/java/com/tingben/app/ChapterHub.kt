@@ -187,13 +187,13 @@ internal fun ChapterHubScreen(
     onMixer: () -> Unit,
     // R197 · 制作设置页的唯一入口。之前导航壳重排只留了「一键按默认配置
     // 合成」，把档位/语速/情绪/缓存摘要/从头重做那套能力变成了够不着的孤儿。
-    onProduceSetup: (String) -> Unit = {},
     onStarted: (String, Set<Int>) -> Unit,
     onOpenBook: (String) -> Unit = {},
     // R180 · 模型没齐时「去导入模型 ›」的出口
     onOpenModels: () -> Unit = {},
     // R218 · 制作设置页点「重新分章」回本页时唤起弹窗
     resplitRequest: Int = 0,
+    onResplitHandled: () -> Unit = {},
     // R352 · 进度卡下面「去任务页 ›」的真出口（右上角不再挂任务浮窗）
     onOpenTasks: () -> Unit = {}
 ) {
@@ -206,7 +206,8 @@ internal fun ChapterHubScreen(
     LaunchedEffect(resplitRequest) {
         if (resplitRequest > 0) {
             showResplit = true
-            EventLog.ui("RESPLIT_OPEN", "from=produce_setup")
+            EventLog.ui("RESPLIT_OPEN", "from=book_menu")
+            onResplitHandled()
         }
     }
     var resplitBusy by rememberSaveable { mutableStateOf(false) }

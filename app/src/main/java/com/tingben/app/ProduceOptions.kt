@@ -24,26 +24,6 @@ private val OptChipOn: Color get() = palette.primarySoft
 private val OptPrimary: Color get() = palette.primary
 private val OptSub: Color get() = palette.sub
 
-@Composable
-fun ExpandGroup(
-    title: String,
-    subtitle: String = "",
-    content: @Composable ColumnScope.() -> Unit
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-        colors = CardDefaults.cardColors(containerColor = OptCard),
-        shape = RoundedCornerShape(HiCardRadius)
-    ) {
-        Column(Modifier.padding(14.dp)) {
-            Text(title, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-            if (subtitle.isNotBlank()) Text(subtitle, fontSize = 12.sp, color = OptSub)
-            Spacer(Modifier.height(10.dp))
-            content()
-        }
-    }
-}
-
 /**
  * R341 · 合成设置的四组参数原来是「制作设置页」时代的裸控件：
  * 粗体标题 + 灰字 + 三枚等宽色块连着排，和设置页 SettingLine /
