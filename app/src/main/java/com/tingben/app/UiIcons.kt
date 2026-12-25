@@ -55,15 +55,18 @@ internal fun UiIconGlyph(which: UiIcon, tint: Color, glyphSize: Dp = 15.dp) {
                 ring(0.80f, 0.46f, 0.085f)
             }
             UiIcon.SETTINGS -> {
-                // 简化齿轮：内圆 + 八根短齿
-                ring(0.50f, 0.50f, 0.24f)
-                for (i in 0 until 8) {
-                    val a = 2.0 * kotlin.math.PI * i.toDouble() / 8.0
-                    val dx = kotlin.math.cos(a).toFloat()
-                    val dy = kotlin.math.sin(a).toFloat()
-                    ln(0.50f + dx * 0.34f, 0.50f + dy * 0.34f,
-                       0.50f + dx * 0.46f, 0.50f + dy * 0.46f)
+                // 八齿齿轮：外轮廓一笔闭合，中间一个轴孔
+                val p = Path()
+                for (i in 0 until 32) {
+                    val a = 2.0 * kotlin.math.PI * (i - 0.5) / 32.0
+                    val r = if (i % 4 == 1 || i % 4 == 2) 0.45f else 0.34f
+                    val x = w * (0.5f + r * kotlin.math.cos(a).toFloat())
+                    val y = h * (0.5f + r * kotlin.math.sin(a).toFloat())
+                    if (i == 0) p.moveTo(x, y) else p.lineTo(x, y)
                 }
+                p.close()
+                drawPath(p, color = tint, style = Stroke(width = sw, cap = StrokeCap.Round))
+                ring(0.50f, 0.50f, 0.13f)
             }
             UiIcon.SYNTH -> {
                 // 四根高低不同的声波柱

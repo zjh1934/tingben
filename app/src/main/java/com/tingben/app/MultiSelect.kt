@@ -1,5 +1,6 @@
 package com.tingben.app
 
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -226,5 +227,14 @@ internal fun MultiSelectBar(
             }
             actions()
         }
+    }
+}
+
+/** 全站统一的细进度条。 */
+@Composable
+internal fun ProgressLine(fraction: Float, color: Color, track: Color, height: Dp = 6.dp) {
+    Box(Modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(50)).background(track)) {
+        Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).fillMaxHeight()
+            .clip(RoundedCornerShape(50)).background(color))
     }
 }

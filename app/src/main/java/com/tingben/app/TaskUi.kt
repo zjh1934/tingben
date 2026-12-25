@@ -573,14 +573,11 @@ internal fun SectionLabel(text: String) {
 internal fun EmptyHint(text: String, action: @Composable ColumnScope.() -> Unit = {}) {
     Column(Modifier.fillMaxWidth().padding(vertical = 26.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
-        // R316 · 空态也给两条槽位轮廓，和主页/书架一致；不再只摆一块大白卡。
-        repeat(2) {
-            Box(Modifier.fillMaxWidth().height(72.dp)
-                .padding(bottom = 10.dp)
-                .clip(RoundedCornerShape(18.dp))
-                .border(1.dp, Line, RoundedCornerShape(18.dp)))
+        Box(Modifier.size(56.dp).background(PrimarySoft, RoundedCornerShape(50)),
+            contentAlignment = Alignment.Center) {
+            UiIconGlyph(UiIcon.AUDIO, Primary, 24.dp)
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(10.dp))
         Text(text, fontSize = 13.sp, color = Sub)
         action()
     }
@@ -628,8 +625,7 @@ internal fun NowCard(title: String, pct: Int, stage: String,
         // 队列暂停态没有进度可看，就不再画一根 0% 的空条占位。
         if (showProgress) {
             Spacer(Modifier.height(8.dp))
-            LinearProgressIndicator(progress = { pct / 100f },
-                modifier = Modifier.fillMaxWidth().height(7.dp))
+            ProgressLine(pct / 100f, Primary, PrimarySoft, 7.dp)
         }
         Spacer(Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -663,22 +659,22 @@ internal fun NowCard(title: String, pct: Int, stage: String,
 internal fun IdleCard(pendingN: Int,
                      onLibrary: () -> Unit, onPending: () -> Unit) {
     CardBox(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Text("现在没有在做的音频", fontSize = 15.sp, fontWeight = FontWeight.Bold)
-        Text("做好的音频和待续任务都在下面", fontSize = 12.sp, color = Sub)
+        Text("现在很清闲", style = MaterialTheme.typography.titleMedium)
+        Text("做好的音频和没做完的任务都在下面", fontSize = 13.sp, color = Sub)
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.weight(1f).height(38.dp)
-                .clip(RoundedCornerShape(12.dp)).background(Primary)
+            Box(Modifier.weight(1f).height(44.dp)
+                .clip(RoundedCornerShape(14.dp)).background(Primary)
                 .clickable { onLibrary() }, contentAlignment = Alignment.Center) {
                 Text("去挑一本 ›", fontSize = 12.sp, fontWeight = FontWeight.Bold,
                     color = palette.onPrimary)
             }
-            Box(Modifier.weight(1f).height(38.dp)
-                .clip(RoundedCornerShape(12.dp)).background(PrimarySoft)
-                .clickable(enabled = pendingN > 0) { onPending() },
+            if (pendingN > 0) Box(Modifier.weight(1f).height(44.dp)
+                .clip(RoundedCornerShape(14.dp)).background(PrimarySoft)
+                .clickable { onPending() },
                 contentAlignment = Alignment.Center) {
-                Text(if (pendingN > 0) "看待续 $pendingN 条 ›" else "没有待续",
-                    fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Primary)
+                Text("看待续 $pendingN 条 ›",
+                    fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Primary)
             }
         }
     }
@@ -761,8 +757,7 @@ internal fun PendingCard(
         if (warn != null) Text(warn, fontSize = 12.sp, color = Warn)
         if (!inQ && total > 0) {
             Spacer(Modifier.height(8.dp))
-            LinearProgressIndicator(progress = { real.toFloat() / total.toFloat() },
-                modifier = Modifier.fillMaxWidth().height(6.dp))
+            ProgressLine(real.toFloat() / total.toFloat(), Primary, PrimarySoft)
             Text("已做 ${(real * 100 / total).coerceIn(0, 100)}% · 接着做不用重来",
                 fontSize = 12.sp, color = Sub)
         }

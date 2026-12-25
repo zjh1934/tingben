@@ -526,20 +526,20 @@ internal fun SettingsScreen(c: Context, refresh: Int, onModels: () -> Unit,
             SettingsEntry(UiIcon.PALETTE, "外观设置", "主题 · 悬浮进度 · 图例") {
                 onPageChange("appearance")
             }
-            SettingsEntry(UiIcon.RESUME, "运行与通知", "自动续跑 · 低电量保护") {
+            SettingsEntry(UiIcon.RESUME, "运行与通知", "后台续做 · 低电量保护") {
                 onPageChange("runtime")
             }
         }
         SettingsSection("制作与朗读", "文字怎么变成声音", collapsible = false) {
-            SettingsEntry(UiIcon.SETTINGS, "制作设置", "段间静音 · 自动拼章 · 接缝") {
+            SettingsEntry(UiIcon.SETTINGS, "制作设置", "停顿长短 · 自动合成整章") {
                 onPageChange("produce")
             }
             // R398 · 入口副标题不声称固定开关态：网关可能已经手动开启，
             // 写死「默认关」会和 51 页状态卡打架。真值只在语音网关页读。
-            SettingsEntry(UiIcon.SYNTH, "语音网关", "本机接口 · 音色只读本机") {
+            SettingsEntry(UiIcon.SYNTH, "语音网关", "让别的设备用手机念字") {
                 onPageChange("gateway")
             }
-            SettingsEntry(UiIcon.M4A, "跨网中继", "GitHub 免费仓库 · 零付费 · 压缩音频回传") {
+            SettingsEntry(UiIcon.M4A, "跨网中继", "在外面也能叫手机合成") {
                 onPageChange("relay")
             }
         }
@@ -548,7 +548,7 @@ internal fun SettingsScreen(c: Context, refresh: Int, onModels: () -> Unit,
                 onPageChange("files")
             }
             // R390 · 请求文本：两渠道改成整宽选项卡切换，只留文字不留音频。
-            SettingsEntry(UiIcon.BOOK, "请求文本", "两渠道切换 · 各 10 条 · 复制 / 多选删 / 清空") {
+            SettingsEntry(UiIcon.BOOK, "请求文本", "别处发来的文字记录") {
                 onPageChange("archive")
             }
         }

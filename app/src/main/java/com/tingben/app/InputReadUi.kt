@@ -407,7 +407,7 @@ internal fun InputReadScreen(c: Context, onBack: () -> Unit, onAdded: (String) -
                         horizontalAlignment = Alignment.CenterHorizontally) {
                         Box(Modifier.size(64.dp).background(palette.primarySoft, CircleShape),
                             contentAlignment = Alignment.Center) {
-                            UiIconGlyph(UiIcon.LISTEN, palette.primary, 28.dp)
+                            UiIconGlyph(UiIcon.SYNTH, palette.primary, 28.dp)
                         }
                         Spacer(Modifier.height(12.dp))
                         Text("合成好的声音会放在这里", fontSize = 13.sp, color = Sub)

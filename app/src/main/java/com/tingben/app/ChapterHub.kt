@@ -1015,24 +1015,20 @@ internal fun ChapterHubScreen(
                 .clickable { scrollToMaking() }
                 .padding(horizontal = 16.dp, vertical = 14.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("整本制作 · 全部段", fontSize = 12.sp, color = palette.text)
+                    Text("制作进度", fontSize = 13.sp, color = palette.text)
                     Spacer(Modifier.weight(1f))
                     Text("${(bookPct * 100).toInt()}%", fontSize = 12.sp, color = HubSub)
                 }
-                LinearProgressIndicator(progress = { bookPct },
-                    modifier = Modifier.fillMaxWidth().height(8.dp)
-                        .clip(RoundedCornerShape(50)),
-                    color = HubPrimary, trackColor = HubLine)
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(5.dp))
+                ProgressLine(bookPct, HubPrimary, HubLine)
+                Spacer(Modifier.height(12.dp))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("已固化章音频 · 可听", fontSize = 12.sp, color = palette.text)
+                    Text("可以听的章节", fontSize = 13.sp, color = palette.text)
                     Spacer(Modifier.weight(1f))
                     Text("${(chapterPctNow * 100).toInt()}%", fontSize = 12.sp, color = HubSub)
                 }
-                LinearProgressIndicator(progress = { chapterPctNow },
-                    modifier = Modifier.fillMaxWidth().height(6.dp)
-                        .clip(RoundedCornerShape(50)),
-                    color = HubGood, trackColor = HubLine)
+                Spacer(Modifier.height(5.dp))
+                ProgressLine(chapterPctNow, HubGood, HubLine)
             }
             HubDivider()
             // R352 · 停止 / 继续 / 开始 和 接着听 / 按顺序播放 同一排、同样大小：
@@ -1105,7 +1101,7 @@ internal fun ChapterHubScreen(
                     })
                 // R401 · 制作中重置播放队列到第一章会打断正在做的音频焦点，
                 // 禁用并写明「做完再听」；「接着听」仍可听已出章音频。
-                HubActChip("按顺序播放", HubPrimary, HubSoft,
+if (resumeLabel == "接着听") HubActChip("从头听", HubPrimary, HubSoft,
                     canListen && !bookRunning,
                     sub = if (bookRunning) "做完再听" else "从第一章起",
                     onClick = { playBook(null, null) })
@@ -1855,6 +1851,11 @@ internal fun ChapterHubScreen(
 }
 
 /**
+private val TITLE_HAS_NO = Regex("""^\s*(第.{1,9}[章节回卷集部篇]|Chapter\s*\d|序|楔子|引子|尾声|番外)""")
+
+private fun chapterLabel(index: Int, title: String): String =
+    if (TITLE_HAS_NO.containsMatchIn(title)) title else "${index + 1}. $title"
+
  * R219 · 章名左边常驻一枚勾（点勾即选中、不再靠长按进多选），
  * 右边只留小眼睛（看原文）/ 小耳机（听成品）。
  * R264 · 制作中的那一章自动展开小段区，章名不再管展开/收起，只保留长按菜单。
@@ -1913,7 +1914,7 @@ private fun ChapterRow(
             // R362 · 两行章名区：状态短标签放第二行，不抢章名的横向宽度。
             // 只有「制作中」加粗，其余保持 R169 的统一字色与常规字重。
             Column(Modifier.weight(1f)) {
-                Text("${r.index + 1}. ${r.title}", fontSize = 15.sp, maxLines = 1,
+                Text(chapterLabel(r.index, r.title), fontSize = 15.sp, maxLines = 1,
                     overflow = TextOverflow.Ellipsis, color = palette.text,
                     fontWeight = if (r.mark == ChapterMark.MAKING)
                         FontWeight.Bold else FontWeight.Normal)
