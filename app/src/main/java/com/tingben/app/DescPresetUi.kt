@@ -48,7 +48,7 @@ internal fun DescPresetRow(
         Spacer(Modifier.width(8.dp))
         // R307 · 「选择 ▾」合成一枚按钮：文字 + 小三角，不再只有一个孤零零的三角。
         Row(Modifier.height(30.dp)
-            .clip(RoundedCornerShape(9.dp))
+            .clip(RoundedCornerShape(12.dp))
             .background(palette.primarySoft)
             .clickable {
                 items = DescPresetStore.list(ctx, slot)
@@ -65,7 +65,7 @@ internal fun DescPresetRow(
         Spacer(Modifier.width(6.dp))
         // ＋ 添加
         Box(Modifier.height(30.dp)
-            .clip(RoundedCornerShape(9.dp))
+            .clip(RoundedCornerShape(12.dp))
             .background(palette.primarySoft)
             .clickable {
                 shortText = ""
@@ -90,7 +90,7 @@ internal fun DescPresetRow(
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     Text("列表里只显示简短描述；点一下把详细描述填进输入框。",
-                        fontSize = 11.sp, color = Sub)
+                        fontSize = 12.sp, color = Sub)
                     Spacer(Modifier.height(8.dp))
                     if (items.isEmpty()) {
                         Text("还没有预设，先存一个", fontSize = 12.sp, color = Sub)
@@ -112,7 +112,7 @@ internal fun DescPresetRow(
                                             color = palette.text)
                                         if (current.isNotBlank() && p.long == current) {
                                             Spacer(Modifier.width(8.dp))
-                                            Text("在用", fontSize = 11.sp,
+                                            Text("在用", fontSize = 12.sp,
                                                 color = palette.primary,
                                                 modifier = Modifier
                                                     .background(palette.primarySoft,
@@ -124,7 +124,7 @@ internal fun DescPresetRow(
                                 }
                                 // R307 · 右侧垃圾桶：点一下直接删，不弹「确定删除吗」。
                                 Box(Modifier.size(36.dp)
-                                    .clip(RoundedCornerShape(9.dp))
+                                    .clip(RoundedCornerShape(12.dp))
                                     .clickable {
                                         DescPresetStore.delete(ctx, slot, p.id)
                                         items = DescPresetStore.list(ctx, slot)
@@ -156,7 +156,7 @@ internal fun DescPresetRow(
                         onValueChange = { shortText = it },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text("简短描述（列表里显示）", fontSize = 11.sp) },
+                        label = { Text("简短描述（列表里显示）", fontSize = 12.sp) },
                         textStyle = TextStyle(fontSize = 13.sp)
                     )
                     Spacer(Modifier.height(8.dp))
@@ -166,12 +166,12 @@ internal fun DescPresetRow(
                         modifier = Modifier.fillMaxWidth(),
                         minLines = 3,
                         maxLines = 6,
-                        label = { Text("详细描述（真正喂给模型）", fontSize = 11.sp) },
+                        label = { Text("详细描述（真正喂给模型）", fontSize = 12.sp) },
                         textStyle = TextStyle(fontSize = 13.sp)
                     )
                     Spacer(Modifier.height(6.dp))
                     Text("两份都要填：简短的给你认，详细的才送进模型。",
-                        fontSize = 11.sp, color = Sub)
+                        fontSize = 12.sp, color = Sub)
                 }
             },
             confirmButton = {

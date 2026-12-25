@@ -33,7 +33,7 @@ fun ExpandGroup(
     Card(
         modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
         colors = CardDefaults.cardColors(containerColor = OptCard),
-        shape = RoundedCornerShape(16.dp)
+        shape = RoundedCornerShape(HiCardRadius)
     ) {
         Column(Modifier.padding(14.dp)) {
             Text(title, fontWeight = FontWeight.Bold, fontSize = 14.sp)
@@ -71,7 +71,7 @@ fun <T> OptionRow(
     Column(Modifier.fillMaxWidth().padding(vertical = 7.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(32.dp)
-                .background(OptPrimary.copy(alpha = 0.10f), RoundedCornerShape(10.dp)),
+                .background(OptPrimary.copy(alpha = 0.10f), RoundedCornerShape(12.dp)),
                 contentAlignment = Alignment.Center) {
                 UiIconGlyph(icon, OptPrimary, 18.dp)
             }
@@ -85,7 +85,7 @@ fun <T> OptionRow(
                 }
                 if (hint.isNotBlank()) {
                     Spacer(Modifier.height(2.dp))
-                    Text(hint, fontSize = 11.sp, color = OptSub, maxLines = 2,
+                    Text(hint, fontSize = 12.sp, color = OptSub, maxLines = 2,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
             }
@@ -93,7 +93,7 @@ fun <T> OptionRow(
         Spacer(Modifier.height(7.dp))
         // 和设置页「跟随系统 / 浅色 / 深色」同一套分段选择器
         Row(Modifier.fillMaxWidth()
-            .background(OptChip, RoundedCornerShape(10.dp))
+            .background(OptChip, RoundedCornerShape(12.dp))
             .padding(3.dp)) {
             options.forEach { (v, name) ->
                 val on = v == current

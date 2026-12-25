@@ -167,7 +167,7 @@ internal fun ProduceScreen(c: Context, id: String?, refresh: Int, onBack: () -> 
         ExpandGroup("这本书", "") {
             Text("整本 · 预计约 $estimate 块", fontSize = 12.sp, color = Sub)
             // R183 · 真机实测每段 50~220 秒。只给一句量级，不写教程、不常驻解释。
-            Text("每段约 1–3 分钟，块越多等得越久", fontSize = 11.sp, color = Sub)
+            Text("每段约 1–3 分钟，块越多等得越久", fontSize = 12.sp, color = Sub)
             if (cacheInfo.current > 0) {
                 Spacer(Modifier.height(4.dp))
                 Text("这套音色已做好 ${cacheInfo.current} 段，接着做不用重来",
@@ -193,7 +193,7 @@ internal fun ProduceScreen(c: Context, id: String?, refresh: Int, onBack: () -> 
                 fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(4.dp))
             Text("改一次对所有书生效",
-                fontSize = 11.sp, color = Sub)
+                fontSize = 12.sp, color = Sub)
             Spacer(Modifier.height(4.dp))
             TextButton(onClick = onSettings) {
                 Text("打开设置 ›", fontSize = 12.sp, color = Primary)

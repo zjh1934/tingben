@@ -112,29 +112,29 @@ internal fun ModelScreen(c: Context, refresh: Int,
                     Text("4 个模型文件 · 一次复制全部地址",
                         fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     Text("底座 + 3 个模式 · 回车隔开",
-                        fontSize = 10.sp, color = Sub)
+                        fontSize = 11.sp, color = Sub)
                 }
                 Button(onClick = {
                     clipboard.setText(AnnotatedString(ModelLinks.allCn()))
                     EventLog.ui("MODEL_COPY_ALL", "n=${ModelLinks.all.size} src=cn")
                     Toast.makeText(c, "4 个国内地址已复制 · 回车分隔",
                         Toast.LENGTH_SHORT).show()
-                }, modifier = Modifier.height(36.dp),
-                    shape = RoundedCornerShape(10.dp),
+                }, modifier = Modifier.height(40.dp),
+                    shape = RoundedCornerShape(12.dp),
                     contentPadding = PaddingValues(horizontal = 10.dp)) {
-                    Text("复制 4 个", fontSize = 11.sp)
+                    Text("复制 4 个", fontSize = 12.sp)
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("贴进下载器就是 4 行",
-                    fontSize = 10.sp, color = Sub, modifier = Modifier.weight(1f),
+                    fontSize = 11.sp, color = Sub, modifier = Modifier.weight(1f),
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
                 TextButton(onClick = {
                     clipboard.setText(AnnotatedString(ModelLinks.allHf()))
                     EventLog.ui("MODEL_COPY_ALL", "n=${ModelLinks.all.size} src=hf")
                     Toast.makeText(c, "4 个备用地址已复制 · 回车分隔",
                         Toast.LENGTH_SHORT).show()
-                }) { Text("备用 4 个 ›", fontSize = 11.sp, color = Primary) }
+                }) { Text("备用 4 个 ›", fontSize = 12.sp, color = Primary) }
             }
         }
 
@@ -149,7 +149,7 @@ internal fun ModelScreen(c: Context, refresh: Int,
         if (importError != null) {
             CardBox(Modifier.padding(vertical = 4.dp)) {
                 Text("上一个文件没导入成功 · $importError", fontSize = 12.sp, color = Warn)
-                Text("重新下载再导入一次，或先重启 App。", fontSize = 11.sp, color = Sub)
+                Text("重新下载再导入一次，或先重启 App。", fontSize = 12.sp, color = Sub)
             }
         }
 
@@ -163,7 +163,7 @@ internal fun ModelScreen(c: Context, refresh: Int,
                     Text(if (baseFile != null)
                             "已导入 ✓ · %.2f GB".format(baseFile.length() / 1024f / 1024f / 1024f)
                         else "还缺这一份 · 三个模式都要用",
-                        fontSize = 11.sp, color = if (baseFile != null) Good else Warn)
+                        fontSize = 12.sp, color = if (baseFile != null) Good else Warn)
                 }
                 TextButton(onClick = { toggle("base") }) {
                     Text(if (expanded == "base") "收起" else "详情",
@@ -190,7 +190,7 @@ internal fun ModelScreen(c: Context, refresh: Int,
                 CardBox(Modifier.weight(1f).height(96.dp).padding(bottom = 6.dp)
                     .clickable { toggle(mode.id) }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(mode.label, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                        Text(mode.label, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                             modifier = Modifier.weight(1f),
                             color = if (isCurrent || open) Primary else Color.Unspecified,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -200,12 +200,12 @@ internal fun ModelScreen(c: Context, refresh: Int,
                     Text(if (f != null)
                             "%.2f GB%s".format(f.length() / 1024f / 1024f / 1024f,
                                 if (isCurrent) " · 当前" else "")
-                        else "待导入", fontSize = 11.sp,
+                        else "待导入", fontSize = 12.sp,
                         color = if (f != null) Good else Warn)
-                    Text(mode.hint, fontSize = 10.sp, color = Sub, maxLines = 1,
+                    Text(mode.hint, fontSize = 11.sp, color = Sub, maxLines = 1,
                         overflow = TextOverflow.Ellipsis)
                     Text(if (open) "收起" else "详情 ›",
-                        fontSize = 10.sp, color = Primary)
+                        fontSize = 11.sp, color = Primary)
                 }
             }
         }
@@ -226,10 +226,10 @@ internal fun ModelScreen(c: Context, refresh: Int,
                 text = {
                     Column {
                         if (expanded == "base") {
-                            Text(ModelStore.TOKENIZER, fontSize = 11.sp, color = Sub,
+                            Text(ModelStore.TOKENIZER, fontSize = 12.sp, color = Sub,
                                 fontFamily = FontFamily.Monospace)
                             Text("12Hz 码 ↔ 24kHz 波形，导入一次就够。",
-                                fontSize = 11.sp, color = Sub)
+                                fontSize = 12.sp, color = Sub)
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 TextButton(onClick = {
                                     copyUrl(cnUrl(ModelStore.TOKENIZER))
@@ -244,10 +244,10 @@ internal fun ModelScreen(c: Context, refresh: Int,
                                 }) { Text("删这一份重导", fontSize = 12.sp, color = Warn) }
                             }
                         } else if (mode != null) {
-                            Text(mode.id, fontSize = 11.sp, color = Sub)
+                            Text(mode.id, fontSize = 12.sp, color = Sub)
                             // R169 · 两列卡太窄会把 40 字符文件名竖着拆成 5 行；
                             // R170 移到全宽弹层，单行省略 + 点一下复制完整名。
-                            Text(mode.file, fontSize = 11.sp, color = Sub, maxLines = 1,
+                            Text(mode.file, fontSize = 12.sp, color = Sub, maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 fontFamily = FontFamily.Monospace,
                                 modifier = Modifier.clickable {
@@ -255,7 +255,7 @@ internal fun ModelScreen(c: Context, refresh: Int,
                                     Toast.makeText(c, "文件名已复制",
                                         Toast.LENGTH_SHORT).show()
                                 })
-                            Text(mode.hint, fontSize = 11.sp, color = Sub)
+                            Text(mode.hint, fontSize = 12.sp, color = Sub)
                             if (f != null) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     if (!isCurrent) {
@@ -265,27 +265,27 @@ internal fun ModelScreen(c: Context, refresh: Int,
                                                 onChanged(); toggle(key)
                                             }
                                         }, enabled = !st.running) {
-                                            Text("启用 ›", fontSize = 11.sp, color = Primary)
+                                            Text("启用 ›", fontSize = 12.sp, color = Primary)
                                         }
-                                    } else Text("当前模式", fontSize = 11.sp, color = Sub)
+                                    } else Text("当前模式", fontSize = 12.sp, color = Sub)
                                     Spacer(Modifier.weight(1f))
                                     TextButton(onClick = {
                                         ModelStore.delete(c, f); onChanged(); toggle(key)
-                                    }) { Text("删这一份重导", fontSize = 11.sp, color = Warn) }
+                                    }) { Text("删这一份重导", fontSize = 12.sp, color = Warn) }
                                 }
                                 if (!isCurrent && st.running)
-                                    Text("正在制作，跑完前不能切", fontSize = 11.sp, color = Warn)
+                                    Text("正在制作，跑完前不能切", fontSize = 12.sp, color = Warn)
                             } else {
                                 TextButton(onClick = onPick, enabled = importing == null) {
-                                    Text("导入这份 ›", fontSize = 11.sp, color = Primary)
+                                    Text("导入这份 ›", fontSize = 12.sp, color = Primary)
                                 }
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 TextButton(onClick = { copyUrl(cnUrl(mode.file)) }) {
-                                    Text("国内地址 ›", fontSize = 11.sp, color = Primary)
+                                    Text("国内地址 ›", fontSize = 12.sp, color = Primary)
                                 }
                                 TextButton(onClick = { copyUrl(hfUrl(mode.file)) }) {
-                                    Text("备用地址 ›", fontSize = 11.sp, color = Sub)
+                                    Text("备用地址 ›", fontSize = 12.sp, color = Sub)
                                 }
                             }
                         }
@@ -305,7 +305,7 @@ internal fun ModelScreen(c: Context, refresh: Int,
                 Text("当前 · 「${current.label}」", fontSize = 13.sp,
                     fontWeight = FontWeight.Bold)
                 // R326 · 三种模式本来就能各自合成，别再诱导手动切回第一种。
-                Text("合成就用这一模式，不用切回。", fontSize = 11.sp, color = Sub)
+                Text("合成就用这一模式，不用切回。", fontSize = 12.sp, color = Sub)
                 if (current != ModelStore.Mode.VOICE_DESIGN) {
                     TextButton(onClick = {
                         if (!st.running) {
@@ -314,20 +314,20 @@ internal fun ModelScreen(c: Context, refresh: Int,
                         }
                     }, enabled = !st.running) {
                         Text("改用「描述造音色」（会换掉当前模式） ›",
-                            fontSize = 11.sp, color = Primary)
+                            fontSize = 12.sp, color = Primary)
                     }
                 }
             } else {
                 Text("还有 ${missing.size} 份没导入", fontSize = 13.sp,
                     fontWeight = FontWeight.Bold)
                 missing.forEach { m ->
-                    Text("· $m", fontSize = 11.sp, color = Warn,
+                    Text("· $m", fontSize = 12.sp, color = Warn,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
             if (st.running) {
                 // R355 · 两行几乎一样的「跑完前不能…」合成一句。
-                Text("正在制作，跑完前不能切换或卸载", fontSize = 10.sp, color = Warn)
+                Text("正在制作，跑完前不能切换或卸载", fontSize = 11.sp, color = Warn)
             }
             // R355 · 导入与卸载并列等大两枚；不再一大一小、不再有第二个导入入口。
             // H2 · 主按钮语义仍固定，不随就绪状态变形；卸载仍走二次确认。

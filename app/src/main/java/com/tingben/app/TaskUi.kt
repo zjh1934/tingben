@@ -511,7 +511,7 @@ internal fun AudioCard(
             .padding(vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(36.dp)
-                .background(PrimarySoft, RoundedCornerShape(11.dp)),
+                .background(PrimarySoft, RoundedCornerShape(12.dp)),
                 contentAlignment = Alignment.Center) {
                 UiIconGlyph(UiIcon.LISTEN, Primary, 18.dp)
             }
@@ -526,7 +526,7 @@ internal fun AudioCard(
                     maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(2.dp))
                 Text("${a.source} · $sizeText · $timeText",
-                    fontSize = 11.sp, color = Sub, maxLines = 1)
+                    fontSize = 12.sp, color = Sub, maxLines = 1)
             }
             Spacer(Modifier.width(8.dp))
             Box(Modifier
@@ -538,7 +538,7 @@ internal fun AudioCard(
             }
             Spacer(Modifier.width(4.dp))
             Box(Modifier.size(30.dp)
-                .clip(RoundedCornerShape(9.dp))
+                .clip(RoundedCornerShape(12.dp))
                 .clickable { menu = true },
                 contentAlignment = Alignment.Center) {
                 Text("⋯", fontSize = 16.sp, color = Sub)
@@ -617,7 +617,7 @@ internal fun NowCard(title: String, pct: Int, stage: String,
                     secondLabel: String = "去这一章 ›",
                     showProgress: Boolean = true) {
     CardBox(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Text(tag, fontSize = 11.sp, color = Sub)
+        Text(tag, fontSize = 12.sp, color = Sub)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f), maxLines = 1,
@@ -633,7 +633,7 @@ internal fun NowCard(title: String, pct: Int, stage: String,
         }
         Spacer(Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stage, fontSize = 11.sp, color = Sub, modifier = Modifier.weight(1f))
+            Text(stage, fontSize = 12.sp, color = Sub, modifier = Modifier.weight(1f))
             TextButton(onClick = onProgress) {
                 Text(progressLabel, fontSize = 12.sp, color = Primary)
             }
@@ -733,14 +733,14 @@ internal fun PendingCard(
             Spacer(Modifier.width(10.dp))
             Text(unitText(t), fontSize = 15.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f))
-            Box(Modifier.clip(RoundedCornerShape(10.dp))
+            Box(Modifier.clip(RoundedCornerShape(12.dp))
                 .background(if (inQ) PrimarySoft else Warn.copy(alpha = 0.12f))
                 .padding(horizontal = 10.dp, vertical = 4.dp)) {
-                Text(badge, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
+                Text(badge, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
                     color = if (inQ) Primary else Warn)
             }
             Spacer(Modifier.width(4.dp))
-            Box(Modifier.size(30.dp).clip(RoundedCornerShape(9.dp))
+            Box(Modifier.size(30.dp).clip(RoundedCornerShape(12.dp))
                 .clickable { menu = true }, contentAlignment = Alignment.Center) {
                 Text("⋯", fontSize = 16.sp, color = Sub)
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
@@ -798,7 +798,7 @@ internal fun BatchBar(n: Int, audioN: Int, exporting: Boolean, onAll: () -> Unit
                       onExport: () -> Unit, onDelete: () -> Unit) {
     val canAudio = audioN > 0 && !exporting
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
-        .clip(RoundedCornerShape(16.dp))
+        .clip(RoundedCornerShape(HiCardRadius))
         .background(Color(0xFF262242))
         .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically) {
@@ -808,14 +808,14 @@ internal fun BatchBar(n: Int, audioN: Int, exporting: Boolean, onAll: () -> Unit
         TextButton(onClick = onAll) { Text("全选", fontSize = 12.sp, color = SOFT_SOLID) }
         TextButton(onClick = onInvert) { Text("反选", fontSize = 12.sp, color = SOFT_SOLID) }
         Spacer(Modifier.weight(1f))
-        Box(Modifier.height(32.dp).clip(RoundedCornerShape(10.dp))
+        Box(Modifier.height(32.dp).clip(RoundedCornerShape(12.dp))
             .background(if (canAudio) Primary else Line).clickable { onPlay() }
             .padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
             Text("播放", fontSize = 12.sp, fontWeight = FontWeight.Bold,
                 color = if (canAudio) palette.onPrimary else WHITE_SOLID)
         }
         Spacer(Modifier.width(6.dp))
-        Box(Modifier.height(32.dp).clip(RoundedCornerShape(10.dp))
+        Box(Modifier.height(32.dp).clip(RoundedCornerShape(12.dp))
             .background(if (canAudio) Primary else Line).clickable { onExport() }
             .padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
             Text(if (exporting) "正在导出…" else "导出", fontSize = 12.sp,
@@ -823,7 +823,7 @@ internal fun BatchBar(n: Int, audioN: Int, exporting: Boolean, onAll: () -> Unit
                 color = if (canAudio) palette.onPrimary else WHITE_SOLID)
         }
         Spacer(Modifier.width(6.dp))
-        Box(Modifier.height(32.dp).clip(RoundedCornerShape(10.dp))
+        Box(Modifier.height(32.dp).clip(RoundedCornerShape(12.dp))
             .background(Warn).clickable { onDelete() }
             .padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
             Text("删除", fontSize = 12.sp, fontWeight = FontWeight.Bold,

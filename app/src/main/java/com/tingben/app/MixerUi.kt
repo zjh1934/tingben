@@ -79,7 +79,7 @@ internal fun MixerDialog(c: Context, onClose: () -> Unit) {
             .statusBarsPadding()
             .navigationBarsPadding()
             .padding(12.dp),
-            shape = RoundedCornerShape(16.dp), color = Bg) {
+            shape = RoundedCornerShape(HiCardRadius), color = Bg) {
             MixerScreen(c, onBack = onClose, onClose = onClose,
                 onRegisterLeave = { requestLeave = it })
         }
@@ -305,7 +305,7 @@ internal fun MixerScreen(c: Context, onBack: () -> Unit,
             Spacer(Modifier.weight(1f))
             if (dirty) {
                 Button(onClick = { commitAll() },
-                    modifier = Modifier.height(32.dp),
+                    modifier = Modifier.height(40.dp),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp)) {
                     Text("保存设置", fontSize = 12.sp)
                 }
@@ -334,7 +334,7 @@ internal fun MixerScreen(c: Context, onBack: () -> Unit,
             // R327 · 压成短标签：口径不变（模式全局即时生效、保存设置不含模式），
             // 不再摆一句 16 字以上的教程式长说明进界面。
             Text("模式全局生效 · 保存设置不改模式",
-                fontSize = 11.sp, color = Sub)
+                fontSize = 12.sp, color = Sub)
             Spacer(Modifier.height(8.dp))
             if (mode.id !in installed) {
                 Text("「${mode.label}」未导入", fontSize = 12.sp, color = Warn)
@@ -519,8 +519,8 @@ internal fun ModeTabs(
             val on = m == current
             Column(
                 Modifier.weight(1f).height(92.dp)
-                    .background(if (on) PrimarySoft else Card, RoundedCornerShape(10.dp))
-                    .border(1.dp, if (on) Primary else Line, RoundedCornerShape(10.dp))
+                    .background(if (on) PrimarySoft else Card, RoundedCornerShape(12.dp))
+                    .border(1.dp, if (on) Primary else Line, RoundedCornerShape(12.dp))
                     .clickable { onPick(m) }
                     .padding(horizontal = 9.dp, vertical = 9.dp),
                 verticalArrangement = Arrangement.SpaceBetween
@@ -564,7 +564,7 @@ internal fun VoiceDesignPane(draft: MixerDraft, onDraft: (MixerDraft) -> Unit,
     // R223 · 默认已是青年女声；留空可回到升级前的中性声并认领回旧音频
     Spacer(Modifier.height(4.dp))
     Text("留空就用原来的中性声；填了才会变",
-        fontSize = 11.sp, color = Sub)
+        fontSize = 12.sp, color = Sub)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -623,10 +623,10 @@ internal fun CustomVoicePane(
         }
         Spacer(Modifier.height(10.dp))
         Text("已选：" + (if (draft.speaker.isBlank()) "还没选" else speakerCn(draft.speaker)),
-            fontSize = 11.sp, color = Sub)
+            fontSize = 12.sp, color = Sub)
         if (draft.speaker.isNotBlank()) {
             Text("官方音色描述：" + speakerOfficial(draft.speaker),
-                fontSize = 11.sp, color = Sub)
+                fontSize = 12.sp, color = Sub)
         }
     }
     Spacer(Modifier.height(12.dp))
@@ -672,7 +672,7 @@ internal fun BasePane(
         Text("导入一段人声并裁剪 ›", fontSize = 13.sp)
     }
     Spacer(Modifier.height(4.dp))
-    Text("选 3~10 秒干净人声", fontSize = 11.sp, color = Sub)
+    Text("选 3~10 秒干净人声", fontSize = 12.sp, color = Sub)
     Spacer(Modifier.height(12.dp))
     Text("这段录音念的是什么（可留空）", fontSize = 12.sp,
         fontWeight = FontWeight.Bold, color = palette.text)
@@ -711,7 +711,7 @@ internal fun ParamLine(spec: ParamSpec, cur: String, onValue: (String) -> Unit) 
             // J1 · 看图又发现：光扩热区仍看不出这里有个按钮（草图里像个空 checkbox）。
             // 补上浅色圆底 + 主色字符，形态和可点性一致。
             Box(Modifier.size(40.dp)
-                    .background(PrimarySoft, RoundedCornerShape(10.dp))
+                    .background(PrimarySoft, RoundedCornerShape(12.dp))
                     .clickable { onValue(spec.def) },
                 contentAlignment = Alignment.Center) {
                 Text("↺", fontSize = 17.sp, color = Primary)
@@ -720,7 +720,7 @@ internal fun ParamLine(spec: ParamSpec, cur: String, onValue: (String) -> Unit) 
         // R317 · 种子是整数、长度按 token、核采样 0~1，一根裸滑块 + 一个数
         // 看不出拖到哪合适。补范围 / 默认 / 单位，并说明点数字可手填、↺ 复原。
         Text("范围 ${spec.rangeLabel} · 默认 ${spec.def}${spec.unit} · 点数字可手填 · ↺ 复原",
-            fontSize = 10.sp, color = Sub,
+            fontSize = 11.sp, color = Sub,
             modifier = Modifier.padding(start = 2.dp, bottom = 2.dp))
         // R158b · 种子语义不进 UI（那是教程）。结论留在沙盒工作卡，界面只给滑块。
         Slider(
@@ -813,7 +813,7 @@ internal fun RefClipDialog(
             Column(Modifier.fillMaxWidth()) {
                 Text("按住波形两端拖，选一小段干净人声", fontSize = 12.sp,
                     color = palette.text)
-                Text("选 3~10 秒最稳", fontSize = 11.sp, color = Sub)
+                Text("选 3~10 秒最稳", fontSize = 12.sp, color = Sub)
                 Spacer(Modifier.height(8.dp))
                 Canvas(
                     modifier = Modifier

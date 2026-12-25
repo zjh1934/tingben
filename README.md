@@ -6,7 +6,7 @@
 
 > 本地离线把 txt / md / epub 变成能听的音频。端侧合成、正文一字不改、模型自己导入、默认零联网；本机网关与跨网中继要你手动开启，抽屉里点版本号进「关于听本」可手动检查更新（只读公开订阅文件，不上传任何信息）。
 
-[![版本](https://img.shields.io/badge/version-1.1.96-4F46E5)](https://github.com/zjh1934/tingben/releases/latest)
+[![版本](https://img.shields.io/badge/version-1.1.97-4F46E5)](https://github.com/zjh1934/tingben/releases/latest)
 [![CI](https://github.com/zjh1934/tingben/actions/workflows/ci.yml/badge.svg)](https://github.com/zjh1934/tingben/actions/workflows/ci.yml)
 [![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84)](https://www.android.com/)
 [![许可](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
@@ -21,23 +21,25 @@
 
 ## 下载
 
-**当前版本 `1.1.96`**（Android 8.0+ / arm64-v8a，固定签名，覆盖安装保留模型与已做好的音频）：
+**当前版本 `1.1.97`**（Android 8.0+ / arm64-v8a，固定签名，覆盖安装保留模型与已做好的音频）：
 
 R391 起安装包文件名带**软件名 + 版本号**，下载器里再也不用在一堆 `app-debug.apk` 里猜哪个项目：
 
 ```
-https://github.com/zjh1934/tingben/releases/download/v1.1.96/tingben-v1.1.96.apk
+https://github.com/zjh1934/tingben/releases/download/v1.1.97/tingben-v1.1.97.apk
 ```
 
 同内容的直链（同样带版本名）：
 
 ```
-https://cdn.jsdelivr.net/gh/zjh1934/ting-ben-apk@main/tingben-v1.1.96.apk
+https://cdn.jsdelivr.net/gh/zjh1934/ting-ben-apk@main/tingben-v1.1.97.apk
 ```
 
 兼容旧直链 `.../main/app-debug.apk` 仍是同一份字节，只给没刷新的老链接兜底；订阅源已改推上面带版本名的文件。
 
-抽屉底部点「v1.1.96」进**关于听本**：检查更新、版本信息（含 Git 短哈希与构建时间）、一键复制诊断信息、**运行日志**（近 24 小时的运行时状态 / 报错 / 事件，可筛选、可复制）、项目主页（打不开网页时给可复制/可重试/可分享的面板）、更新记录与开源组件。**导出完整日志 / 复制诊断摘要 / 上传诊断日志**都在 设置 → 开发者工具 → 导出日志区。
+抽屉底部点「v1.1.97」进**关于听本**：检查更新、版本信息（含 Git 短哈希与构建时间）、一键复制诊断信息、**运行日志**（近 24 小时的运行时状态 / 报错 / 事件，可筛选、可复制）、项目主页（打不开网页时给可复制/可重试/可分享的面板）、更新记录与开源组件。**导出完整日志 / 复制诊断摘要 / 上传诊断日志**都在 设置 → 开发者工具 → 导出日志区。
+
+> 1.1.97 优化界面：弹窗、菜单、开关、滑块、输入框统一用项目深浅色板和圆角，设置页每行更高、图标和文字更大。
 
 > 1.1.96 接着把多选重做做对（R460）。上一版你勾几个小块点重做，后台是「往前推一格、回去重做一格」来回交替，因为每段收尾只插队做一个标记就把控制权还给主循环；这版改成段边界起一批，同章标记按段号一个接一个做完，才回去继续往前推，通知里还会说还剩几个。另外点了重做的小块变黄是对的，但没轮到它的不该跟着转圈——这版只有后台真在做的那一格转，其余黄格显数字，变黄＝待重做、转圈＝正在做。批里每段仍单独报进度、喂唤醒锁、记完成，不会出现老版本那种一口气闷头跑、界面钉死。带一份 12 组批调度 + 8 组转圈判定的逻辑测试。网格头文案、心跳、拼章转码、归档还原全不碰。
 

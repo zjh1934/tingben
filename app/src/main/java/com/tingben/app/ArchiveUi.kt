@@ -145,7 +145,7 @@ internal fun ArchiveScreen(c: Context) {
                     EventLog.log(EventLog.Kind.PIPELINE, "ARCHIVE_COPY", "复制 1 条")
                     Toast.makeText(c, "已复制", Toast.LENGTH_SHORT).show()
                 }, contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
-                    modifier = Modifier.height(28.dp)) {
+                    modifier = Modifier.height(40.dp)) {
                     Text("复制", fontSize = HiMicroSp)
                 }
             }

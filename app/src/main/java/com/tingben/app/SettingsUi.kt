@@ -193,7 +193,7 @@ internal fun LowBatteryGuardRow(c: Context) {
 internal fun PermEntryRow(icon: UiIcon, title: String, hint: String, go: () -> Unit) {
     SettingLine(icon, title, hint) {
         Button(onClick = go,
-            modifier = Modifier.height(34.dp),
+            modifier = Modifier.height(40.dp),
             shape = RoundedCornerShape(50),
             colors = ButtonDefaults.buttonColors(
                 containerColor = Secondary, contentColor = OnSecondary),
@@ -220,24 +220,24 @@ internal fun SettingLine(
     trailing: @Composable RowScope.() -> Unit
 ) {
     Row(
-        Modifier.fillMaxWidth().padding(vertical = 9.dp),
+        Modifier.fillMaxWidth().padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
-            Modifier.size(32.dp)
+            Modifier.size(36.dp)
                 .background(if (danger) Warn.copy(alpha = 0.14f) else PrimarySoft,
-                    RoundedCornerShape(10.dp)),
+                    RoundedCornerShape(12.dp)),
             contentAlignment = Alignment.Center
         ) {
-            UiIconGlyph(icon, if (danger) Warn else Primary, 18.dp)
+            UiIconGlyph(icon, if (danger) Warn else Primary, 20.dp)
         }
-        Spacer(Modifier.width(11.dp))
+        Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+            Text(title, fontSize = HiSectionSp, fontWeight = FontWeight.SemiBold,
                 color = if (danger) Warn else palette.text)
             if (hint.isNotEmpty()) {
                 Spacer(Modifier.height(2.dp))
-                Text(hint, fontSize = 11.sp, color = Sub, maxLines = 2,
+                Text(hint, fontSize = HiCaptionSp, color = Sub, maxLines = 2,
                     overflow = TextOverflow.Ellipsis)
             }
         }
@@ -301,7 +301,7 @@ internal fun PermRow(icon: UiIcon, title: String, granted: Boolean,
     val goodFg = if (appThemeDark) Color(0xFF0E1117) else Color(0xFFFFFFFF)
     SettingLine(icon, title, hint) {
         Button(onClick = go,
-            modifier = Modifier.height(34.dp),
+            modifier = Modifier.height(40.dp),
             shape = RoundedCornerShape(50),
             colors = ButtonDefaults.buttonColors(
                 containerColor = if (granted) Good else Primary,
@@ -329,7 +329,7 @@ internal fun ProduceOverviewCard(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("当前这一套", fontSize = 13.sp, fontWeight = FontWeight.Bold,
                 color = Primary, modifier = Modifier.weight(1f))
-            Text("对所有书生效", fontSize = 11.sp, color = Sub)
+            Text("对所有书生效", fontSize = 12.sp, color = Sub)
         }
         Spacer(Modifier.height(6.dp))
         ProduceOverviewLine("音色", modeText(Prefs.modelMode(c)))
@@ -347,8 +347,8 @@ internal fun ProduceOverviewCard(
 internal fun ProduceOverviewLine(k: String, v: String) {
     Row(Modifier.fillMaxWidth().padding(vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        Text(k, fontSize = 11.sp, color = Sub, modifier = Modifier.width(40.dp))
-        Text(v, fontSize = 11.sp, color = palette.text,
+        Text(k, fontSize = 12.sp, color = Sub, modifier = Modifier.width(40.dp))
+        Text(v, fontSize = 12.sp, color = palette.text,
             modifier = Modifier.weight(1f))
     }
 }
@@ -483,8 +483,8 @@ internal fun SettingsScreen(c: Context, refresh: Int, onModels: () -> Unit,
                 .border(1.dp,
                     if (missing.isEmpty()) Primary.copy(alpha = 0.30f)
                     else Warn.copy(alpha = 0.45f),
-                    RoundedCornerShape(16.dp)),
-            shape = RoundedCornerShape(16.dp),
+                    RoundedCornerShape(HiCardRadius)),
+            shape = RoundedCornerShape(HiCardRadius),
             colors = CardDefaults.cardColors(containerColor = palette.card),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
@@ -499,7 +499,7 @@ internal fun SettingsScreen(c: Context, refresh: Int, onModels: () -> Unit,
                         color = if (missing.isEmpty()) Primary else Warn,
                         modifier = Modifier.weight(1f))
                     Button(onClick = onModels,
-                        modifier = Modifier.height(32.dp),
+                        modifier = Modifier.height(40.dp),
                         shape = RoundedCornerShape(50),
                         contentPadding = PaddingValues(horizontal = 14.dp)) {
                         Text("查看 ›", fontSize = 12.sp)
@@ -583,7 +583,7 @@ internal fun SettingsScreen(c: Context, refresh: Int, onModels: () -> Unit,
             // SettingLine 的徽标槽，和下面「悬浮进度」左右对齐，trailing 留空。
             SettingLine(UiIcon.PALETTE, "主题", "外观基调") { }
             Row(Modifier.fillMaxWidth()
-                .background(PrimarySoft, RoundedCornerShape(10.dp))
+                .background(PrimarySoft, RoundedCornerShape(12.dp))
                 .padding(3.dp)) {
                 listOf("跟随系统" to 0, "浅色" to 1, "深色" to 2).forEach { (label, m) ->
                     val on = themeMode == m
@@ -615,27 +615,27 @@ internal fun SettingsScreen(c: Context, refresh: Int, onModels: () -> Unit,
             var ovSnap by remember { mutableStateOf(Prefs.overlaySnap(c)) }
             var ovHide by remember { mutableStateOf(Prefs.overlayEdgeHide(c)) }
             Text("不透明度 · 当前 ${(ovAlpha * 100).toInt()}%",
-                fontSize = 11.sp, color = Sub)
+                fontSize = 12.sp, color = Sub)
             Row(Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 listOf(0.4f, 0.6f, 0.8f, 1f).forEach { v ->
                     TextButton(onClick = {
                         Prefs.setOverlayAlpha(c, v); ovAlpha = v
                     }) {
-                        Text("${(v * 100).toInt()}%", fontSize = 11.sp,
+                        Text("${(v * 100).toInt()}%", fontSize = 12.sp,
                             color = if (ovAlpha == v) Primary else Sub)
                     }
                 }
             }
             Text("大小 · 当前 ${ovSize}dp（关掉再打开悬浮窗生效）",
-                fontSize = 11.sp, color = Sub)
+                fontSize = 12.sp, color = Sub)
             Row(Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 listOf(44 to "小", 56 to "标准", 68 to "大", 80 to "特大").forEach { (v, label) ->
                     TextButton(onClick = {
                         Prefs.setOverlaySizeDp(c, v); ovSize = v
                     }) {
-                        Text(label, fontSize = 11.sp,
+                        Text(label, fontSize = 12.sp,
                             color = if (ovSize == v) Primary else Sub)
                     }
                 }
@@ -646,13 +646,13 @@ internal fun SettingsScreen(c: Context, refresh: Int, onModels: () -> Unit,
                     val nv = !ovSnap; Prefs.setOverlaySnap(c, nv); ovSnap = nv
                 }) {
                     Text("松手贴边：${if (ovSnap) "开" else "关"}",
-                        fontSize = 11.sp, color = if (ovSnap) Primary else Sub)
+                        fontSize = 12.sp, color = if (ovSnap) Primary else Sub)
                 }
                 TextButton(onClick = {
                     val nv = !ovHide; Prefs.setOverlayEdgeHide(c, nv); ovHide = nv
                 }) {
                     Text("贴边半隐藏：${if (ovHide) "开" else "关"}",
-                        fontSize = 11.sp, color = if (ovHide) Primary else Sub)
+                        fontSize = 12.sp, color = if (ovHide) Primary else Sub)
                 }
             }
             // R320 · 图 46：不透明圆球的双球是「上＝整本、下＝这一章」，
@@ -662,12 +662,12 @@ internal fun SettingsScreen(c: Context, refresh: Int, onModels: () -> Unit,
                     .padding(start = 43.dp, top = 2.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 UiIconGlyph(UiIcon.PROGRESS, Primary, 14.dp)
-                Text(" 整本", fontSize = 11.sp, color = Sub)
+                Text(" 整本", fontSize = 12.sp, color = Sub)
                 Spacer(Modifier.width(12.dp))
                 UiIconGlyph(UiIcon.PROGRESS, Sub, 14.dp)
-                Text(" 这一章", fontSize = 11.sp, color = Sub)
+                Text(" 这一章", fontSize = 12.sp, color = Sub)
                 Spacer(Modifier.weight(1f))
-                Text("不透明圆球", fontSize = 10.sp, color = Sub)
+                Text("不透明圆球", fontSize = 11.sp, color = Sub)
             }
         }
         }
@@ -748,7 +748,7 @@ internal fun SettingsScreen(c: Context, refresh: Int, onModels: () -> Unit,
                             Toast.makeText(c, "这台机器没有通知设置入口", Toast.LENGTH_SHORT).show()
                         }
                     },
-                    modifier = Modifier.height(34.dp),
+                    modifier = Modifier.height(40.dp),
                     shape = RoundedCornerShape(50),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = if (notifOk) Good else Primary,
@@ -780,7 +780,7 @@ internal fun SettingsScreen(c: Context, refresh: Int, onModels: () -> Unit,
                 SettingLine(UiIcon.FOLDER, "本机音频",
                     "章成品 / 中间小块 · 按书分组 · 可勾选批量导出") {
                     Button(onClick = { browseOpen = true },
-                        modifier = Modifier.height(34.dp),
+                        modifier = Modifier.height(40.dp),
                         shape = RoundedCornerShape(50),
                         contentPadding = PaddingValues(horizontal = 14.dp)) {
                         Text("浏览", fontSize = 12.sp)
@@ -789,10 +789,10 @@ internal fun SettingsScreen(c: Context, refresh: Int, onModels: () -> Unit,
                 // R354 · 「导出成品」与「清理中间小块」不再单列：全选即导出全部，
                 // 勾选即精确删除，导出位置 / 结果 / 删除确认全在浏览窗口里。
                 Text("已做好 $expCount 个章成品",
-                    fontSize = 11.sp, color = Sub,
+                    fontSize = 12.sp, color = Sub,
                     modifier = Modifier.padding(start = 43.dp, top = 2.dp))
                 Text("导出与删除都在浏览窗口",
-                    fontSize = 11.sp, color = Sub,
+                    fontSize = 12.sp, color = Sub,
                     modifier = Modifier.padding(start = 43.dp, bottom = 2.dp))
             }
         }
@@ -803,7 +803,7 @@ internal fun SettingsScreen(c: Context, refresh: Int, onModels: () -> Unit,
             Text("开发日志", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(3.dp))
             // R225 脱敏之后日志只留长度/哈希/id，这句旧提示会误导人以为有隐私风险
-            Text("只记诊断信号，不记书名与正文", fontSize = 11.sp, color = Sub)
+            Text("只记诊断信号，不记书名与正文", fontSize = 12.sp, color = Sub)
             Spacer(Modifier.height(8.dp))
             // R165 · 用户实证「一键复制 / 导出 md 也应该是按钮，要有圆角矩形的底」：
             // 原来只是两枚裸文字按钮，看着不像能按。两枚等宽，次/主靠底色区分。
@@ -818,7 +818,7 @@ internal fun SettingsScreen(c: Context, refresh: Int, onModels: () -> Unit,
                             Toast.LENGTH_SHORT).show()
                     }
                 },
-                    modifier = Modifier.weight(1f).height(38.dp),
+                    modifier = Modifier.weight(1f).height(40.dp),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Secondary, contentColor = OnSecondary),
@@ -835,7 +835,7 @@ internal fun SettingsScreen(c: Context, refresh: Int, onModels: () -> Unit,
                         UiErrors.storage("打不开系统保存界面，没法导出日志", t)
                     }
                 },
-                    modifier = Modifier.weight(1f).height(38.dp),
+                    modifier = Modifier.weight(1f).height(40.dp),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Primary, contentColor = palette.onPrimary),
@@ -1050,7 +1050,7 @@ internal fun LocalFilesDialog(roots: List<Pair<String, File>>,
     val allOn = total > 0 && picked.size == total
     Dialog(onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Card(Modifier.fillMaxWidth(0.92f), shape = RoundedCornerShape(16.dp)) {
+        Card(Modifier.fillMaxWidth(0.92f), shape = RoundedCornerShape(HiCardRadius)) {
             Column(Modifier.padding(14.dp)) {
                 // R354 · 与调音台同款：红色实心圆底 + 白色粗叉，44dp 可点区。
                 // 一个界面只留一个出口，底部「关闭」文字按钮一并撤掉。
@@ -1061,7 +1061,7 @@ internal fun LocalFilesDialog(roots: List<Pair<String, File>>,
                             fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.height(3.dp))
                         Text("按书分组 · $total 个 · 勾选后可批量导出",
-                            fontSize = 11.sp, color = Sub)
+                            fontSize = 12.sp, color = Sub)
                     }
                     Box(Modifier.size(44.dp)
                             .clip(RoundedCornerShape(22.dp))
@@ -1073,7 +1073,7 @@ internal fun LocalFilesDialog(roots: List<Pair<String, File>>,
                 }
                 Spacer(Modifier.height(10.dp))
                 Row(Modifier.fillMaxWidth()
-                    .background(PrimarySoft, RoundedCornerShape(10.dp))
+                    .background(PrimarySoft, RoundedCornerShape(12.dp))
                     .padding(3.dp)) {
                     roots.forEachIndexed { i, (name, _) ->
                         val on = i == tab
@@ -1093,11 +1093,11 @@ internal fun LocalFilesDialog(roots: List<Pair<String, File>>,
                 // 没记住位置时点「导出」直接弹系统文件夹选择，选完自动续导。
                 Text(if (treeLabel.isEmpty()) "导出位置 · 未设置"
                     else "导出位置 · " + treeLabel,
-                    fontSize = 11.sp, color = Sub, maxLines = 1,
+                    fontSize = 12.sp, color = Sub, maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(bottom = 2.dp))
                 if (exportResult.isNotEmpty()) {
-                    Text(exportResult, fontSize = 11.sp, color = Sub,
+                    Text(exportResult, fontSize = 12.sp, color = Sub,
                         modifier = Modifier.padding(bottom = 2.dp))
                 }
                 Spacer(Modifier.height(2.dp))
@@ -1122,7 +1122,7 @@ internal fun LocalFilesDialog(roots: List<Pair<String, File>>,
                             picked = if (allOn) emptySet() else allPaths
                         })
                     // R348 · 反选：勾了大半本、只想导剩下几段时不用从头点。
-                    Text("反选", fontSize = 11.sp, color = Sub,
+                    Text("反选", fontSize = 12.sp, color = Sub,
                         modifier = Modifier.clickable { picked = allPaths - picked }
                             .padding(horizontal = 10.dp, vertical = 2.dp))
                     Spacer(Modifier.weight(1f))
@@ -1130,7 +1130,7 @@ internal fun LocalFilesDialog(roots: List<Pair<String, File>>,
                         .sumOf { it.length() } / 1024f / 1024f
                     Text("已选 ${picked.size} / $total" +
                         (if (picked.isEmpty()) "" else " · %.1f MB".format(mb)),
-                        fontSize = 11.sp, color = Sub)
+                        fontSize = 12.sp, color = Sub)
                 }
                 Spacer(Modifier.height(2.dp))
                 if (groups.isEmpty()) {
@@ -1143,13 +1143,13 @@ internal fun LocalFilesDialog(roots: List<Pair<String, File>>,
                                     .padding(start = 10.dp, end = 10.dp,
                                         top = 8.dp, bottom = 3.dp),
                                     verticalAlignment = Alignment.CenterVertically) {
-                                    Text("$g · ${fs.size} 个", fontSize = 11.sp,
+                                    Text("$g · ${fs.size} 个", fontSize = 12.sp,
                                         color = Primary,
                                         fontWeight = FontWeight.SemiBold,
                                         modifier = Modifier.weight(1f))
                                     Text(if (fs.all { it.absolutePath in picked })
                                             "取消本组" else "选本组",
-                                        fontSize = 11.sp, color = Sub,
+                                        fontSize = 12.sp, color = Sub,
                                         modifier = Modifier.clickable {
                                             val ps = fs.map { it.absolutePath }.toSet()
                                             picked = if (ps.all { it in picked })
@@ -1165,10 +1165,10 @@ internal fun LocalFilesDialog(roots: List<Pair<String, File>>,
                                 }
                                 Row(
                                     Modifier.fillMaxWidth()
-                                        .clip(RoundedCornerShape(10.dp))
+                                        .clip(RoundedCornerShape(12.dp))
                                         .background(
                                             if (on) PrimarySoft else Color.Transparent,
-                                            RoundedCornerShape(10.dp))
+                                            RoundedCornerShape(12.dp))
                                         .clickable {
                                             picked = if (on) picked - f.absolutePath
                                                 else picked + f.absolutePath
@@ -1187,7 +1187,7 @@ internal fun LocalFilesDialog(roots: List<Pair<String, File>>,
                                         // R347 · 文件名固定留两行；R348 · 超长从中间省，
                                         // 首尾（段号 + 扩展名）永远看得见。
                                         Text(audioFileNameLines(f.name),
-                                            fontSize = 10.sp, color = Sub,
+                                            fontSize = 11.sp, color = Sub,
                                             maxLines = 2,
                                             overflow = TextOverflow.Ellipsis,
                                             lineHeight = 13.sp,
@@ -1200,17 +1200,17 @@ internal fun LocalFilesDialog(roots: List<Pair<String, File>>,
                                         modifier = Modifier.padding(top = 4.dp)) {
                                         Text("%.1f MB".format(
                                             f.length() / 1024f / 1024f),
-                                            fontSize = 11.sp, color = Sub)
+                                            fontSize = 12.sp, color = Sub)
                                         Text(if (f.name.endsWith(".m4a",
                                                 ignoreCase = true)) "M4A · 章音频"
                                             else "WAV · 中间小块",
-                                            fontSize = 10.sp, color = Sub)
+                                            fontSize = 11.sp, color = Sub)
                                         // 单文件另存原样保留，只是从「点整行」挪到行尾。
                                         TextButton(onClick = { onSave(f) },
-                                            modifier = Modifier.height(28.dp),
+                                            modifier = Modifier.height(40.dp),
                                             contentPadding = PaddingValues(
                                                 horizontal = 8.dp)) {
-                                            Text("另存", fontSize = 11.sp,
+                                            Text("另存", fontSize = 12.sp,
                                                 color = Primary)
                                         }
                                     }
@@ -1229,11 +1229,11 @@ internal fun LocalFilesDialog(roots: List<Pair<String, File>>,
                             .padding(horizontal = 8.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         Text("删掉选中的 ${picked.size} 个音频？不可恢复",
-                            fontSize = 11.sp, color = Warn,
+                            fontSize = 12.sp, color = Warn,
                             modifier = Modifier.weight(1f))
                         TextButton(onClick = { confirmDelete = false },
-                            modifier = Modifier.height(32.dp)) {
-                            Text("取消", fontSize = 11.sp, color = Sub)
+                            modifier = Modifier.height(40.dp)) {
+                            Text("取消", fontSize = 12.sp, color = Sub)
                         }
                         TextButton(onClick = {
                                 val targets = picked.mapNotNull { byPath[it]?.second }
@@ -1251,8 +1251,8 @@ internal fun LocalFilesDialog(roots: List<Pair<String, File>>,
                                     Toast.makeText(ctx, "已删除 $n 个音频",
                                         Toast.LENGTH_SHORT).show()
                                 }
-                            }, modifier = Modifier.height(32.dp)) {
-                            Text("确认删除", fontSize = 11.sp, color = Warn,
+                            }, modifier = Modifier.height(40.dp)) {
+                            Text("确认删除", fontSize = 12.sp, color = Warn,
                                 fontWeight = FontWeight.Bold)
                         }
                     }
@@ -1262,37 +1262,37 @@ internal fun LocalFilesDialog(roots: List<Pair<String, File>>,
                         verticalAlignment = Alignment.CenterVertically) {
                         // R355 · 改文件夹不用再滚回上面，和导出同一排。
                         Button(onClick = onPickTree,
-                            modifier = Modifier.height(36.dp).weight(1f),
-                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.height(40.dp).weight(1f),
+                            shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = Secondary,
                                 contentColor = OnSecondary),
                             contentPadding = PaddingValues(horizontal = 6.dp)) {
                             Text(if (treeLabel.isEmpty()) "导出位置"
                                 else "位置 · " + treeLabel.take(6),
-                                fontSize = 11.sp, maxLines = 1,
+                                fontSize = 12.sp, maxLines = 1,
                                 overflow = TextOverflow.Ellipsis)
                         }
                         // R354 · 原设置页「清理中间小块」并进来：只删勾中的那几个，
                         // 不再一锅端清掉整本临时段；警示色 + 二次确认。
                         Button(onClick = { confirmDelete = true },
                             enabled = picked.isNotEmpty() && !exporting && !deleting,
-                            modifier = Modifier.height(36.dp).weight(1f),
-                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.height(40.dp).weight(1f),
+                            shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = Warn.copy(alpha = 0.14f),
                                 contentColor = Warn),
                             contentPadding = PaddingValues(horizontal = 6.dp)) {
                             Text(if (picked.isEmpty()) "删除选中"
-                                else "删除选中 · ${picked.size} 个", fontSize = 11.sp,
+                                else "删除选中 · ${picked.size} 个", fontSize = 12.sp,
                                 maxLines = 1)
                         }
                         Button(onClick = {
                                 onSaveSelected(picked.mapNotNull { byPath[it] })
                             },
                             enabled = picked.isNotEmpty() && !exporting,
-                            modifier = Modifier.height(36.dp).weight(1.15f),
-                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.height(40.dp).weight(1.15f),
+                            shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = Primary,
                                 contentColor = palette.onPrimary),
@@ -1308,7 +1308,7 @@ internal fun LocalFilesDialog(roots: List<Pair<String, File>>,
                                 }
                                 Text(if (exporting) "正在导出…"
                                     else if (picked.isEmpty()) "导出选中"
-                                    else "导出选中 · ${picked.size} 个", fontSize = 11.sp,
+                                    else "导出选中 · ${picked.size} 个", fontSize = 12.sp,
                                     maxLines = 1)
                             }
                         }
@@ -1332,7 +1332,7 @@ internal fun SettingsEntry(icon: UiIcon, title: String, hint: String, go: () -> 
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(Modifier.size(32.dp)
-                .background(PrimarySoft, RoundedCornerShape(10.dp)),
+                .background(PrimarySoft, RoundedCornerShape(12.dp)),
             contentAlignment = Alignment.Center) {
             UiIconGlyph(icon, Primary, 18.dp)
         }

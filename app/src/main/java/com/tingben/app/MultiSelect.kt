@@ -201,7 +201,7 @@ internal fun MultiSelectBar(
     Card(
         modifier = modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
         colors = CardDefaults.cardColors(containerColor = palette.card),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(HiCardRadius),
         elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
     ) {
         Row(

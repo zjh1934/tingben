@@ -1,0 +1,74 @@
+name: UI 编译验证
+'on':
+  push:
+    branches:
+    - ui/**
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+    - uses: actions/checkout@v4
+    - name: JDK 17
+      uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: '17'
+    - name: Android SDK 35 + CMake
+      run: "set +e\necho \"ANDROID_HOME=$ANDROID_HOME\"\nSM=\"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager\"\nif [ -x \"$SM\" ]; then\n  yes | \"$SM\" --licenses > /dev/null 2>&1\n  # 以前只装 platforms/build-tools，把 cmake;3.22.1 留给 AGP 在\n  # configureCMakeDebug 阶段自己下。sdkmanager 偶发拿到损坏 zip\n  # （Error on ZipFile unknown archive），Gradle 才炸，且报错看着像代码错。\n  # 这里显式预装并校验可执行文件，坏了就删包重装一次。\n  \"$SM\" --install \"platforms;android-35\" \"build-tools;35.0.0\" \"platform-tools\" \"cmake;3.22.1\" 2>&1 | tail -30\nfi\nCM=\"$ANDROID_HOME/cmake/3.22.1/bin/cmake\"\nif [ ! -x \"$CM\" ] || ! \"$CM\" --version >/dev/null 2>&1; then\n  echo \"::warning::cmake 3.22.1 包损坏或未装，清理后重试一次\"\n  rm -rf \"$ANDROID_HOME/cmake/3.22.1\"\n  \"$SM\" --install \"cmake;3.22.1\" 2>&1 | tail -30\nfi\n\"$CM\" --version | head -1\nls \"$ANDROID_HOME/platforms\" | tail -5\ntest -d \"$ANDROID_HOME/platforms/android-35\"\ntest -x \"$CM\"\n"
+    - name: R137 注入签名密钥（来自 Actions Secret，仓库内零明文）
+      env:
+        KS_B64: ${{ secrets.TINGBEN_KEYSTORE_B64 }}
+        KS_STORE: ${{ secrets.TINGBEN_STORE_PASSWORD }}
+        KS_KEY: ${{ secrets.TINGBEN_KEY_PASSWORD }}
+        KS_ALIAS: ${{ secrets.TINGBEN_KEY_ALIAS }}
+      run: "set -e\nif [ -z \"$KS_B64\" ] || [ -z \"$KS_STORE\" ] || [ -z \"$KS_KEY\" ] || [ -z \"$KS_ALIAS\" ]; then\n  echo \"::error::签名 Secret 没配齐，停止构建（否则会产出默认 debug 签名的包，装不上）\"\n  exit 1\nfi\necho \"$KS_B64\" | base64 -d > keystore.jks\ntest -s keystore.jks\n{\n  echo \"TINGBEN_STORE_PASSWORD=$KS_STORE\"\n  echo \"TINGBEN_KEY_PASSWORD=$KS_KEY\"\n  echo \"TINGBEN_KEY_ALIAS=$KS_ALIAS\"\n} >> \"$GITHUB_ENV\"\necho \"签名密钥已注入（不打印内容）\"\n"
+    - name: Gradle 8.9
+      uses: gradle/actions/setup-gradle@v4
+      with:
+        gradle-version: '8.9'
+        cache-read-only: false
+    - name: 原生引擎缓存
+      id: ncache
+      uses: actions/cache@v4
+      with:
+        path: 'app/src/main/jniLibs/arm64-v8a
+
+          app/src/main/cpp/upstream_include
+
+          '
+        key: tingben-native-v2-${{ hashFiles('scripts/build_native.sh', 'app/src/main/cpp/llama.h', 'app/src/main/cpp/qwen.h') }}
+        restore-keys: 'tingben-native-v2-
+
+          tingben-native-v1-
+
+          '
+    - name: 检查缓存完整性
+      id: chk
+      run: "D=app/src/main/jniLibs/arm64-v8a\nif [ -f \"$D/.verified\" ] && [ -f \"$D/libllama.so\" ] && [ -f \"$D/libqwen.so\" ] && [ -f app/src/main/cpp/upstream_include/ggml.h ]; then\n  echo \"ok=true\" >> \"$GITHUB_OUTPUT\"\nelse\n  echo \"ok=false\" >> \"$GITHUB_OUTPUT\"\nfi\n"
+    - name: 交叉编译两个推理引擎
+      if: steps.chk.outputs.ok != 'true'
+      continue-on-error: true
+      run: "set +e\nchmod +x scripts/build_native.sh\n./scripts/build_native.sh 2>&1 | tee /tmp/native.log\necho \"exit=${PIPESTATUS[0]}\" >> \"$GITHUB_OUTPUT\"\nmkdir -p build-report\n{\n  echo \"# 原生引擎 run ${{ github.run_number }}\"\n  echo \"提交 ${{ github.sha }}\"\n  echo\n  echo '## 关键行'\n  echo '```'\n  grep -n -E 'error:|ERROR|::error|没编出|找不到|commit:|\\.so:|缺' /tmp/native.log | tail -60\n  echo '```'\n  echo\n  echo '## 结尾 100 行'\n  echo '```'\n  tail -100 /tmp/native.log\n  echo '```'\n} > \"build-report/native-${{ github.run_number }}.md\"\n"
+    - name: 引擎守门（缺件直接失败，不降级发包）
+      run: "D=app/src/main/jniLibs/arm64-v8a\nif [ ! -f \"$D/.verified\" ] || [ ! -f \"$D/libllama.so\" ] || [ ! -f \"$D/libqwen.so\" ] || [ ! -f app/src/main/cpp/upstream_include/ggml.h ]; then\n  echo \"::error::原生引擎缓存/编译未通过，停止构建；本次不发降级包\"\n  exit 1\nfi\necho \"引擎齐备，启用 native build\"\nls -lh \"$D\"\n"
+    - name: R172 流式拼接算法对拍
+      run: python3 scripts/r172_wav_parity.py
+    - name: R431 页面同步离线校验（真值源快照）
+      run: python3 scripts/sync_pages.py --check --offline
+    - name: 历史守门正向补跑（R393）
+      run: "set -e\nfor f in r100_chain_verify r105_verify r107_verify r108_verify r112_verify r113_verify r114_verify r127_verify r128_verify r129_verify r130_verify r131_verify r132_verify r133_verify r134_verify r135_verify r136_verify r137_verify r138_verify r139_verify r140_verify r141_verify r142_verify r147_verify r148_verify r149_verify r150_verify r151_verify r152_verify r153_verify r154_verify r155_verify r156_verify r157_verify r158_verify r161_verify r163_verify r77_verify r78_verify r89_verify r91_verify r94_verify r95_verify r96_verify r98_verify r99_verify; do\n  python3 \"scripts/${f}.py\" || { echo \"正向失败: ${f}\"; exit 1; }\ndone\necho \"历史守门正向 46/46 全绿\"\n"
+    - name: 随包发版说明（关于页离线可读）
+      run: python3 scripts/make_changelog_asset.py
+    - name: assembleDebug
+      run: 'set -o pipefail
+
+        gradle assembleDebug --no-daemon --stacktrace 2>&1 | tee /tmp/gradle.log
+
+        '
+    - uses: actions/upload-artifact@v4
+      with:
+        name: tingben-ui-apk
+        path: app/build/outputs/apk/debug/*.apk

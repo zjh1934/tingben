@@ -3,7 +3,10 @@ package com.tingben.app
 import android.app.Activity
 import android.content.Context
 import android.content.res.Configuration
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -145,6 +148,33 @@ internal fun TingbenTheme(content: @Composable () -> Unit) {
             onPrimary = p.onPrimary, onBackground = p.text, onSurface = p.text,
             outline = p.line
         )
+    }.withAppRoles(p)
+    // 外层只给圆角；内层沿用同一圆角，再接统一排版。
+    MaterialTheme(colorScheme = scheme, shapes = AppShapes) {
+        MaterialTheme(colorScheme = scheme, typography = AppTypography, content = content)
     }
-    MaterialTheme(colorScheme = scheme, typography = AppTypography, content = content)
 }
+
+// 弹窗、下拉菜单、开关、滑块、输入框用到的颜色角色。不补齐时它们走
+// Material 默认的紫灰色，和项目色板对不上。
+private fun ColorScheme.withAppRoles(p: Pal): ColorScheme = copy(
+    primaryContainer = p.primarySoft, onPrimaryContainer = p.text,
+    secondary = p.primary, onSecondary = p.onPrimary,
+    secondaryContainer = p.btnSecondary, onSecondaryContainer = p.onBtnSecondary,
+    tertiary = p.good, onTertiary = p.onPrimary,
+    surfaceVariant = p.primarySoft, onSurfaceVariant = p.sub,
+    surfaceTint = p.card, outlineVariant = p.line,
+    error = p.warn, onError = p.onWarn,
+    surfaceContainerLowest = p.card, surfaceContainerLow = p.card,
+    surfaceContainer = p.card, surfaceContainerHigh = p.card,
+    surfaceContainerHighest = p.primarySoft
+)
+
+// 菜单 / 输入框 / 卡片 / 弹窗的圆角与页面卡片同一套节奏。
+private val AppShapes = Shapes(
+    extraSmall = RoundedCornerShape(12.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(HiChipRadius),
+    large = RoundedCornerShape(HiCardRadius),
+    extraLarge = RoundedCornerShape(24.dp)
+)

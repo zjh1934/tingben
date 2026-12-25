@@ -205,7 +205,7 @@ internal fun PlayerSheet(
                 }
                 .padding(horizontal = 10.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Text("停止", fontSize = 11.sp, color = palette.sub)
+                Text("停止", fontSize = 12.sp, color = palette.sub)
                 Spacer(Modifier.width(4.dp))
                 IconClose(palette.sub, Modifier.size(16.dp))
             }
@@ -261,11 +261,11 @@ internal fun PlayerSheet(
                                     fontWeight = FontWeight.Bold, color = palette.text,
                                     maxLines = 1,
                                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                                Text(trackKind(t.label), fontSize = 11.sp, color = palette.sub)
+                                Text(trackKind(t.label), fontSize = 12.sp, color = palette.sub)
                             }
                             if (idx == st.index) {
                                 Spacer(Modifier.width(6.dp))
-                                Text("正在播", fontSize = 11.sp, color = palette.primary)
+                                Text("正在播", fontSize = 12.sp, color = palette.primary)
                             }
                         }
                     }
@@ -297,7 +297,7 @@ internal fun PlayerSheet(
                         Spacer(Modifier.height(8.dp))
                         Box(Modifier.background(palette.primarySoft, RoundedCornerShape(50))
                             .padding(horizontal = 10.dp, vertical = 4.dp)) {
-                            Text(trackKind(st.label), fontSize = 11.sp,
+                            Text(trackKind(st.label), fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold, color = palette.primary)
                         }
                     }
@@ -343,13 +343,13 @@ internal fun PlayerSheet(
                                 val on = kotlin.math.abs(st.speed - v) < 0.01f
                                 Box(Modifier.weight(1f).height(44.dp)
                                     .background(if (on) palette.primary else palette.card,
-                                        RoundedCornerShape(10.dp))
+                                        RoundedCornerShape(12.dp))
                                     .clickable {
                                         PlayQueue.setSpeed(v)
                                         EventLog.ui("PLAY_SPEED", "x=$v")
                                     },
                                     contentAlignment = Alignment.Center) {
-                                    Text(label, fontSize = 11.sp,
+                                    Text(label, fontSize = 12.sp,
                                         fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
                                         color = if (on) palette.card else palette.sub)
                                 }

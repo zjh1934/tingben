@@ -997,7 +997,7 @@ internal fun ChapterHubScreen(
             front?.let { fi ->
                 if (fi.chars > 40 && fi.noisy) {
                     Text("书前 ${fi.chars} 字已跳过",
-                        fontSize = 10.sp, color = HubWarn, maxLines = 1,
+                        fontSize = 11.sp, color = HubWarn, maxLines = 1,
                         modifier = Modifier.fillMaxWidth().background(HubCard)
                             .padding(horizontal = 14.dp, vertical = 3.dp))
                 }
@@ -1009,9 +1009,9 @@ internal fun ChapterHubScreen(
                 .padding(horizontal = 14.dp, vertical = 6.dp)
                 .clickable { scrollToMaking() }) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("整本制作 · 全部段", fontSize = 11.sp, color = palette.text)
+                    Text("整本制作 · 全部段", fontSize = 12.sp, color = palette.text)
                     Spacer(Modifier.weight(1f))
-                    Text("${(bookPct * 100).toInt()}%", fontSize = 11.sp, color = HubSub)
+                    Text("${(bookPct * 100).toInt()}%", fontSize = 12.sp, color = HubSub)
                 }
                 LinearProgressIndicator(progress = { bookPct },
                     modifier = Modifier.fillMaxWidth().height(8.dp)
@@ -1019,9 +1019,9 @@ internal fun ChapterHubScreen(
                     color = HubPrimary, trackColor = HubLine)
                 Spacer(Modifier.height(6.dp))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("已固化章音频 · 可听", fontSize = 11.sp, color = palette.text)
+                    Text("已固化章音频 · 可听", fontSize = 12.sp, color = palette.text)
                     Spacer(Modifier.weight(1f))
-                    Text("${(chapterPctNow * 100).toInt()}%", fontSize = 11.sp, color = HubSub)
+                    Text("${(chapterPctNow * 100).toInt()}%", fontSize = 12.sp, color = HubSub)
                 }
                 LinearProgressIndicator(progress = { chapterPctNow },
                     modifier = Modifier.fillMaxWidth().height(6.dp)
@@ -1114,7 +1114,7 @@ internal fun ChapterHubScreen(
                         fontWeight = FontWeight.Bold, color = HubPrimary)
                     Spacer(Modifier.weight(1f))
                     if (bookRunning) Text("第 ${liveChapter?.plus(1) ?: 1} 章正在制作",
-                        fontSize = 11.sp, color = HubSub)
+                        fontSize = 12.sp, color = HubSub)
                 }
             }
             HubDivider()
@@ -1747,7 +1747,7 @@ internal fun ChapterHubScreen(
                             val newCount = pv.second.first
                             // R340 ① 规则来源：R339 之后预览与确认是同一份章表
                             Box(Modifier.fillMaxWidth()
-                                .background(HubSoft.copy(alpha = 0.50f), RoundedCornerShape(10.dp))
+                                .background(HubSoft.copy(alpha = 0.50f), RoundedCornerShape(12.dp))
                                 .padding(10.dp)) {
                                 Column {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1773,14 +1773,14 @@ internal fun ChapterHubScreen(
                             Spacer(Modifier.height(8.dp))
                             // R340 ③ 章表预览：说清只列头尾，行数跟真实章表走
                             Box(Modifier.fillMaxWidth()
-                                .background(HubGrey.copy(alpha = 0.12f), RoundedCornerShape(10.dp))
+                                .background(HubGrey.copy(alpha = 0.12f), RoundedCornerShape(12.dp))
                                 .padding(10.dp)) {
                                 Column {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Text("按这份章表排下来", fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold, color = palette.text,
                                             modifier = Modifier.weight(1f))
-                                        Text("只列开头和结尾", fontSize = 11.sp, color = HubSub)
+                                        Text("只列开头和结尾", fontSize = 12.sp, color = HubSub)
                                     }
                                     Spacer(Modifier.height(6.dp))
                                     pv.second.second.forEach {
@@ -1794,7 +1794,7 @@ internal fun ChapterHubScreen(
                         // R340 ④ 后果拆成三行短句，原文一句没丢：
                         // 章号会变 / 分段作废 / 成品仍可听 / 原书文字不动。
                         Box(Modifier.fillMaxWidth()
-                            .background(HubWarn.copy(alpha = 0.08f), RoundedCornerShape(10.dp))
+                            .background(HubWarn.copy(alpha = 0.08f), RoundedCornerShape(12.dp))
                             .padding(10.dp)) {
                             Column {
                                 Text("分段音频作废，要重新做", fontSize = 12.sp, color = HubWarn)
@@ -1917,7 +1917,7 @@ private fun ChapterRow(
                     ChapterMark.PLAIN -> null
                 }
                 if (markLabel != null) {
-                    Text(markLabel, fontSize = 10.sp, maxLines = 1,
+                    Text(markLabel, fontSize = 11.sp, maxLines = 1,
                         color = when (r.mark) {
                             ChapterMark.DONE -> HubGood
                             ChapterMark.MAKING -> HubPrimary
@@ -1933,7 +1933,7 @@ private fun ChapterRow(
                     .clickable { onPeek() }
                     .padding(horizontal = 8.dp),
                     contentAlignment = Alignment.Center) {
-                    Text(peekHint, fontSize = 10.sp, maxLines = 1, color = HubPrimary)
+                    Text(peekHint, fontSize = 11.sp, maxLines = 1, color = HubPrimary)
                 }
                 Spacer(Modifier.width(4.dp))
             }
@@ -1993,7 +1993,7 @@ private fun ChapterRow(
             text = { Column {
                 Text("${r.index + 1}. ${r.title}", fontSize = 13.sp,
                     fontWeight = FontWeight.Bold, color = palette.text, maxLines = 1)
-                Text(status, fontSize = 11.sp, color = HubSub)
+                Text(status, fontSize = 12.sp, color = HubSub)
             } })
         if (r.audio != null || r.playable) {
             DropdownMenuItem(text = { Text("试听本章", fontSize = 13.sp) },
@@ -2108,7 +2108,7 @@ private fun RowScope.HubActChip(
                 softWrap = false, overflow = TextOverflow.Ellipsis)
             if (sub.isNotBlank()) {
                 Text(sub, modifier = Modifier.fillMaxWidth(),
-                    textAlign = TextAlign.Center, fontSize = 10.sp,
+                    textAlign = TextAlign.Center, fontSize = 11.sp,
                     color = if (enabled) fg.copy(alpha = 0.75f) else HubSub, maxLines = 1,
                     softWrap = false, overflow = TextOverflow.Ellipsis)
             }
@@ -2153,7 +2153,7 @@ private fun SegGridHead(
                  else if (!running) "已暂停 · 等续做"
                  else if (!isLive) "这章待续做"
                  else if (redoing > 0) "重做中 $redoing 段" else "正在往下做",
-                fontSize = 11.sp, color = HubSub)
+                fontSize = 12.sp, color = HubSub)
         }
         Spacer(Modifier.height(4.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -2163,7 +2163,7 @@ private fun SegGridHead(
             listOf("已生成" to HubGood, "合成中" to HubPrimary,
                    "重做中" to HubWarn, "待生成" to HubGrey).forEach { (label, tint) ->
                 Box(Modifier.size(9.dp).background(tint, RoundedCornerShape(2.dp)))
-                Text(label, fontSize = 10.sp, color = HubSub,
+                Text(label, fontSize = 11.sp, color = HubSub,
                     modifier = Modifier.padding(start = 3.dp, end = 10.dp))
             }
         }
@@ -2175,19 +2175,19 @@ private fun SegGridHead(
                 Text("已选 $picked", fontSize = 12.sp, fontWeight = FontWeight.Bold,
                     color = HubPrimary)
                 Spacer(Modifier.weight(1f))
-                TextButton(onClick = onAll, modifier = Modifier.height(30.dp),
+                TextButton(onClick = onAll, modifier = Modifier.height(40.dp),
                     contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)) {
-                    Text("全选已生成", fontSize = 11.sp, color = HubPrimary)
+                    Text("全选已生成", fontSize = 12.sp, color = HubPrimary)
                 }
-                TextButton(onClick = onTrial, modifier = Modifier.height(30.dp),
+                TextButton(onClick = onTrial, modifier = Modifier.height(40.dp),
                     contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)) {
-                    Text("试听选中", fontSize = 11.sp, color = HubPrimary)
+                    Text("试听选中", fontSize = 12.sp, color = HubPrimary)
                 }
                 ActionChip("重做选中", onClick = onRedo, primary = true,
-                    modifier = Modifier.height(36.dp))
-                TextButton(onClick = onDelete, modifier = Modifier.height(30.dp),
+                    modifier = Modifier.height(40.dp))
+                TextButton(onClick = onDelete, modifier = Modifier.height(40.dp),
                     contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)) {
-                    Text("删除选中", fontSize = 11.sp, color = HubWarn)
+                    Text("删除选中", fontSize = 12.sp, color = HubWarn)
                 }
             }
         }
@@ -2265,7 +2265,7 @@ private fun ChapterSegGrid(
                                 strokeWidth = 2.dp,
                                 color = if (sg.pendingRedo) HubWarn else HubPrimary)
                         } else {
-                            Text("${sg.index - base + 1}", fontSize = 11.sp,
+                            Text("${sg.index - base + 1}", fontSize = 12.sp,
                                 color = segNumberColor(playing, playable, multi, isChecked,
                                     sg.pendingRedo))
                         }
@@ -2328,9 +2328,9 @@ private fun ReaderPane(
             Column(Modifier.weight(1f)) {
                 Text(ch.title, fontSize = 16.sp, fontWeight = FontWeight.Bold,
                     maxLines = 1)
-                Text("第 ${i + 1} / ${chapters.size} 章", fontSize = 11.sp, color = HubSub)
+                Text("第 ${i + 1} / ${chapters.size} 章", fontSize = 12.sp, color = HubSub)
             }
-            Text("${size.toInt()}", fontSize = 11.sp, color = HubSub)
+            Text("${size.toInt()}", fontSize = 12.sp, color = HubSub)
             TextButton(onClick = {
                 size = (size - 1f).coerceIn(12f, 24f)
                 Prefs.setReaderFontScale(c, size)
@@ -2413,7 +2413,7 @@ internal fun MiniPlayBar(
     // 上扒也只在把手那一带给反馈，不再出现「扒的位置和小横条打架」。
     var dragging by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)
-        .background(HubCard, RoundedCornerShape(20.dp))
+        .background(HubCard, RoundedCornerShape(HiCardRadius))
         // R272 / R332 · 上扒只挂这条小栏本身，不铺到外层页面免得抢列表滚动。
         // 净位移双向累计：往上扒加、往回带减，跟手不再只增不减。
         .pointerInput(Unit) {
@@ -2444,7 +2444,7 @@ internal fun MiniPlayBar(
                 Text(st.label.ifBlank { "未在播放" }, fontSize = 13.sp, maxLines = 1,
                     fontWeight = FontWeight.Bold, color = palette.text)
                 Spacer(Modifier.height(3.dp))
-                Text(statusText, fontSize = 11.sp, color = HubSub)
+                Text(statusText, fontSize = 12.sp, color = HubSub)
             }
             // K1 · 用户实证「播放整章应该能调倍速」。原来倍速只藏在全屏
             // 播放器页里，听整章时看到的是这条常驻条，根本找不到入口。
@@ -2458,7 +2458,7 @@ internal fun MiniPlayBar(
                     }
                     .padding(horizontal = 10.dp),
                 contentAlignment = Alignment.Center) {
-                Text(PlayQueue.speedLabel(st.speed), fontSize = 11.sp,
+                Text(PlayQueue.speedLabel(st.speed), fontSize = 12.sp,
                     fontWeight = FontWeight.Bold, color = HubPrimary)
             }
             Spacer(Modifier.width(4.dp))

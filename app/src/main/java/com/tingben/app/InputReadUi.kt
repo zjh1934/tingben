@@ -219,7 +219,7 @@ internal fun InputReadScreen(c: Context, onBack: () -> Unit, onAdded: (String) -
 
     Column(Modifier.fillMaxSize().background(Bg).padding(16.dp)) {
         if (importingBook) {
-            Text("正在后台导入一本书…", fontSize = 11.sp, color = Sub,
+            Text("正在后台导入一本书…", fontSize = 12.sp, color = Sub,
                 modifier = Modifier.padding(bottom = 6.dp))
         }
         if (modelMissing > 0) {
@@ -262,9 +262,9 @@ internal fun InputReadScreen(c: Context, onBack: () -> Unit, onAdded: (String) -
             }
         }
         if (fullInput) Box(Modifier.fillMaxWidth().fillMaxHeight(0.26f)
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(HiCardRadius))
             .background(palette.card)
-            .border(1.dp, Line, RoundedCornerShape(20.dp))) {
+            .border(1.dp, Line, RoundedCornerShape(HiCardRadius))) {
             BasicTextField(
                 value = text, onValueChange = { text = it },
                 modifier = Modifier.fillMaxSize()
@@ -305,9 +305,9 @@ internal fun InputReadScreen(c: Context, onBack: () -> Unit, onAdded: (String) -
             // R313 · 一行紧凑入口：点开写新的一段，或直接把剪贴板贴进来。
             // 与下方卡片同宽同圆角，看起来是「收起来的输入框」而不是第三条片段。
             Row(Modifier.fillMaxWidth().height(52.dp)
-                .clip(RoundedCornerShape(16.dp))
+                .clip(RoundedCornerShape(HiCardRadius))
                 .background(palette.card)
-                .border(1.dp, Line, RoundedCornerShape(16.dp))
+                .border(1.dp, Line, RoundedCornerShape(HiCardRadius))
                 .clickable { inputForceExpand = true }
                 .padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically) {
@@ -358,7 +358,7 @@ internal fun InputReadScreen(c: Context, onBack: () -> Unit, onAdded: (String) -
                     synth(item, snapshot, false)
                 },
                     modifier = Modifier.fillMaxWidth().height(52.dp),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(HiCardRadius),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Primary, contentColor = palette.onPrimary,
                         disabledContainerColor = palette.primarySoft,
@@ -399,7 +399,7 @@ internal fun InputReadScreen(c: Context, onBack: () -> Unit, onAdded: (String) -
                     }
                 },
                     modifier = Modifier.fillMaxWidth().height(52.dp),
-                    shape = RoundedCornerShape(16.dp)
+                    shape = RoundedCornerShape(HiCardRadius)
                 ) { Text(if (adding) "正在加…" else "建书", fontSize = 15.sp,
                     fontWeight = FontWeight.Bold) }
             }
@@ -412,7 +412,7 @@ internal fun InputReadScreen(c: Context, onBack: () -> Unit, onAdded: (String) -
                 Text("合成好的音频", fontSize = 13.sp, color = Sub)
                 Spacer(Modifier.weight(1f))
                 // R313 · 进度停在哪一眼看得见，别只靠悬浮球那个百分比猜
-                if (busy > 0) Text("还有 $busy 段在合成", fontSize = 11.sp, color = Warn)
+                if (busy > 0) Text("还有 $busy 段在合成", fontSize = 12.sp, color = Warn)
             }
             Spacer(Modifier.height(10.dp))
             Box(Modifier.weight(1f)) {
@@ -429,7 +429,7 @@ internal fun InputReadScreen(c: Context, onBack: () -> Unit, onAdded: (String) -
                                 .padding(horizontal = 16.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
                                 Box(Modifier.size(20.dp)
-                                    .border(1.5.dp, Line, RoundedCornerShape(10.dp)))
+                                    .border(1.5.dp, Line, RoundedCornerShape(12.dp)))
                                 Spacer(Modifier.width(14.dp))
                                 Column(Modifier.weight(1f)) {
                                     Box(Modifier.width(160.dp).height(12.dp)
@@ -569,7 +569,7 @@ internal fun ClipRow(
         Column(Modifier.weight(1f)) {
             Text(item.name, fontSize = 13.sp, color = palette.text,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(state, fontSize = 11.sp, color = tint)
+            Text(state, fontSize = 12.sp, color = tint)
         }
         when {
             item.isDone -> Box(Modifier.size(36.dp).clickable { onPlay() },
@@ -589,7 +589,7 @@ internal fun ClipRow(
         DropdownMenu(expanded = menuExpanded, onDismissRequest = onDismissMenu) {
             // R313 · 先亮出是哪一条、什么状态，再给操作；播放是主操作、删除是危险操作
             DropdownMenuItem(enabled = false, onClick = { },
-                text = { Text("${item.name} · $state", fontSize = 11.sp,
+                text = { Text("${item.name} · $state", fontSize = 12.sp,
                     color = Sub, maxLines = 1, overflow = TextOverflow.Ellipsis) })
             DropdownMenuItem(text = { Text("勾选此条", fontSize = 13.sp) },
                 onClick = { onDismissMenu(); onToggle() })

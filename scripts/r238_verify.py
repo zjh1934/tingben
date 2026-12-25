@@ -40,10 +40,10 @@ def check(f):
               "icon: UiIcon,", "title: String,", 'hint: String = "",',
               "danger: Boolean = false,",
               "trailing: @Composable RowScope.() -> Unit",
-              "Modifier.size(32.dp)",
+              "Modifier.size(36.dp)",
               "if (danger) Warn.copy(alpha = 0.14f) else PrimarySoft",
-              "RoundedCornerShape(10.dp)",
-              "Modifier.fillMaxWidth().padding(vertical = 9.dp)",
+              "RoundedCornerShape(12.dp)",
+              "Modifier.fillMaxWidth().padding(vertical = 10.dp)",
               "TextOverflow.Ellipsis",
               "color = if (danger) Warn else palette.text"]:
         if k not in s: e.append("SettingLine 缺: " + k[:56])
@@ -112,9 +112,9 @@ def selftest():
     cuts = [
         ("SettingLine 被摘", "settings", "internal fun SettingLine(", ""),
         ("改 private", "settings", "internal fun SettingLine(", "private fun SettingLine("),
-        ("徽标槽被摘", "settings", "Modifier.size(32.dp)", "Modifier.size(0.dp)"),
+        ("徽标槽被摘", "settings", "Modifier.size(36.dp)", "Modifier.size(0.dp)"),
         ("危险色被摘", "settings", "if (danger) Warn.copy(alpha = 0.14f) else PrimarySoft", "PrimarySoft"),
-        ("统一行高被摘", "settings", "Modifier.fillMaxWidth().padding(vertical = 9.dp)", "Modifier.fillMaxWidth()"),
+        ("统一行高被摘", "settings", "Modifier.fillMaxWidth().padding(vertical = 10.dp)", "Modifier.fillMaxWidth()"),
         ("通知行没接", "settings", 'SettingLine(UiIcon.BELL, "通知权限"', ""),
         ("导出行没接", "settings", 'SettingLine(UiIcon.FOLDER, "本机音频",', ""),
         ("成品行没接", "settings", '已做好 $expCount 个章成品', ""),
