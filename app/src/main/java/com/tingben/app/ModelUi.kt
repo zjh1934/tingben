@@ -102,6 +102,62 @@ internal fun ModelScreen(c: Context, refresh: Int,
                 Text("已导入 ${files.size} 个文件", fontSize = HiMicroSp, color = Sub)
         }
 
+        Spacer(Modifier.height(6.dp))
+        CardBox(Modifier.padding(bottom = 6.dp)) {
+            if (allReady) {
+                // R355 · 顶部已写「4 份已就绪」，这里不再重复一遍份数。
+                Text("当前 · 「${current.label}」", fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold)
+                // R326 · 三种模式本来就能各自合成，别再诱导手动切回第一种。
+                Text("合成就用这一模式，不用切回。", fontSize = 12.sp, color = Sub)
+                if (current != ModelStore.Mode.VOICE_DESIGN) {
+                    TextButton(onClick = {
+                        if (!st.running) {
+                            Prefs.setModelMode(c, ModelStore.Mode.VOICE_DESIGN.id)
+                            onChanged()
+                        }
+                    }, enabled = !st.running) {
+                        Text("改用「描述造音色」（会换掉当前模式） ›",
+                            fontSize = 12.sp, color = Primary)
+                    }
+                }
+            } else {
+                Text("还有 ${missing.size} 份没导入", fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold)
+                missing.forEach { m ->
+                    Text("· $m", fontSize = 12.sp, color = Warn,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            if (st.running) {
+                // R355 · 两行几乎一样的「跑完前不能…」合成一句。
+                Text("正在制作，跑完前不能切换或卸载", fontSize = 11.sp, color = Warn)
+            }
+            // R355 · 导入与卸载并列等大两枚；不再一大一小、不再有第二个导入入口。
+            // H2 · 主按钮语义仍固定，不随就绪状态变形；卸载仍走二次确认。
+            Row(Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Button(onClick = onPick, enabled = importing == null,
+                    modifier = Modifier.weight(1f).height(40.dp),
+                    shape = RoundedCornerShape(12.dp)) {
+                    Text("导入模型文件", fontSize = 13.sp)
+                }
+                if (files.isNotEmpty()) {
+                    Button(onClick = {
+                        EventLog.ui("MODEL_UNINSTALL_ASK", "n=${files.size}")
+                        confirmUninstall = true
+                    }, enabled = !st.running,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.weight(1f).height(40.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Warn)) {
+                        Text("卸载模型", fontSize = 12.sp, color = palette.onWarn)
+                    }
+                }
+            }
+        }
+
         // R446 · 一个底座 + 三个模式 = 四个文件。旧页面把四条地址拆在四个
         // 详情弹层里，一次只能复制一条，贴进下载器还容易漏掉底座那条。
         // 这里一次复制四条，回车分隔，粘贴进去就是四行；国内主源与
@@ -287,63 +343,6 @@ internal fun ModelScreen(c: Context, refresh: Int,
                     TextButton(onClick = { toggle(key) }) { Text("关闭", fontSize = 13.sp) }
                 }
             )
-        }
-
-        Spacer(Modifier.height(2.dp))
-
-        CardBox(Modifier.padding(bottom = 6.dp)) {
-            if (allReady) {
-                // R355 · 顶部已写「4 份已就绪」，这里不再重复一遍份数。
-                Text("当前 · 「${current.label}」", fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold)
-                // R326 · 三种模式本来就能各自合成，别再诱导手动切回第一种。
-                Text("合成就用这一模式，不用切回。", fontSize = 12.sp, color = Sub)
-                if (current != ModelStore.Mode.VOICE_DESIGN) {
-                    TextButton(onClick = {
-                        if (!st.running) {
-                            Prefs.setModelMode(c, ModelStore.Mode.VOICE_DESIGN.id)
-                            onChanged()
-                        }
-                    }, enabled = !st.running) {
-                        Text("改用「描述造音色」（会换掉当前模式） ›",
-                            fontSize = 12.sp, color = Primary)
-                    }
-                }
-            } else {
-                Text("还有 ${missing.size} 份没导入", fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold)
-                missing.forEach { m ->
-                    Text("· $m", fontSize = 12.sp, color = Warn,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
-            if (st.running) {
-                // R355 · 两行几乎一样的「跑完前不能…」合成一句。
-                Text("正在制作，跑完前不能切换或卸载", fontSize = 11.sp, color = Warn)
-            }
-            // R355 · 导入与卸载并列等大两枚；不再一大一小、不再有第二个导入入口。
-            // H2 · 主按钮语义仍固定，不随就绪状态变形；卸载仍走二次确认。
-            Row(Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Button(onClick = onPick, enabled = importing == null,
-                    modifier = Modifier.weight(1f).height(40.dp),
-                    shape = RoundedCornerShape(12.dp)) {
-                    Text("导入模型文件", fontSize = 13.sp)
-                }
-                if (files.isNotEmpty()) {
-                    Button(onClick = {
-                        EventLog.ui("MODEL_UNINSTALL_ASK", "n=${files.size}")
-                        confirmUninstall = true
-                    }, enabled = !st.running,
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.weight(1f).height(40.dp),
-                        contentPadding = PaddingValues(horizontal = 8.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Warn)) {
-                        Text("卸载模型", fontSize = 12.sp, color = palette.onWarn)
-                    }
-                }
-            }
         }
 
         // H2 · 卸载是破坏性操作：二次确认，只删模型文件，

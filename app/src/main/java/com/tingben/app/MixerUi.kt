@@ -1,5 +1,7 @@
 package com.tingben.app
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import android.content.Context
 import android.net.Uri
 import android.os.Bundle
@@ -313,12 +315,13 @@ internal fun MixerScreen(c: Context, onBack: () -> Unit,
             // R304 · 用户要的就是一枚红叉，不要「关闭 ✕」那枚胶囊。
             // 红色实心圆底 + 白色粗叉，44dp 可点区；独立页仍走顶栏返回键。
             if (onClose != null) {
-                Box(Modifier.size(44.dp)
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(Color(0xFFE53935))
-                        .clickable { leave() },
+                Box(Modifier.size(40.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(Color(0xFFE53935).copy(alpha = 0.12f))
+                        .clickable { leave() }
+                        .semantics { contentDescription = "关闭" },
                     contentAlignment = Alignment.Center) {
-                    IconClose(Color.White, Modifier.size(20.dp))
+                    IconClose(Color(0xFFE53935), Modifier.size(20.dp))
                 }
             }
         }
@@ -333,7 +336,7 @@ internal fun MixerScreen(c: Context, onBack: () -> Unit,
             // 以为「没点保存＝模式没存」或「保存时把它改回第一种」。
             // R327 · 压成短标签：口径不变（模式全局即时生效、保存设置不含模式），
             // 不再摆一句 16 字以上的教程式长说明进界面。
-            Text("模式全局生效 · 保存设置不改模式",
+            Text("选中的声音对所有书生效",
                 fontSize = 12.sp, color = Sub)
             Spacer(Modifier.height(8.dp))
             if (mode.id !in installed) {
@@ -445,16 +448,24 @@ internal fun MixerScreen(c: Context, onBack: () -> Unit,
             // 参数、三种模式都原样传给引擎（R222），这里只改界面露出，
             // 不碰合成、保存、试听、音色指纹与断点续跑。
             if (mode == ModelStore.Mode.VOICE_DESIGN) {
-                Text("采样参数 · 9 项", fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold, color = palette.text)
-                Spacer(Modifier.height(6.dp))
-                ParamCatalog.SAMPLING.forEach { spec ->
-                    ParamLine(spec = spec, cur = spec.read(draft.knobs)) { s ->
-                        spec.withValue(draft.knobs, s)?.let { draft = draft.copy(knobs = it) }
-                    }
+                // 采样参数很少需要动，默认收起
+                var paramsOpen by rememberSaveable { mutableStateOf(false) }
+                Row(Modifier.fillMaxWidth().clickable { paramsOpen = !paramsOpen }
+                        .padding(vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Text("高级参数", fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                        color = palette.text, modifier = Modifier.weight(1f))
+                    Text(if (paramsOpen) "收起" else "展开 ›", fontSize = 12.sp, color = Primary)
                 }
-                TextButton(onClick = { draft = draft.copy(knobs = TtsKnobs()) }) {
-                    Text("全部恢复默认", fontSize = 12.sp, color = Sub)
+                if (paramsOpen) {
+                    ParamCatalog.SAMPLING.forEach { spec ->
+                        ParamLine(spec = spec, cur = spec.read(draft.knobs)) { s ->
+                            spec.withValue(draft.knobs, s)?.let { draft = draft.copy(knobs = it) }
+                        }
+                    }
+                    TextButton(onClick = { draft = draft.copy(knobs = TtsKnobs()) }) {
+                        Text("全部恢复默认", fontSize = 12.sp, color = Sub)
+                    }
                 }
             }
 

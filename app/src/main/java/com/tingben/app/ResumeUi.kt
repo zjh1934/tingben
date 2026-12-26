@@ -116,9 +116,9 @@ internal fun ResumeAskDialog(
                     modifier = Modifier.fillMaxWidth().height(46.dp),
                     shape = RoundedCornerShape(50)) {
                     Text(when (action) {
-                        Producer.ResumeAction.AUTO -> "继续制作"
+                        Producer.ResumeAction.AUTO -> "接着做"
                         Producer.ResumeAction.QUEUE -> "继续队列"
-                        Producer.ResumeAction.VIEW -> "查看任务"
+                        Producer.ResumeAction.VIEW -> "打开这本书"
                     }, fontSize = 14.sp)
                 }
                 Spacer(Modifier.height(8.dp))
@@ -128,7 +128,7 @@ internal fun ResumeAskDialog(
                         OutlinedButton(onClick = onView,
                             modifier = Modifier.weight(1f).height(40.dp),
                             shape = RoundedCornerShape(50)) {
-                            Text("查看任务", fontSize = 12.sp)
+                            Text("打开这本书", fontSize = 12.sp)
                         }
                     }
                     // J 系列看图结论：并排的次按钮要同形，一个描边一个裸文字

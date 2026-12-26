@@ -982,7 +982,7 @@ internal fun ChapterHubScreen(
             bookRunning -> {
                 EventLog.ui("HUB_STOP", "id=${book.id.take(8)}")
                 Producer.stop()
-                Toast.makeText(c, "已停止，队列也暂停；可再点继续制作",
+                Toast.makeText(c, "已停止，队列也暂停；可再点「接着做」",
                     Toast.LENGTH_SHORT).show()
             }
             stalledTask -> {
@@ -1011,7 +1011,7 @@ internal fun ChapterHubScreen(
                     EventLog.ui("HUB_START_GUARD",
                         "id=${book.id.take(8)} real=${pending.done}/${pending.total}")
                     Toast.makeText(c,
-                        "这本书还有上次没做完的 ${pending.done}/${pending.total} 段，点「继续制作」接着做；要整本重做请先勾选章",
+                        "这本书还有上次没做完的 ${pending.done}/${pending.total} 段，点「接着做」就行；要整本重做请先勾选章",
                         Toast.LENGTH_LONG).show()
                     return
                 }
@@ -1554,7 +1554,7 @@ internal fun ChapterHubScreen(
                             }
                         }
                     }
-                    IconChip("删除选中音频", UiIcon.DELETE, danger = true, onClick = {
+                    IconChip("删除选中音频", UiIcon.DELETE, caption = "删除", danger = true, onClick = {
                         confirmChDel = selected.associateWith { filesOf(it) }
                     }, modifier = Modifier.weight(1f))
                 }
