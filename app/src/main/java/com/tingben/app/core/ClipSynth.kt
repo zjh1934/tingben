@@ -91,6 +91,9 @@ object ClipSynth {
             // R256 · 试听临时文件统一进 cacheDir/trial，播完由 PlayQueue 清掉。
             // R276 · 首页片段传 outFile，落 filesDir/clips 常驻，不被 sweep 收走。
             val f = outFile ?: TrialFiles.file(c, outName)
+            EventLog.log(EventLog.Kind.ENGINE, "SYNTH_VOICE",
+                "来源=$label · mode=${mode.id} · voice=${Prefs.voiceStamp(c).take(8)} · " +
+                    "instructChars=${v.instruct?.length ?: 0} · speaker=${EventLog.safe(v.speaker)}")
             val code = NativeEngine.ttsSynthesize(h, text, v.instruct, v.speaker,
                 "chinese", f.absolutePath, src.knobs)
             if (cancelled()) throw IllegalStateException("已取消")

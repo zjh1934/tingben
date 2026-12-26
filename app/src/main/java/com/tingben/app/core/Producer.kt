@@ -1427,6 +1427,9 @@ object Producer {
             val base = if (Prefs.nonVerbal(c)) NonVerbal.apply(raw) else raw
             val style = perf.styleInstruct()
             val built = VoiceProfile.buildWithReport(voice, style, base.instruct)
+            EventLog.log(EventLog.Kind.ENGINE, "PRODUCE_VOICE",
+                "seg=${i + 1} · voice=${Prefs.voiceStamp(c).take(8)} · 开跑时=${voiceStamp.take(8)} · " +
+                    "instructChars=${built.first.length}")
             return LiveSeg(base.text, base.speaker,
                 SynthInput.params(c, built.first, style), Prefs.ttsKnobs(c))
         }

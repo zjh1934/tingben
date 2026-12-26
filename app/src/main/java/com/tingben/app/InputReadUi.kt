@@ -59,6 +59,7 @@ internal fun InputReadScreen(c: Context, onBack: () -> Unit, onAdded: (String) -
                             modelMissing: Int = 0,
                             onModels: () -> Unit = {},
                             work: @Composable () -> Unit = {}) {
+    var lastVoiceKey by rememberSaveable { mutableStateOf("") }
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     val inputScope = rememberCoroutineScope()
     var text by rememberSaveable { mutableStateOf("") }
@@ -328,7 +329,9 @@ internal fun InputReadScreen(c: Context, onBack: () -> Unit, onAdded: (String) -
                             Toast.LENGTH_LONG).show()
                         return@Button
                     }
-                    val recentSame = clips.any { old ->
+                    // 只挡「同样的字 + 同样的声音」的手抖连点；换过音色就照常重做
+                    val voiceKey = Prefs.voiceStamp(c) + TaskResume.expectedModeStamp(c)
+                    val recentSame = voiceKey == lastVoiceKey && clips.any { old ->
                         System.currentTimeMillis() - old.createdAt < 60_000L &&
                             old.chars == text.length &&
                             ClipLibrary.text(c, old.id) == text
@@ -338,6 +341,7 @@ internal fun InputReadScreen(c: Context, onBack: () -> Unit, onAdded: (String) -
                             Toast.LENGTH_SHORT).show()
                         return@Button
                     }
+                    lastVoiceKey = voiceKey
                     val snapshot = text
                     val item = ClipLibrary.create(c, snapshot)
                     refresh()
