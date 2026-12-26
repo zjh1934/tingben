@@ -138,6 +138,19 @@ class ScreenshotTest {
         shot("m1_models")
     }
 
+    @Test fun about() {
+        start(false); openShelf()
+        rule.onNodeWithContentDescription("关于书声", substring = true).performClick()
+        screen("a1_about")
+    }
+
+    @Test fun files() {
+        seedClips(); start(false); openShelf()
+        rule.onNodeWithContentDescription("打开设置").performClick()
+        rule.onNodeWithText("音频文件").performClick()
+        screen("f1_files")
+    }
+
     @Test fun mixer() {
         start(false)
         rule.onNodeWithContentDescription("调音").performClick()
