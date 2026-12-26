@@ -42,10 +42,11 @@ fun <T> OptionRow(
 ) {
     val currentName = options.firstOrNull { it.first == current }?.second ?: ""
     val icon = when {
-        label.contains("静音") -> UiIcon.WAV
-        label.contains("重做") -> UiIcon.RESUME
-        label.contains("拼成") -> UiIcon.MERGE
-        label.contains("接缝") -> UiIcon.AUDIO
+        label.contains("停顿") -> UiIcon.PAUSE
+        label.contains("重试") -> UiIcon.LOOP
+        label.contains("合成整章") -> UiIcon.MERGE
+        label.contains("删掉") -> UiIcon.DELETE
+        label.contains("衔接") -> UiIcon.SYNTH
         else -> UiIcon.SETTINGS
     }
     Column(Modifier.fillMaxWidth().padding(vertical = 7.dp)) {

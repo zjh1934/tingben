@@ -6,7 +6,9 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.tingben.app.core.BookStore
 import com.tingben.app.core.ClipLibrary
 import com.tingben.app.core.PlayQueue
@@ -57,6 +59,13 @@ class ScreenshotTest {
     private fun shot(name: String) {
         rule.waitForIdle()
         rule.onRoot().captureRoboImage("build/shots/$name.png")
+    }
+
+    /** 有弹窗时整屏截（含对话框窗口）。 */
+    @OptIn(ExperimentalRoborazziApi::class)
+    private fun screen(name: String) {
+        rule.waitForIdle()
+        captureScreenRoboImage("build/shots/$name.png")
     }
 
     private fun openShelf() {
@@ -120,7 +129,7 @@ class ScreenshotTest {
         TaskResume.save(c, TaskInfo(book.id, book.title, null, false, false,
             80, 20, "stopped", "", System.currentTimeMillis()))
         start(false)
-        shot("w1_home_work")
+        screen("w1_home_work")
     }
 
     @Test fun models() {
@@ -132,6 +141,6 @@ class ScreenshotTest {
     @Test fun mixer() {
         start(false)
         rule.onNodeWithContentDescription("调音").performClick()
-        shot("m2_mixer")
+        screen("m2_mixer")
     }
 }

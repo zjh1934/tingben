@@ -25,7 +25,7 @@ import java.util.UUID
  */
 object ClipLibrary {
 
-    const val NAME_CHARS = 10
+    const val NAME_CHARS = 30
     private const val INDEX = "clips.json"
     private const val CLIP_EXPORT_DIR = "首页片段"
 

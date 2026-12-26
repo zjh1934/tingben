@@ -111,7 +111,7 @@ internal fun ModelScreen(c: Context, refresh: Int,
                 Column(Modifier.weight(1f)) {
                     Text("4 个模型文件 · 一次复制全部地址",
                         fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    Text("底座 + 3 个模式 · 回车隔开",
+                    Text("底座加三种声音，一行一个",
                         fontSize = 11.sp, color = Sub)
                 }
                 Button(onClick = {
@@ -134,7 +134,7 @@ internal fun ModelScreen(c: Context, refresh: Int,
                     EventLog.ui("MODEL_COPY_ALL", "n=${ModelLinks.all.size} src=hf")
                     Toast.makeText(c, "4 个备用地址已复制 · 回车分隔",
                         Toast.LENGTH_SHORT).show()
-                }) { Text("备用 4 个 ›", fontSize = 12.sp, color = Primary) }
+                }) { Text("备用地址 ›", fontSize = 12.sp, color = Primary) }
             }
         }
 
@@ -172,7 +172,7 @@ internal fun ModelScreen(c: Context, refresh: Int,
             }
         }
 
-        Text("模式主文件 · 装一份就能用", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Text("三种声音，装一种就能用", fontSize = 13.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(4.dp))
 
         // R170 · 真机截图 26：展开一张卡，详情全塞在卡里，那张卡被撑到两倍高，
@@ -182,36 +182,28 @@ internal fun ModelScreen(c: Context, refresh: Int,
         val modes = ModelStore.Mode.values()
         // R355 · 三张卡同一行等宽：不再两列 + 第三张孤零零掉到下一行，
         // 右边空半格还正好被悬浮进度球压住，看着像没排完。
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            modes.forEach { mode ->
-                val f = modeFiles[mode]
-                val isCurrent = mode == current
-                val open = expanded == mode.id
-                CardBox(Modifier.weight(1f).height(96.dp).padding(bottom = 6.dp)
-                    .clickable { toggle(mode.id) }) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(mode.label, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                            modifier = Modifier.weight(1f),
-                            color = if (isCurrent || open) Primary else Color.Unspecified,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(if (f != null) "✓" else "＋", fontSize = 12.sp,
-                            color = if (f != null) Good else Warn)
+        modes.forEach { mode ->
+            val f = modeFiles[mode]
+            val isCurrent = mode == current
+            CardBox(Modifier.padding(bottom = 8.dp).clickable { toggle(mode.id) }) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(mode.label, fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                            color = if (isCurrent) Primary else palette.text)
+                        Text(mode.hint, fontSize = 12.sp, color = Sub, maxLines = 2,
+                            overflow = TextOverflow.Ellipsis)
                     }
+                    Spacer(Modifier.width(10.dp))
                     Text(if (f != null)
-                            "%.2f GB%s".format(f.length() / 1024f / 1024f / 1024f,
-                                if (isCurrent) " · 当前" else "")
-                        else "待导入", fontSize = 12.sp,
+                            (if (isCurrent) "当前 ✓" else "已导入 ✓")
+                        else "待导入", fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
                         color = if (f != null) Good else Warn)
-                    Text(mode.hint, fontSize = 11.sp, color = Sub, maxLines = 1,
-                        overflow = TextOverflow.Ellipsis)
-                    Text(if (open) "收起" else "详情 ›",
-                        fontSize = 11.sp, color = Primary)
+                    Spacer(Modifier.width(6.dp))
+                    UiIconGlyph(UiIcon.FORWARD, palette.sub, 16.dp)
                 }
             }
         }
 
-        // R170 · 统一详情弹层：完整文件名（可点复制）、两个下载地址、
-        // 启用 / 删除重试 / 导入这份，全都在这里。卡里只留摘要，所以永远等高。
         expanded?.let { key ->
             val isBase = key == "base"
             val mode = ModelStore.Mode.values().find { it.id == key }
@@ -228,7 +220,7 @@ internal fun ModelScreen(c: Context, refresh: Int,
                         if (expanded == "base") {
                             Text(ModelStore.TOKENIZER, fontSize = 12.sp, color = Sub,
                                 fontFamily = FontFamily.Monospace)
-                            Text("12Hz 码 ↔ 24kHz 波形，导入一次就够。",
+                            Text("负责把声音编码还原出来，导入一次就够。",
                                 fontSize = 12.sp, color = Sub)
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 TextButton(onClick = {

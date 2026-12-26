@@ -1,5 +1,6 @@
 package com.tingben.app
 
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -97,7 +98,8 @@ internal fun IconChip(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     primary: Boolean = false,
-    danger: Boolean = false
+    danger: Boolean = false,
+    caption: String = label
 ) {
     val tint = when {
         !enabled -> palette.sub.copy(alpha = 0.45f)
@@ -111,16 +113,21 @@ internal fun IconChip(
         danger -> palette.warn.copy(alpha = 0.13f)
         else -> palette.primarySoft
     }
-    Box(
+    Column(
         modifier
-            .heightIn(min = 44.dp)
+            .heightIn(min = 54.dp)
             .clip(RoundedCornerShape(HiChipRadius))
             .background(bg)
             .clickable(enabled = enabled, onClick = onClick)
-            .semantics { contentDescription = label },
-        contentAlignment = Alignment.Center
+            .semantics { contentDescription = label }
+            .padding(vertical = 7.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
     ) {
         UiIconGlyph(icon, tint, glyphSize = 20.dp)
+        Spacer(Modifier.height(3.dp))
+        Text(caption, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = tint,
+            maxLines = 1)
     }
 }
 
@@ -214,9 +221,9 @@ internal fun MultiSelectBar(
             IconChip(allDesc, UiIcon.ALL, onClick = {
                 onSelectAll()
                 EventLog.ui("MULTI_ALL_BAR", allLabel)
-            }, modifier = Modifier.weight(1f))
-            // R171 · 取消能力不撤，只从文字换成 × 图标，事件名不动。
-            IconChip("取消多选", UiIcon.CANCEL, onClick = {
+            }, modifier = Modifier.weight(1f),
+                caption = if (allLabel.startsWith("取消")) "全不选" else "全选")
+            IconChip("取消多选", UiIcon.CANCEL, caption = "取消", onClick = {
                 onCancel()
                 EventLog.ui("MULTI_CANCEL_BAR", "")
             }, modifier = Modifier.weight(1f))

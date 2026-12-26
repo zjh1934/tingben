@@ -227,6 +227,7 @@ internal fun App(incoming: String? = null, onConsumed: () -> Unit = {}) {
     // 就地任务看板（R171 已把看板做进目录页）。能力搬干净后再物理删页。
     // R218 · 制作设置页点「重新分章」后回目录页唤起弹窗，能力不占顶栏也不丢
     var resplitTick by rememberSaveable { mutableStateOf(0) }
+    var readingOpen by remember { mutableStateOf(false) }
     // R159 · 续跑确认。用户实证「关闭以后重新打开应用，它不一定弹」：
     // 原来 LaunchedEffect(Unit) 只在首次组合跑一次，加上 resumeSkipped 用
     // rememberSaveable 跨实例残留 —— 按返回退出再从桌面进（进程没被杀）就不弹，
@@ -654,7 +655,7 @@ internal fun App(incoming: String? = null, onConsumed: () -> Unit = {}) {
         Column(Modifier.fillMaxSize()) {
             // R230 · 首页两枚入口（调音常驻、任务有活才亮）与目录页三枚
             // 共用系统顶栏书名右侧同一排；主页右上角不再有 ＋/齿轮/悬浮开关。
-        AppTopBar(
+        if (!(screen == Screen.CHAPTERS && readingOpen)) AppTopBar(
             spec = shownChrome,
             onMenu = {
                 EventLog.ui("DRAWER_NAV", "open")
@@ -724,6 +725,7 @@ internal fun App(incoming: String? = null, onConsumed: () -> Unit = {}) {
                             openBook(id)
                         },
                         resplitRequest = resplitTick,
+                        onReading = { readingOpen = it },
                         onResplitHandled = { resplitTick = 0 },
                         onOpenModels = {
                             modelsFrom = Screen.CHAPTERS

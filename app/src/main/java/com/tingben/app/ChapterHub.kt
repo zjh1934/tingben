@@ -194,6 +194,7 @@ internal fun ChapterHubScreen(
     // R218 · 制作设置页点「重新分章」回本页时唤起弹窗
     resplitRequest: Int = 0,
     onResplitHandled: () -> Unit = {},
+    onReading: (Boolean) -> Unit = {},
     // R352 · 进度卡下面「去任务页 ›」的真出口（右上角不再挂任务浮窗）
     onOpenTasks: () -> Unit = {}
 ) {
@@ -720,6 +721,10 @@ internal fun ChapterHubScreen(
     var confirmSegDel by remember { mutableStateOf<List<File>?>(null) }
     var confirmChDel by remember { mutableStateOf<Map<Int, Pair<List<File>, File?>>?>(null) }
     var pane by remember(book) { mutableStateOf<Pane?>(null) }
+    // 打开原文时让外层收起顶栏，只留阅读页自己的一行标题
+    val reading = pane is Pane.Reader
+    LaunchedEffect(reading) { onReading(reading) }
+    DisposableEffect(Unit) { onDispose { onReading(false) } }
     fun openReader(i: Int) {
         EventLog.ui("OPEN_READER", "ch=$i", mapOf("book" to book.id))
         if (i in chapters.indices) {
@@ -1400,7 +1405,7 @@ internal fun ChapterHubScreen(
                 // R365 · 一排纯图标：主按钮恒在，没勾选时只置灰，不换排。
                 // R304 · 这张菜单不带「已选多少章」，也不重复摆调音台 / 制作设置
                 //（右上角已有），只管选中的这几章本身。
-                primaryLabel = if (selected.isEmpty()) "制作选中章节" else "制作 ${selected.size} 章",
+                primaryLabel = if (selected.isEmpty()) "制作" else "制作 ${selected.size} 章",
                 primaryEnabled = selected.isNotEmpty(),
                 onPrimary = { startAction(HubAction.SYNTH) },
                 primaryIcon = UiIcon.SYNTH,
@@ -2268,7 +2273,7 @@ private fun ReaderPane(
             verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onClose) { IconBack(palette.text) }
             Column(Modifier.weight(1f)) {
-                Text(ch.title, fontFamily = BrandFont, fontSize = 17.sp,
+                Text(book.title, fontFamily = BrandFont, fontSize = 17.sp,
                     fontWeight = FontWeight.Bold, color = palette.text,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text("第 ${i + 1} / ${chapters.size} 章", fontSize = 12.sp, color = HubSub)
@@ -2289,10 +2294,17 @@ private fun ReaderPane(
         LazyColumn(state = listState,
             modifier = Modifier.weight(1f).padding(horizontal = 22.dp)) {
             items(body) { p ->
+                // 正文第一行就是章名时排成章节标题，读起来像翻到新的一章
+                val heading = p == ch.title.trim()
                 SelectionContainer {
-                    Text(p, fontFamily = BrandFont, fontSize = size.sp,
-                        lineHeight = (size * 1.8f).sp, color = palette.text,
-                        modifier = Modifier.padding(bottom = 12.dp))
+                    Text(p, fontFamily = BrandFont,
+                        fontSize = if (heading) (size + 5f).sp else size.sp,
+                        fontWeight = if (heading) FontWeight.Bold else FontWeight.Normal,
+                        lineHeight = (size * if (heading) 2.0f else 1.8f).sp,
+                        color = palette.text,
+                        modifier = Modifier.padding(
+                            top = if (heading) 10.dp else 0.dp,
+                            bottom = if (heading) 18.dp else 12.dp))
                 }
             }
         }

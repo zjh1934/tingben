@@ -81,7 +81,7 @@ internal fun ClipBallRow(c: Context) {
         onDispose { lifecycleOwner.lifecycle.removeObserver(obs) }
     }
     val permOk = remember(permTick) { KeepAlive.overlayGranted(c) }
-    SettingLine(UiIcon.PROGRESS, "剪贴板朗读球",
+    SettingLine(UiIcon.TEXT, "剪贴板朗读球",
         if (!on) "关闭" else if (!permOk) "还需允许「显示在其他应用上层」"
         else "点红喇叭读剪贴板 · 合成后追加到首页粘贴朗读",
         danger = on && !permOk) {
@@ -308,47 +308,6 @@ internal fun PermRow(icon: UiIcon, title: String, granted: Boolean,
     }
 }
 
-/**
- * R341 · 合成设置缺的不是开关，是「改完到底生效成啥」的一眼可见。
- * 三档朗读预设早停用（会抢 prompt）、采样九项在调音台、64kbps 单声道
- * M4A 是硬口径，都不该开成新选项（r221/r231 守恒）。所以只补只读摘要：
- * 音色模式 / 节奏 / 成章方式 / 接缝 / 成品格式，外加「改一次对所有书生效」。
- * 数值直接吃当前 state，点一下档位立刻跟着变，不是另一份会漂的副本。
- */
-@Composable
-internal fun ProduceOverviewCard(
-    c: Context, gapMs: Int, retries: Int, autoMerge: Boolean, declickMs: Int
-) {
-    Column(Modifier.fillMaxWidth()
-        .background(palette.primarySoft.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
-        .padding(12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("当前这一套", fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                color = Primary, modifier = Modifier.weight(1f))
-            Text("对所有书生效", fontSize = 12.sp, color = Sub)
-        }
-        Spacer(Modifier.height(6.dp))
-        ProduceOverviewLine("音色", modeText(Prefs.modelMode(c)))
-        ProduceOverviewLine("节奏", "段间静音 ${gapMs}ms · 失败重做 $retries 次")
-        ProduceOverviewLine("成章",
-            if (autoMerge) "小块齐了自动拼这一章"
-            else "关自动 · 去目录页点「拼接并转码」")
-        ProduceOverviewLine("接缝",
-            when (declickMs) { 0 -> "直接接"; 15 -> "轻"; else -> "标准" })
-        ProduceOverviewLine("成品", "64kbps 单声道 M4A · 验过才删内部 WAV")
-    }
-}
-
-@Composable
-internal fun ProduceOverviewLine(k: String, v: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp),
-        verticalAlignment = Alignment.CenterVertically) {
-        Text(k, fontSize = 12.sp, color = Sub, modifier = Modifier.width(40.dp))
-        Text(v, fontSize = 12.sp, color = palette.text,
-            modifier = Modifier.weight(1f))
-    }
-}
-
 @Composable
 @Suppress("UNUSED_PARAMETER")
 internal fun SettingsScreen(c: Context, refresh: Int, onModels: () -> Unit,
@@ -499,7 +458,7 @@ internal fun SettingsScreen(c: Context, refresh: Int, onModels: () -> Unit,
                         modifier = Modifier.height(40.dp),
                         shape = RoundedCornerShape(50),
                         contentPadding = PaddingValues(horizontal = 14.dp)) {
-                        Text("查看 ›", fontSize = 12.sp)
+                        Text(if (missing.isEmpty()) "查看" else "去导入", fontSize = 13.sp)
                     }
                 }
                 // R417 · 用户点名：顶部卡下面这两行是重复的调试信息——
@@ -508,9 +467,8 @@ internal fun SettingsScreen(c: Context, refresh: Int, onModels: () -> Unit,
                 // 缺件清单是有用的引导，保留：只有没齐时才显示。
                 if (missing.isNotEmpty()) {
                     Spacer(Modifier.height(5.dp))
-                    Text("还差 ${missing.size} 份 · 共 4 份：" + missing.joinToString("、"),
-                        fontSize = 12.sp, color = Warn, maxLines = 1,
-                        overflow = TextOverflow.Ellipsis)
+                    Text("还差 ${missing.size} 份，导入后才能合成",
+                        fontSize = 13.sp, color = Sub)
                 }
             }
         }
@@ -569,10 +527,10 @@ internal fun SettingsScreen(c: Context, refresh: Int, onModels: () -> Unit,
             ArchiveScreen(c)
         }
         if (page == "appearance") {
-        SettingsSection("外观与显示", "软件", collapsible = false) {
+        SettingsSection("显示", "主题与悬浮球", collapsible = false) {
             // R239 · 主题是三段选择器，不是「一行 + 尾部控件」；但标题行也走
             // SettingLine 的徽标槽，和下面「悬浮进度」左右对齐，trailing 留空。
-            SettingLine(UiIcon.PALETTE, "主题", "外观基调") { }
+            SettingLine(UiIcon.PALETTE, "主题", "跟随系统、浅色或深色") { }
             Row(Modifier.fillMaxWidth()
                 .background(PrimarySoft, RoundedCornerShape(12.dp))
                 .padding(3.dp)) {
@@ -599,13 +557,13 @@ internal fun SettingsScreen(c: Context, refresh: Int, onModels: () -> Unit,
             // 两枚球共用同一套 Prefs，改一项两枚一起变。控件直接落在子页里，
             // 不新开第三级入口（R430 两级封顶）。
             Spacer(Modifier.height(8.dp))
-            Text("悬浮窗外观（两枚球共用）", fontSize = 12.sp,
+            Text("悬浮球样式", fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold, color = Primary)
             var ovAlpha by remember { mutableStateOf(Prefs.overlayAlpha(c)) }
             var ovSize by remember { mutableStateOf(Prefs.overlaySizeDp(c)) }
             var ovSnap by remember { mutableStateOf(Prefs.overlaySnap(c)) }
             var ovHide by remember { mutableStateOf(Prefs.overlayEdgeHide(c)) }
-            Text("不透明度 · 当前 ${(ovAlpha * 100).toInt()}%",
+            Text("不透明度",
                 fontSize = 12.sp, color = Sub)
             Row(Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -618,7 +576,7 @@ internal fun SettingsScreen(c: Context, refresh: Int, onModels: () -> Unit,
                     }
                 }
             }
-            Text("大小 · 当前 ${ovSize}dp（关掉再打开悬浮窗生效）",
+            Text("大小（重新打开悬浮球后生效）",
                 fontSize = 12.sp, color = Sub)
             Row(Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -646,20 +604,6 @@ internal fun SettingsScreen(c: Context, refresh: Int, onModels: () -> Unit,
                         fontSize = 12.sp, color = if (ovHide) Primary else Sub)
                 }
             }
-            // R320 · 图 46：不透明圆球的双球是「上＝整本、下＝这一章」，
-            // 旧图里两个环叠在一起没有说明，谁也认不出哪个是哪个。浮窗本体
-            // 仍按 R214 口径不写字，图例只放设置页里。
-            Row(Modifier.fillMaxWidth()
-                    .padding(start = 43.dp, top = 2.dp, bottom = 4.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                UiIconGlyph(UiIcon.PROGRESS, Primary, 14.dp)
-                Text(" 整本", fontSize = 12.sp, color = Sub)
-                Spacer(Modifier.width(12.dp))
-                UiIconGlyph(UiIcon.PROGRESS, Sub, 14.dp)
-                Text(" 这一章", fontSize = 12.sp, color = Sub)
-                Spacer(Modifier.weight(1f))
-                Text("不透明圆球", fontSize = 11.sp, color = Sub)
-            }
         }
         }
         if (page == "runtime") {
@@ -673,36 +617,35 @@ internal fun SettingsScreen(c: Context, refresh: Int, onModels: () -> Unit,
         // 「制作设置」页里，用户想改一次参数还得先开一本书。现在统一收进设置页，
         // 点一下即落盘；那张独立页降级成只管「这本书」的操作页，不再定参数。
         if (page == "produce") {
-        SettingsSection("制作设置", "合成", collapsible = false) {
+        SettingsSection("声音与合成", "对所有书生效", collapsible = false) {
             var cfg by remember { mutableStateOf(Prefs.defaultPerf(c)) }
             var autoMerge by remember { mutableStateOf(Prefs.autoMergeChapter(c)) }
             var autoDelSegs by remember { mutableStateOf(Prefs.autoDeleteSegsAfterMerge(c)) }
             var declickMs by remember { mutableStateOf(Prefs.mergeDeclickMs(c)) }
             // R341 · 先看「现在生效的是哪一套」再逐项改；R361 新增第五项只管小块清理。
-            ProduceOverviewCard(c, cfg.gapMs, cfg.gateRetries, autoMerge, declickMs)
-            Spacer(Modifier.height(8.dp))
-            OptionRow("段间静音", "两小段之间的停顿",
+            SettingsEntry(UiIcon.MIXER, "音色", modeText(Prefs.modelMode(c))) { onMixer() }
+            OptionRow("段落停顿", "两段话之间停多久",
                 ProduceConfig.GAP_OPTIONS.map { it to "${it}ms" }, cfg.gapMs) {
                 cfg = cfg.copy(gapMs = it)
                 Prefs.setDefaultPerf(c, cfg)
             }
-            OptionRow("分段失败重做", "某一段没出来时再试几次",
+            OptionRow("失败自动重试", "某一段没念出来时再试几次",
                 ProduceConfig.RETRY_OPTIONS.map { it to "${it}次" }, cfg.gateRetries) {
                 cfg = cfg.copy(gateRetries = it)
                 Prefs.setDefaultPerf(c, cfg)
             }
-            OptionRow("自动拼成整章", "关掉后小块先留着，去目录页小块下面点「拼接并转码」",
+            OptionRow("自动合成整章", "关掉后分段先留着，到目录页点「合成整章」",
                 listOf(true to "开", false to "关"), autoMerge) {
                 autoMerge = it
                 Prefs.setAutoMergeChapter(c, it)
             }
             // R361 · 新规则：过去「章固化＝小块必删」写死在拼章尾部，现在只认这枚开关。
-            OptionRow("拼好后删除中间小块", "开：章音频转码校验通过就删这一章小块；关：留着，可在「音频文件」里导出或删除",
+            OptionRow("合成后删掉分段", "开：省空间。关：分段留着，可在「音频文件」里导出",
                 listOf(true to "开", false to "关"), autoDelSegs) {
                 autoDelSegs = it
                 Prefs.setAutoDeleteSegsAfterMerge(c, it)
             }
-            OptionRow("接缝处理", "相邻小块淡入淡出，压掉咔哒声",
+            OptionRow("衔接处理", "分段之间淡入淡出，去掉咔哒声",
                 listOf(0 to "直接接", 15 to "轻", 30 to "标准"), declickMs) {
                 declickMs = it
                 Prefs.setMergeDeclickMs(c, it)
@@ -1322,35 +1265,21 @@ internal fun SettingsEntry(icon: UiIcon, title: String, hint: String, go: () -> 
             .padding(vertical = 10.dp, horizontal = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(Modifier.size(32.dp)
+        Box(Modifier.size(36.dp)
                 .background(PrimarySoft, RoundedCornerShape(12.dp)),
             contentAlignment = Alignment.Center) {
-            UiIconGlyph(icon, Primary, 18.dp)
+            UiIconGlyph(icon, Primary, 20.dp)
         }
         Spacer(Modifier.width(11.dp))
         Column(Modifier.weight(1f)) {
             Text(title, fontSize = HiSectionSp, fontWeight = FontWeight.Bold,
                 color = palette.text)
             Spacer(Modifier.height(2.dp))
-            Text(hint, fontSize = HiMicroSp, color = Sub.copy(alpha = HiHairAlpha), maxLines = 1,
+            Text(hint, fontSize = HiCaptionSp, color = Sub, maxLines = 1,
                 overflow = TextOverflow.Ellipsis)
         }
         Spacer(Modifier.width(6.dp))
-        ChevronRight(Sub, Modifier.size(16.dp))
-    }
-}
-
-@Composable
-internal fun ChevronRight(tint: Color, modifier: Modifier = Modifier) {
-    Canvas(modifier) {
-        val w = size.width
-        val h = size.height
-        val p = w * 0.30f
-        val sw = (w * 0.10f).coerceAtLeast(1.6.dp.toPx())
-        drawLine(tint, Offset(p, h * 0.25f), Offset(w - p, h * 0.50f),
-            sw, StrokeCap.Round)
-        drawLine(tint, Offset(w - p, h * 0.50f), Offset(p, h * 0.75f),
-            sw, StrokeCap.Round)
+        UiGlyph(UiIcon.FORWARD, Sub, Modifier.size(18.dp))
     }
 }
 
