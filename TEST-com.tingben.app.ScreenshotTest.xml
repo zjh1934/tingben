@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.tingben.app.ScreenshotTest" tests="11" skipped="0" failures="0" errors="0" timestamp="2026-12-26T15:10:46" hostname="runnervmee2he" time="18.443">
+  <properties/>
+  <testcase name="produceSettings" classname="com.tingben.app.ScreenshotTest" time="11.618"/>
+  <testcase name="models" classname="com.tingben.app.ScreenshotTest" time="0.573"/>
+  <testcase name="dark" classname="com.tingben.app.ScreenshotTest" time="1.073"/>
+  <testcase name="about" classname="com.tingben.app.ScreenshotTest" time="0.544"/>
+  <testcase name="empty" classname="com.tingben.app.ScreenshotTest" time="0.557"/>
+  <testcase name="files" classname="com.tingben.app.ScreenshotTest" time="0.457"/>
+  <testcase name="light" classname="com.tingben.app.ScreenshotTest" time="0.945"/>
+  <testcase name="mixer" classname="com.tingben.app.ScreenshotTest" time="0.568"/>
+  <testcase name="settings" classname="com.tingben.app.ScreenshotTest" time="0.844"/>
+  <testcase name="chapters" classname="com.tingben.app.ScreenshotTest" time="0.841"/>
+  <testcase name="working" classname="com.tingben.app.ScreenshotTest" time="0.42"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

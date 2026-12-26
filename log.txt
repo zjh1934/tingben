@@ -1,0 +1,40 @@
+w: file:///home/runner/work/tingben/tingben/app/src/main/java/com/tingben/app/ChapterHub.kt:1213:70 Condition is always 'true'.
+w: file:///home/runner/work/tingben/tingben/app/src/main/java/com/tingben/app/ChapterHub.kt:1228:71 Condition is always 'true'.
+w: file:///home/runner/work/tingben/tingben/app/src/main/java/com/tingben/app/ClipBallService.kt:107:67 'constructor(p0: Context!): Notification.Builder' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/tingben/tingben/app/src/main/java/com/tingben/app/ClipBallService.kt:113:44 'constructor(p0: Int, p1: CharSequence!, p2: PendingIntent?): Notification.Action.Builder' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/tingben/tingben/app/src/main/java/com/tingben/app/core/ClipReadLauncher.kt:120:68 'constructor(p0: Context!): Notification.Builder' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/tingben/tingben/app/src/main/java/com/tingben/app/core/PlayNotif.kt:72:41 'constructor(p0: Int, p1: CharSequence!, p2: PendingIntent?): Notification.Action.Builder' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/tingben/tingben/app/src/main/java/com/tingben/app/core/PlayNotif.kt:74:41 'constructor(p0: Int, p1: CharSequence!, p2: PendingIntent?): Notification.Action.Builder' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/tingben/tingben/app/src/main/java/com/tingben/app/core/PlayNotif.kt:77:41 'constructor(p0: Int, p1: CharSequence!, p2: PendingIntent?): Notification.Action.Builder' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/tingben/tingben/app/src/main/java/com/tingben/app/core/PlayNotif.kt:79:41 'constructor(p0: Int, p1: CharSequence!, p2: PendingIntent?): Notification.Action.Builder' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/tingben/tingben/app/src/main/java/com/tingben/app/core/PlaySession.kt:34:33 'static field FLAG_HANDLES_MEDIA_BUTTONS: Int' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/tingben/tingben/app/src/main/java/com/tingben/app/core/Producer.kt:1376:22 Condition is always 'true'.
+w: file:///home/runner/work/tingben/tingben/app/src/main/java/com/tingben/app/core/Producer.kt:1381:17 Condition is always 'false'.
+w: file:///home/runner/work/tingben/tingben/app/src/main/java/com/tingben/app/gateway/GatewayService.kt:383:67 'constructor(p0: Context!): Notification.Builder' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/tingben/tingben/app/src/main/java/com/tingben/app/relay/RelayService.kt:453:67 'constructor(p0: Context!): Notification.Builder' is deprecated. Deprecated in Java.
+
+> Task :app:compileDebugJavaWithJavac
+> Task :app:processDebugJavaRes
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:compileDebugUnitTestKotlin
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes
+OpenGLRenderer W 12-26 15:10:59  3595  3641 Trying to start new animators on 0x7fc1579d8900 (UnprojectedRipple) without an animation handle!
+OpenGLRenderer W 12-26 15:11:00  3595  3641 Trying to start new animators on 0x7fc15701d060 (UnprojectedRipple) without an animation handle!
+OpenGLRenderer W 12-26 15:11:00  3595  3641 Trying to start new animators on 0x7fc1570a1a80 (UnprojectedRipple) without an animation handle!
+OpenGLRenderer W 12-26 15:11:00  3595  3641 Trying to start new animators on 0x7fc156fe88f0 (UnprojectedRipple) without an animation handle!
+OpenGLRenderer W 12-26 15:11:01  3595  3641 Trying to start new animators on 0x7fc16a42f610 (UnprojectedRipple) without an animation handle!
+OpenGLRenderer W 12-26 15:11:01  3595  3641 Trying to start new animators on 0x7fc156e53e20 (UnprojectedRipple) without an animation handle!
+OpenGLRenderer W 12-26 15:11:02  3595  3641 Trying to start new animators on 0x7fc1693be2a0 (UnprojectedRipple) without an animation handle!
+OpenGLRenderer W 12-26 15:11:03  3595  3641 Trying to start new animators on 0x7fc16a6a4500 (UnprojectedRipple) without an animation handle!
+OpenGLRenderer W 12-26 15:11:03  3595  3641 Trying to start new animators on 0x7fc169137770 (UnprojectedRipple) without an animation handle!
+OpenGLRenderer W 12-26 15:11:03  3595  3641 Trying to start new animators on 0x7fc16a6a4500 (UnprojectedRipple) without an animation handle!
+OpenGLRenderer W 12-26 15:11:03  3595  3641 Trying to start new animators on 0x7fc16a6a4500 (UnprojectedRipple) without an animation handle!
+OpenGLRenderer W 12-26 15:11:03  3595  3641 Trying to start new animators on 0x7fc16a0d8cf0 (UnprojectedRipple) without an animation handle!
+OpenGLRenderer W 12-26 15:11:04  3595  3641 Trying to start new animators on 0x7fc16a0d8cf0 (UnprojectedRipple) without an animation handle!
+> Task :app:testDebugUnitTest
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1798297768152.json
+
+BUILD SUCCESSFUL in 1m 41s
+28 actionable tasks: 28 executed
