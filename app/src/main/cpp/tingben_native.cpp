@@ -12,23 +12,13 @@
 #include <map>
 #include <dlfcn.h>
 
-#include "llama.h"
 #include "qwen.h"
 
 #define LOG_TAG "tingben-native"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO,  LOG_TAG, __VA_ARGS__)
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, __VA_ARGS__)
 
-struct LlmHandle {
-    llama_model *   model = nullptr;
-    llama_context * ctx   = nullptr;
-    llama_sampler * smpl  = nullptr;
-    std::mutex      mu;
-};
-
 static std::atomic<bool> g_cancel{false};
-
-static bool llmAbortCb(void *) { return g_cancel.load(); }
 
 static void throwJava(JNIEnv * env, const char * msg) {
     jclass cls = env->FindClass("java/lang/IllegalStateException");
@@ -98,8 +88,7 @@ extern "C" {
 JNIEXPORT jstring JNICALL
 Java_com_tingben_app_engine_NativeEngine_nativeVersion(JNIEnv * env, jobject) {
     char buf[256];
-    snprintf(buf, sizeof(buf), "llama=%s | qwen-tts=%s | abi=%d",
-             llama_version(), qt_version(), QT_ABI_VERSION);
+    snprintf(buf, sizeof(buf), "qwen-tts=%s | abi=%d", qt_version(), QT_ABI_VERSION);
     return env->NewStringUTF(buf);
 }
 
@@ -111,214 +100,6 @@ Java_com_tingben_app_engine_NativeEngine_nativeCancel(JNIEnv *, jobject) {
 JNIEXPORT void JNICALL
 Java_com_tingben_app_engine_NativeEngine_nativeCancelReset(JNIEnv *, jobject) {
     g_cancel.store(false);
-}
-
-JNIEXPORT jlong JNICALL
-Java_com_tingben_app_engine_NativeEngine_llmLoad(
-        JNIEnv * env, jobject, jstring jPath, jint nCtx, jint nThreads) {
-    const char * path = env->GetStringUTFChars(jPath, nullptr);
-    LOGI("llmLoad: %s nCtx=%d threads=%d", path, nCtx, nThreads);
-
-    llama_model_params mp = llama_model_default_params();
-    mp.n_gpu_layers = 0;
-    auto * model = llama_model_load_from_file(path, mp);
-    env->ReleaseStringUTFChars(jPath, path);
-    if (!model) {
-        LOGE("llama_model_load_from_file failed");
-        throwJava(env, "GGUF 加载失败：文件损坏、量化档不支持或内存不足");
-        return 0;
-    }
-
-    llama_context_params cp = llama_context_default_params();
-    cp.n_ctx     = nCtx > 0 ? (uint32_t)nCtx : 8192;
-    cp.n_threads = nThreads > 0 ? (uint32_t)nThreads : 4;
-    cp.n_threads_batch = cp.n_threads;
-    cp.n_batch   = cp.n_ctx;
-    cp.n_ubatch  = 512;
-    auto * ctx = llama_init_from_model(model, cp);
-    if (!ctx) {
-        llama_model_free(model);
-        throwJava(env, "llama_init_from_model 失败（上下文过大？）");
-        return 0;
-    }
-
-    llama_set_abort_callback(ctx, llmAbortCb, nullptr);
-
-    auto * h = new LlmHandle();
-    h->model = model;
-    h->ctx   = ctx;
-    auto sp  = llama_sampler_chain_default_params();
-    h->smpl  = llama_sampler_chain_init(sp);
-    llama_sampler_chain_add(h->smpl, llama_sampler_init_temp(0.2f));
-    llama_sampler_chain_add(h->smpl, llama_sampler_init_top_p(0.9f, 1));
-    llama_sampler_chain_add(h->smpl, llama_sampler_init_dist(42));
-    LOGI("llmLoad OK handle=%p n_ctx=%u", (void*)h, llama_n_ctx(ctx));
-    return (jlong)(intptr_t)h;
-}
-
-JNIEXPORT jstring JNICALL
-Java_com_tingben_app_engine_NativeEngine_llmGenerate(
-        JNIEnv * env, jobject, jlong handle, jstring jPrompt, jint maxTokens, jfloat temperature) {
-    auto * h = (LlmHandle *)(intptr_t)handle;
-    if (!h || !h->ctx) { throwJava(env, "LLM 未加载"); return nullptr; }
-    std::lock_guard<std::mutex> lock(h->mu);
-    note(env, "NATIVE_ENTER", "llmGenerate");
-
-    llama_memory_t mem = llama_get_memory(h->ctx);
-    if (mem) {
-        llama_memory_clear(mem, true);
-        const llama_pos posMax = llama_memory_seq_pos_max(mem, 0);
-        char pb[64];
-        snprintf(pb, sizeof(pb), "kvCleared=1 posMax=%d", (int)posMax);
-        note(env, "NATIVE_KV_RESET", pb);
-    }
-
-    const char * prompt = env->GetStringUTFChars(jPrompt, nullptr);
-    const int plen = (int)strlen(prompt);
-    const llama_vocab * vocab = llama_model_get_vocab(h->model);
-    const uint32_t nCtx   = llama_n_ctx(h->ctx);
-    const uint32_t nBatch = llama_n_batch(h->ctx);
-
-    int nMax = llama_tokenize(vocab, prompt, plen, nullptr, 0, false, true);
-    if (nMax < 0) nMax = -nMax;
-    nMax += 8;
-    if (nMax <= 0 || nMax > 100000) {
-        env->ReleaseStringUTFChars(jPrompt, prompt);
-        throwJava(env, "prompt token 数异常，已拒绝生成");
-        return nullptr;
-    }
-    std::vector<llama_token> toks((size_t)nMax);
-    int n = llama_tokenize(vocab, prompt, plen, toks.data(), nMax, false, true);
-    env->ReleaseStringUTFChars(jPrompt, prompt);
-    if (n <= 0) { throwJava(env, "tokenize 失败"); return nullptr; }
-    toks.resize((size_t)n);
-    {
-        char buf[96];
-        snprintf(buf, sizeof(buf), "promptTokens=%d nCtx=%u nBatch=%u", n, nCtx, nBatch);
-        note(env, "NATIVE_TOKENIZE_DONE", buf);
-    }
-
-    const int avail = (int)nCtx - n - 8;
-    if (avail < 1) {
-        throwJava(env, "prompt 已占满上下文，请把切块调小");
-        return nullptr;
-    }
-    const int limit = std::min(maxTokens > 0 ? maxTokens : 1024, avail);
-
-    if (h->smpl) llama_sampler_free(h->smpl);
-    auto sp = llama_sampler_chain_default_params();
-    h->smpl = llama_sampler_chain_init(sp);
-    if (temperature <= 0.0f) {
-        llama_sampler_chain_add(h->smpl, llama_sampler_init_greedy());
-    } else {
-        llama_sampler_chain_add(h->smpl, llama_sampler_init_temp(temperature));
-        llama_sampler_chain_add(h->smpl, llama_sampler_init_top_p(0.9f, 1));
-        llama_sampler_chain_add(h->smpl, llama_sampler_init_dist(42));
-    }
-
-    {
-        char buf[96];
-        snprintf(buf, sizeof(buf), "tokens=%zu nCtx=%u nBatch=%u avail=%d limit=%d",
-                 toks.size(), nCtx, nBatch, avail, limit);
-        note(env, "NATIVE_PREFILL_BEGIN", buf);
-        llama_batch batch = llama_batch_init((int32_t)toks.size(), 0, 1);
-        for (int j = 0; j < (int)toks.size(); ++j) {
-            batch.token[j]      = toks[(size_t)j];
-            batch.pos[j]        = (llama_pos)j;
-            batch.n_seq_id[j]   = 1;
-            batch.seq_id[j][0]  = 0;
-            batch.logits[j]     = (j == (int)toks.size() - 1) ? 1 : 0;
-        }
-        batch.n_tokens = (int32_t)toks.size();
-        const int rc = llama_decode(h->ctx, batch);
-        llama_batch_free(batch);
-        if (rc != 0) {
-            if (g_cancel.load()) {
-                note(env, "NATIVE_PREFILL_ABORT", "用户停止，prefill 已中止");
-                return env->NewStringUTF("");
-            }
-            note(env, "NATIVE_PREFILL_FAIL", buf);
-            throwJava(env, "prefill 失败（上下文溢出或内存不足），请把切块调小");
-            return nullptr;
-        }
-        note(env, "NATIVE_PREFILL_DONE", buf);
-    }
-    note(env, "NATIVE_DECODE_BEGIN", "开始逐 token 生成");
-
-    std::string out;
-    llama_batch next = llama_batch_init(1, 0, 1);
-    next.n_tokens = 1;
-    next.n_seq_id[0] = 1;
-    next.seq_id[0][0] = 0;
-    next.logits[0] = 1;
-
-    int jsonDepth = 0;
-    bool jsonStarted = false, inStr = false, esc = false;
-
-    for (int i = 0; i < limit; ++i) {
-        if (g_cancel.load()) { LOGI("generate cancelled"); break; }
-        llama_token id = llama_sampler_sample(h->smpl, h->ctx, -1);
-        if (llama_vocab_is_eog(vocab, id)) break;
-
-        char piece[64];
-        int len = llama_token_to_piece(vocab, id, piece, sizeof(piece), 0, true);
-        if (len > 0) out.append(piece, (size_t)len);
-
-        bool jsonClosed = false;
-        for (int p = 0; p < len; ++p) {
-            const char ch = piece[p];
-            if (inStr) {
-                if (esc) esc = false;
-                else if (ch == '\\') esc = true;
-                else if (ch == '"') inStr = false;
-                continue;
-            }
-            if (ch == '"') { inStr = true; continue; }
-            if (ch == '[') { ++jsonDepth; jsonStarted = true; }
-            else if (ch == ']' && jsonStarted) {
-                --jsonDepth;
-                if (jsonDepth <= 0) { jsonClosed = true; break; }
-            }
-        }
-        if (jsonClosed) {
-            char buf[96];
-            snprintf(buf, sizeof(buf), "token=%d outChars=%zu · JSON 数组已闭合", i, out.size());
-            note(env, "NATIVE_JSON_CLOSE", buf);
-            break;
-        }
-
-        next.token[0] = id;
-        next.pos[0]   = (llama_pos)(toks.size() + i);
-        if (llama_decode(h->ctx, next) != 0) {
-            note(env, "NATIVE_DECODE_FAIL", "llama_decode 返回非 0");
-            break;
-        }
-        if ((i & 7) == 0) {
-            char buf[64];
-            snprintf(buf, sizeof(buf), "token=%d outChars=%zu", i, out.size());
-            note(env, "NATIVE_DECODE_STEP", buf);
-        }
-    }
-    llama_batch_free(next);
-    {
-        char buf[96];
-        snprintf(buf, sizeof(buf), "outChars=%zu limit=%d", out.size(), limit);
-        note(env, "NATIVE_GENERATE_DONE", buf);
-    }
-    LOGI("llmGenerate done: %d chars", (int)out.size());
-    return env->NewStringUTF(out.c_str());
-}
-
-JNIEXPORT void JNICALL
-Java_com_tingben_app_engine_NativeEngine_llmFree(JNIEnv *, jobject, jlong handle) {
-    auto * h = (LlmHandle *)(intptr_t)handle;
-    if (!h) return;
-    std::lock_guard<std::mutex> lock(h->mu);
-    if (h->smpl)  llama_sampler_free(h->smpl);
-    if (h->ctx)   llama_free(h->ctx);
-    if (h->model) llama_model_free(h->model);
-    delete h;
-    LOGI("llmFree done");
 }
 
 static bool ttsCancelCb(void *) { return g_cancel.load(); }

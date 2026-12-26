@@ -44,3 +44,6 @@ release-notes.md
 # R408 · CI 在 assembleDebug 前由 CHANGELOG.md 生成，不进源码仓；
 # APK 闸门只禁 .md/.py 等扩展名，产物叫 changelog.txt 才能随包。
 app/src/main/assets/changelog.txt
+
+# 发版时生成
+release-notes.md

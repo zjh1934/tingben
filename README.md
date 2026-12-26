@@ -26,4 +26,4 @@
 ## 许可与致谢
 
 [MIT](LICENSE) © 2026 zjh1934。第三方组件与模型的版权声明见 [第三方声明](docs/THIRD_PARTY_NOTICES.md)。
-感谢 Qwen3-TTS 及其 GGUF 量化生态、llama.cpp，以及 `reference/` 里参考过的开源实现。
+感谢 Qwen3-TTS 及其 GGUF 量化生态、qwentts.cpp、ggml 和参考过的开源实现。
