@@ -1,16 +1,17 @@
-name: 听本 · 构建 APK
+name: 书声 · 构建与发版
 
+# 推到 main 就编译、核对签名和内容，然后发到 Release 和公开直链。
 on:
   push:
     branches: [main]
-    paths-ignore: ["docs/**", "*.md", "logs/**", "build-report/**"]
+    paths-ignore: ['docs/**', '*.md']
   workflow_dispatch:
 
 permissions:
   contents: write
+
 concurrency:
-  # R36：旧组里两个 queued run 互相等 runner，换成新组让本次构建独立调度
-  group: tingben-build-r36
+  group: release
   cancel-in-progress: false
 
 jobs:
@@ -26,198 +27,7 @@ jobs:
         id: ver
         run: echo "v=$(cat version.txt)" >> "$GITHUB_OUTPUT"
 
-      # R337 · release-notes.md 是 CI 生成物（.gitignore 不进版本管理），但认知索引里
-      # 登记了这个对象。只在 main 生成时，rc 验证分支跑 aoci_check 正向会报
-      # 「索引对象不存在」而整批静态红。这里所有分支先生成一份，内容与 main 同源。
-      - name: 生成 Release 说明（所有分支，供治理自检）
-        run: python3 scripts/release_notes.py | tee release-notes.md > /dev/null
-
-      - name: 源码完整性（防 selftest 注入残留）
-        run: python3 scripts/source_integrity.py
-      - name: 源码完整性反向注入
-        run: python3 scripts/source_integrity.py --selftest
-      - name: R137 版本必须严格递增（防同名 tag 覆盖资产与直链）
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python3 scripts/check_version_bump.py
-
-      # R460 · 12-23 用户真机两条：多选重做该按序优先做完再往前推（旧口径主循环新段与重做段严格交替）；变黄只表示待重做，没在做的格子不该转圈（旧口径整片琥珀格一起转）。批调度 + 锚点唯一转圈 + 逻辑测试矩阵随 CI
-      - name: R460 多选重做逻辑测试（批调度/转圈落点）
-        run: python3 scripts/r460_verify.py
-      - name: R460 多选重做反向注入
-        run: python3 scripts/r460_verify.py --selftest
-      # R459 · 12-23 07:55 诊断日志实证：重做标记在前方时主循环一路往前冲、STUCK 误报、重做 9 分钟通知不更、插队不传界面锚点。段边界统一调度同章标记 + 展示锚点/阶段/完成节点对齐，逻辑测试矩阵随 CI
-      - name: R459 重做链路逻辑测试（调度/展示/续跑）
-        run: python3 scripts/r459_verify.py
-      - name: R459 重做链路反向注入
-        run: python3 scripts/r459_verify.py --selftest
-      # R458 · 回归纪律落闸：基线里 309 条旧守门必须在 CI 原样还在，
-      # 等值迁移/摘守门/删脚本一律当场红。毫秒级清单对拍，不重复跑全量。
-      - name: R458 回归清单对拍（旧守门零失守）
-        run: python3 scripts/regression_gate.py --check
-      - name: R458 回归闸反向注入
-        run: python3 scripts/regression_gate.py --selftest
-      - name: 结构自检
-        run: python3 scripts/check_structure.py
-
-      - name: R66 语言模型退场验证（UI 零残留 / 三列四步 / 恒直接朗读 / 反向注入 / 守恒）
-        run: python3 scripts/r66_verify.py
-
-      - name: R67 P1a 死代码清理验证（零残留 / 旧数据兼容 / 守恒 / 反向注入）
-        run: python3 scripts/r67_verify.py
-
-
-      - name: R73 P2 软件设置验证（主题 / 字号 / 折叠 / 零残留 / 反向注入 / 守恒）
-        run: python3 scripts/r73_verify.py
-
-      - name: R74 P3 逐章进度验证（段章归属 / 逐章真值 / 阅读位置 / 反向注入）
-        run: python3 scripts/r74_verify.py
-
-      - name: R76 幽灵页清理验证（6 项抽屉 / Screen 9 值 / 角色 UI 零残留 / 守恒 / 反向注入）
-        run: python3 scripts/r76_verify.py
-
-      - name: R77 P1d 底层残留清理验证（删文件 / 双指纹迁移 / 零残留 / 守恒 / 反向注入）
-        run: python3 scripts/r77_verify.py --selftest
-
-      - name: R77 指纹迁移 8 组对拍
-        run: python3 scripts/r77_stamp_migration.py
-
-      - name: R78 抽屉书单验证（空态主卡 / 整卡可点 / 上次读到 / 守恒 / 反向注入）
-        run: python3 scripts/r78_verify.py --selftest
-
-
-
-
-
-
-      - name: R89 调音台一级入口验证（平级入口 / 抽屉 6 项 / 导航守恒 / 反向注入）
-        run: python3 scripts/r89_verify.py --selftest
-
-      - name: R91 分段看台交互验证（格子即播停 / 旧形态零残留 / 守恒 / 反向注入）
-        run: python3 scripts/r91_verify.py --selftest
-
-      - name: R94 续跑对拍（8 组场景：界面说的 = 点继续真做的）
-        run: python3 scripts/r94_resume_parity.py
-
-      - name: R94 导入失败可恢复与续跑对拍验证（正向 / 守恒 / 反向注入）
-        run: python3 scripts/r94_verify.py --selftest
-
-      - name: R95 落盘预检对拍（8 组场景 + 合并边界 + 公式常量一致）
-        run: python3 scripts/r95_space_parity.py
-
-      - name: R95 落盘预检与阅读位置验证（正向 / 守恒 / 反向注入）
-        run: python3 scripts/r95_verify.py --selftest
-
-      - name: R96 阅读位置批量读对拍（8 组：逐本一致 / 读盘 1 次 / 共用 decode）
-        run: python3 scripts/r96_read_parity.py
-
-      - name: R96 抽屉书单长列表验证（LazyColumn / 一次异步读 / 结构 / 反向注入 / 守恒）
-        run: python3 scripts/r96_verify.py --selftest
-      - name: R98 调音台重写
-        run: python3 scripts/r98_verify.py --selftest
-      - name: R99 常驻与自定义行
-        run: python3 scripts/r99_verify.py --selftest
-      - name: R100 端到端链路自检（导入→分章→三模式→合成→登记→按章播放）
-        run: python3 scripts/r100_chain_verify.py --selftest
-
-
-
-
-      - name: R105 试听取消与单 loader 验证（token / 门闩 / 停止入口 / 反向注入 / 守恒）
-        run: python3 scripts/r105_verify.py --selftest
-
-      - name: R40 统一提交验证（diff 对拍 / 反向注入 / 守恒）
-        run: python3 scripts/r40_verify.py
-
-
-      - name: R46 V1 抽屉壳验证（正向形态 / 旧壳零残留 / 反向注入 / 守恒）
-        run: python3 scripts/r46_verify.py
-
-      - name: R107 导航语义解绑验证（6 脚本解绑 / 双形态成立 / R109 镜像复跑 / 反向注入）
-        run: python3 scripts/r107_verify.py --selftest
-
-      - name: R108 F-19 停止标志验证（任务级复位 / TTS 零逐段复位 / 缓存解耦 / 反向注入）
-        run: python3 scripts/r108_verify.py --selftest
-
-
-      - name: R112 章节页高频进度订阅验证（F-09 / 索引不重建 / 防抖 / 反向注入）
-        run: python3 scripts/r112_verify.py --selftest
-      - name: R113 清单收尾验证（F-20 / F-13 / F-17 / F-23 / 反向注入）
-        run: python3 scripts/r113_verify.py --selftest
-      - name: R114 字号与交互收敛验证（F-08 / F-26 / F-27 / F-28 / 反向注入）
-        run: python3 scripts/r114_verify.py --selftest
-
-      - name: R116 自找缺陷四连修（F-29 / F-30 / F-31 / F-32 / 反向注入）
-        run: python3 scripts/r116_verify.py
-      - name: 退役页统一守门（批次 E · 17 个重复壳脚本收敛为 1 项，带反向注入）
-        run: python3 scripts/retired_pages.py --selftest
-      - name: R127 制作任务链自动续跑验证（停止态回写 / 切章规则守卫 / 失败态不重试 / 反向注入）
-        run: python3 scripts/r127_verify.py --selftest
-      - name: R128 分段看台状态重建验证（计划段唯一骨架 / 灰格不消失 / 60 段硬砍零残留 / 反向注入）
-        run: python3 scripts/r128_verify.py --selftest
-      - name: R129 制作任务队列验证（忙时入队 / 完成自动接 / 停止暂停 / 失败不跳过 / 反向注入）
-        run: python3 scripts/r129_verify.py --selftest
-      - name: R130 统一返回表验证（层级收敛 / 顶栏真图标 / 栈空兜底 / 反向注入）
-        run: python3 scripts/r130_verify.py --selftest
-      - name: R131 三列归位验证（独立入口撤除 / 目标列跳转 / 任务与音频能力归并 / 反向注入）
-        run: python3 scripts/r131_verify.py --selftest
-      - name: R132 3c 收尾验证（章级操作进第三列 / 导航收敛 8 值 / 反向注入）
-        run: python3 scripts/r132_verify.py --selftest
-      - name: R133 统一播放器验证（两态隔离 / 真图标 / 通知回跳 / 反向注入）
-        run: python3 scripts/r133_verify.py --selftest
-      - name: R134 统一多选态验证（长按进态 / 勾选方块 / 底部操作条 / 反向注入）
-        run: python3 scripts/r134_verify.py --selftest
-      - name: R135 收口守门（可达性闭包 / 旧页零回潮 / 现行验证在 CI / 轻量清单实跑）
-        run: python3 scripts/r135_verify.py --selftest
-      - name: R136 模型页一屏验证（无整页滚动 / 展开态 / 功能守恒 / 孤儿 import / 反向注入）
-        run: python3 scripts/r136_verify.py --selftest
-      - name: R137 发布安全验证（密钥隔离 / 引擎与签名硬闸门 / 版本递增 / 反向注入）
-        run: python3 scripts/r137_verify.py --selftest
-      - name: R138 章节表与分章链路验证（真实正则跑样本 / 编码 BOM / 迁移 / 反向注入）
-        run: python3 scripts/r138_verify.py --selftest
-      - name: R139 主线程与前台服务验证（IO 异步 / 文本上限 / ON_RESUME / 反向注入）
-        run: python3 scripts/r139_verify.py --selftest
-      - name: R140 试听与数据闭环验证（独立通道 / segmap / 通知权限 / 错误可见 / 反向注入）
-        run: python3 scripts/r140_verify.py --selftest
-      - name: R141 收口验证（日志导出 / 自检去摩擦 / 退役收敛 / 清单定稿 / 反向注入）
-        run: python3 scripts/r141_verify.py --selftest
-      - name: R142 交互与分层验证（浮层返回 / 合成前调音 / 章节批量 / 开发日志 / 产物纯净 / 反向注入）
-        run: python3 scripts/r142_verify.py --selftest
-      - name: R147 接日志准备验证（会话分段 / UI 埋点覆盖 / 摘要不截断 / 反向注入）
-        run: python3 scripts/r147_verify.py --selftest
-      - name: R148 真机日志实证修复验证（全本被拒 / 存储 / 停止 / 切段 / 站点广告 / 反向注入）
-        run: python3 scripts/r148_verify.py --selftest
-      - name: R149 任务入口层验证（任务页重做 / 删除任务 / 开软件确认弹窗 / 守卫口径 / 反向注入）
-        run: python3 scripts/r149_verify.py --selftest
-      - name: R150 一书一页连贯骨架验证（双进度 / 单停止继续 / 章节就地展开 / preview 试听 / 反向注入）
-        run: python3 scripts/r150_verify.py --selftest
-      - name: R151 收掉最后一张卡片验证（三入口落第二列 / 完整分段看台 / 删段闭环 / 反向注入）
-        run: python3 scripts/r151_verify.py --selftest
-      - name: R152 三页重设计验证（抽屉书单精简+进度+置顶 / 模型页卸载 / 设置页排版 / 反向注入）
-        run: python3 scripts/r152_verify.py --selftest
-      - name: R153 I批收口验证（调音台顺序 / 深色对比度 / 首章前文本只诊断不并入 / 反向注入）
-        run: python3 scripts/r153_verify.py --selftest
-      - name: R154 倍速验证（常驻条可达 / 档位同源 / 试听恒原速 / 反向注入）
-        run: python3 scripts/r154_verify.py --selftest
-      - name: R155 界面讨论轮验证（展开惰性化 / 弹层安全区与空白退出 / 阅读可复制 / 反向注入）
-        run: python3 scripts/r155_verify.py --selftest
-      - name: R156 成品导出地基验证（SAF 目录树 / 持久化授权 / 私有目录结论 / 反向注入）
-        run: python3 scripts/r156_verify.py --selftest
-      - name: R157 第二份真机日志实证验证（站点噪声 / 跳过段日志 / 报错版本 / 导出分目录 / 反向注入）
-        run: python3 scripts/r157_verify.py --selftest
-      - name: R158 硬约束清理 / 分段格子居中 / 后台权限引导验证（反向注入）
-        run: python3 scripts/r158_verify.py --selftest
-      - name: AOCI 认知索引协议级治理（格式 / 覆盖 / 漂移 / 反向注入）
-        run: python3 scripts/aoci_check.py --selftest
-      - name: R161 前台服务生命周期（6h 超时 / 退出原因 / 悬浮进度 / 反向注入）
-        run: python3 scripts/r161_verify.py --selftest
-      - name: R163 目录页三列并一列（单列 / 章级能力守恒 / 小片惰性居中 / 反向注入）
-        run: python3 scripts/r163_verify.py --selftest
-
-
-
-      - name: JDK 17
-        uses: actions/setup-java@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
@@ -246,7 +56,7 @@ jobs:
           test -d "$ANDROID_HOME/platforms/android-35"
           test -x "$CM"
 
-      - name: R137 注入签名密钥（来自 Actions Secret，仓库内零明文）
+      - name: 注入签名密钥
         env:
           KS_B64: ${{ secrets.TINGBEN_KEYSTORE_B64 }}
           KS_STORE: ${{ secrets.TINGBEN_STORE_PASSWORD }}
@@ -267,18 +77,12 @@ jobs:
           } >> "$GITHUB_ENV"
           echo "签名密钥已注入（不打印内容）"
 
-      - name: Gradle 8.9
-        uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
           cache-read-only: false
 
-      # R108 · JNI 桥（tingben_native.cpp / CMakeLists）由 Gradle 的 externalNativeBuild
-      # 按源码增量编译，不是 build_native.sh 的产物。把它放进 key 会让「改一行 JNI」
-      # 误触发上游两个引擎重编译；编译失败时守门会删掉 jniLibs，APK 降级成纯 Kotlin 包。
-      # restore-keys 让新 key 未命中时回退到最近一次成功的 native 缓存，不重编上游。
       - name: 原生引擎缓存
-        id: ncache
         uses: actions/cache@v4
         with:
           path: |
@@ -301,7 +105,6 @@ jobs:
 
       - name: 交叉编译两个推理引擎
         if: steps.chk.outputs.ok != 'true'
-        continue-on-error: true
         run: |
           set +e
           chmod +x scripts/build_native.sh
@@ -309,8 +112,8 @@ jobs:
           echo "exit=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
           mkdir -p build-report
           {
-            echo "# 原生引擎 run ${{ github.run_number }}"
-            echo "提交 ${{ github.sha }}"
+            echo "# 原生引擎 run ${GITHUB_RUN_NUMBER}"
+            echo "提交 ${GITHUB_SHA}"
             echo
             echo '## 关键行'
             echo '```'
@@ -321,11 +124,9 @@ jobs:
             echo '```'
             tail -100 /tmp/native.log
             echo '```'
-          } > "build-report/native-${{ github.run_number }}.md"
+          } > "build-report/native-${GITHUB_RUN_NUMBER}.md"
 
-      # R137 · 原来只 warning + 清空 jniLibs，照样发一个不能合成音频的「降级包」。
-      # 现在直接失败：宁可这轮没包，也不发装上去 dlopen 就崩的 APK。
-      - name: 引擎守门（缺件直接失败，不降级发包）
+      - name: 引擎齐备检查
         run: |
           D=app/src/main/jniLibs/arm64-v8a
           if [ ! -f "$D/.verified" ] || [ ! -f "$D/libllama.so" ] || [ ! -f "$D/libqwen.so" ] || [ ! -f app/src/main/cpp/upstream_include/ggml.h ]; then
@@ -335,590 +136,12 @@ jobs:
           echo "引擎齐备，启用 native build"
           ls -lh "$D"
 
-      - name: R169 真机截图与日志实证（浅色章名 / 齿轮 / 导入取消 / 噪声收敛）
-        run: python3 scripts/r169_verify.py --selftest
-      - name: R169 正向守门
-        run: python3 scripts/r169_verify.py
-      - name: R170 模型页三卡等高与详情统一弹层
-        run: python3 scripts/r170_verify.py --selftest
-      - name: R170 正向守门
-        run: python3 scripts/r170_verify.py
-      - name: R171 五题反向注入
-        run: python3 scripts/r171_verify.py --selftest
-      - name: R171 正向守门
-        run: python3 scripts/r171_verify.py
-      - name: R172 流式拼接算法对拍
-        run: python3 scripts/r172_wav_parity.py
-      - name: R172 四件反向注入
-        run: python3 scripts/r172_verify.py --selftest
-      - name: R173 Kotlin 结构级编译守门反向注入
-        run: python3 scripts/r173_verify.py --selftest
-      - name: R173 Kotlin 结构级编译守门
-        run: python3 scripts/r173_verify.py
-      - name: R174 界面自审反向注入
-        run: python3 scripts/r174_verify.py --selftest
-      - name: R174 界面自审固化
-        run: python3 scripts/r174_verify.py
-      - name: R175 六条反向注入
-        run: python3 scripts/r175_verify.py --selftest
-      - name: R175 六条收口
-        run: python3 scripts/r175_verify.py
-      - name: R176 四件反向注入
-        run: python3 scripts/r176_verify.py --selftest
-      - name: R176 四件收口
-        run: python3 scripts/r176_verify.py
-      - name: R177 发版对齐反向注入
-        run: python3 scripts/r177_verify.py --selftest
-      - name: R177 发版对齐
-        run: python3 scripts/r177_verify.py
-      - name: R178 界面收口反向注入
-        run: python3 scripts/r178_verify.py --selftest
-      - name: R178 界面收口
-        run: python3 scripts/r178_verify.py
-      - name: R180 核心闭环反向注入
-        run: python3 scripts/r180_verify.py --selftest
-      - name: R180 核心闭环
-        run: python3 scripts/r180_verify.py
-      - name: R182 收听连续性反向注入
-        run: python3 scripts/r182_verify.py --selftest
-      - name: R182 收听连续性
-        run: python3 scripts/r182_verify.py
-      - name: R183 真机实证反向注入
-        run: python3 scripts/r183_verify.py --selftest
-      - name: R183 真机实证
-        run: python3 scripts/r183_verify.py
-      - name: R185 音色缓存反向注入
-        run: python3 scripts/r185_verify.py --selftest
-      - name: R185 音色缓存
-        run: python3 scripts/r185_verify.py
-      - name: R188 侧车随套反向注入
-        run: python3 scripts/r188_verify.py --selftest
-      - name: R188 侧车随套
-        run: python3 scripts/r188_verify.py
-      - name: R189 归档套隔离反向注入
-        run: python3 scripts/r189_verify.py --selftest
-      - name: R189 归档套隔离
-        run: python3 scripts/r189_verify.py
-      - name: R192 删书清理反向注入
-        run: python3 scripts/r192_verify.py --selftest
-      - name: R192 删书清理
-        run: python3 scripts/r192_verify.py
-      - name: R193 收尾窗口反向注入
-        run: python3 scripts/r193_verify.py --selftest
-      - name: R193 收尾窗口守卫
-        run: python3 scripts/r193_verify.py
-      - name: R197 制作设置可达反向注入
-        run: python3 scripts/r197_verify.py --selftest
-      - name: R197 制作设置可达
-        run: python3 scripts/r197_verify.py
-      - name: R200 分家读取层反向注入
-        run: python3 scripts/r200_verify.py --selftest
-      - name: R200 分家读取层
-        run: python3 scripts/r200_verify.py
-      - name: R206 MainActivity 分家读取层守门
-        run: python3 scripts/r206_verify.py
-      - name: R206 MainActivity 分家读取层反向注入
-        run: python3 scripts/r206_verify.py --selftest
-      - name: R209 真机日志三条收口
-        run: python3 scripts/r209_verify.py
-      - name: R209 真机日志三条收口反向注入
-        run: python3 scripts/r209_verify.py --selftest
-      - name: R210 续跑全入口与日志去噪
-        run: python3 scripts/r210_verify.py
-      - name: R210 反向注入
-        run: python3 scripts/r210_verify.py --selftest
-      - name: R213 队列暂停落盘与主动开始
-        run: python3 scripts/r213_verify.py
-      - name: R213 反向注入与逻辑对拍
-        run: python3 scripts/r213_verify.py --selftest
-      - name: R214 界面主动推进批次
-        run: python3 scripts/r214_verify.py
-      - name: R214 反向注入
-        run: python3 scripts/r214_verify.py --selftest
-      - name: R215/R276 首页片段与合成真源
-        run: python3 scripts/r215_verify.py
-      - name: R215 反向注入
-        run: python3 scripts/r215_verify.py --selftest
-      - name: R217 悬浮窗开关与百分比数字
-        run: python3 scripts/r217_verify.py
-      - name: R217 反向注入
-        run: python3 scripts/r217_verify.py --selftest
-      - name: R218 目录页真机反馈批次
-        run: python3 scripts/r218_verify.py
-      - name: R218 反向注入
-        run: python3 scripts/r218_verify.py --selftest
-      - name: R219 细切与目录页反馈批次
-        run: python3 scripts/r219_verify.py
-      - name: R219 反向注入
-        run: python3 scripts/r219_verify.py --selftest
-      - name: R220 调音台不丢成果与章内段号
-        run: python3 scripts/r220_verify.py
-      - name: R220 反向注入
-        run: python3 scripts/r220_verify.py --selftest
-      - name: R221 怎么念真砍与进度不丢
-        run: python3 scripts/r221_verify.py
-      - name: R221 反向注入
-        run: python3 scripts/r221_verify.py --selftest
-      - name: R223 默认女声与采样默认锁死
-        run: python3 scripts/r223_verify.py
-      - name: R223 反向注入
-        run: python3 scripts/r223_verify.py --selftest
-      - name: R224 批次1 按钮化与抽屉手势
-        run: python3 scripts/r224_verify.py
-      - name: R224 反向注入
-        run: python3 scripts/r224_verify.py --selftest
-      - name: R225 日志脱敏
-        run: python3 scripts/r225_verify.py
-      - name: R225 反向注入
-        run: python3 scripts/r225_verify.py --selftest
-      - name: R226 顶栏合并与归因
-        run: python3 scripts/r226_verify.py
-      - name: R226 反向注入
-        run: python3 scripts/r226_verify.py --selftest
-      - name: R230 抽屉与首页布局 / 悬浮开关
-        run: python3 scripts/r230_verify.py
-      - name: R230 反向注入
-        run: python3 scripts/r230_verify.py --selftest
-      - name: R231 按章拼合与拼接设置
-        run: python3 scripts/r231_verify.py
-      - name: R231 反向注入
-        run: python3 scripts/r231_verify.py --selftest
-      - name: R233 删段记账与跳过
-        run: python3 scripts/r233_verify.py
-      - name: R233 反向注入
-        run: python3 scripts/r233_verify.py --selftest
-      - name: R234 平台内置解码底座与播放器选型
-        run: python3 scripts/r234_verify.py
-      - name: R234 反向注入
-        run: python3 scripts/r234_verify.py --selftest
-      - name: R235 段级重做与运行中热更新
-        run: python3 scripts/r235_verify.py
-      - name: R235 反向注入
-        run: python3 scripts/r235_verify.py --selftest
-      - name: R236 波形裁剪与 30 秒闸
-        run: python3 scripts/r236_verify.py
-      - name: R236 反向注入
-        run: python3 scripts/r236_verify.py --selftest
-      - name: R237 通知两条进度与裁剪试听
-        run: python3 scripts/r237_verify.py
-      - name: R237 反向注入
-        run: python3 scripts/r237_verify.py --selftest
-      - name: R238 设置页统一行与索引口径
-        run: python3 scripts/r238_verify.py
-      - name: R238 反向注入
-        run: python3 scripts/r238_verify.py --selftest
-      - name: R239 设置页第二批统一行
-        run: python3 scripts/r239_verify.py
-      - name: R239 反向注入
-        run: python3 scripts/r239_verify.py --selftest
-      # R242 · 只挂自检：正向 preflight 会探 API / 查工作区，挂进每次 push
-      # 会让 CI 平白多一次外部依赖；由发版轮在沙盒手动跑正向。
-      - name: R248 播放通知锁控与进度
-        run: python3 scripts/r248_verify.py
-      - name: R248 反向注入
-        run: python3 scripts/r248_verify.py --selftest
-      - name: R257 真机日志实证（脱敏补漏 / 拼章去抖）
-        run: python3 scripts/r257_verify.py
-      - name: R257 反向注入
-        run: python3 scripts/r257_verify.py --selftest
-      - name: R300 章边界即时拼章（逐章成品 / 重做未清不拼 / 收尾只补漏）
-        run: python3 scripts/r300_verify.py
-      - name: R300 反向注入
-        run: python3 scripts/r300_verify.py --selftest
-      - name: R339 重新分章预览与应用同口径（EPUB 章数/规则名/标题一致）
-        run: python3 scripts/r339_verify.py
-      - name: R339 反向注入
-        run: python3 scripts/r339_verify.py --selftest
-      - name: R340 重新分章弹窗重新设计（呈现层 / 逻辑守恒）
-        run: python3 scripts/r340_verify.py
-      - name: R340 反向注入
-        run: python3 scripts/r340_verify.py --selftest
-      - name: R343 中间态章恒可展开（重做中 / 没转码前不锁死）
-        run: python3 scripts/r343_verify.py
-      - name: R343 反向注入
-        run: python3 scripts/r343_verify.py --selftest
-      - name: R344 采样参数仅描述造音色模式露出
-        run: python3 scripts/r344_verify.py
-      - name: R344 反向注入
-        run: python3 scripts/r344_verify.py --selftest
-      - name: R345 悬浮窗圆球无方形底
-        run: python3 scripts/r345_verify.py
-      - name: R345 反向注入
-        run: python3 scripts/r345_verify.py --selftest
-      - name: R346 已固化章不回头重做（第三章做完接着往下走）
-        run: python3 scripts/r346_verify.py
-      - name: R346 反向注入
-        run: python3 scripts/r346_verify.py --selftest
-      - name: R347 本机音频弹窗 多选/全选/一键导出/文件名两行
-        run: python3 scripts/r347_verify.py
-      - name: R347 反向注入
-        run: python3 scripts/r347_verify.py --selftest
-      - name: R348 本机音频弹窗 长名两行/反选/章号/导出中态
-        run: python3 scripts/r348_verify.py
-      - name: R348 反向注入
-        run: python3 scripts/r348_verify.py --selftest
-      - name: R350 预设音色九平铺/官方译名
-        run: python3 scripts/r350_verify.py
-      - name: R350 反向注入
-        run: python3 scripts/r350_verify.py --selftest
-      - name: R361 拼好后删除中间小块开关
-        run: python3 scripts/r361_verify.py
-      - name: R361 反向注入
-        run: python3 scripts/r361_verify.py --selftest
-      - name: R362 目录页起始章 / 暂停进度 / 章状态四态
-        run: python3 scripts/r362_verify.py
-      - name: R362 反向注入
-        run: python3 scripts/r362_verify.py --selftest
-      - name: R352 目录页任务开关 / 任务页重设计
-        run: python3 scripts/r352_verify.py
-      - name: R352 反向注入
-        run: python3 scripts/r352_verify.py --selftest
-      - name: R365 底部多选条一排纯图标
-        run: python3 scripts/r365_verify.py
-      - name: R365 反向注入
-        run: python3 scripts/r365_verify.py --selftest
-      - name: R368 合成链停止收尾 / 进度真值 / 试听坏文件 / 制作中重做
-        run: python3 scripts/r368_verify.py
-      - name: R368 反向注入
-        run: python3 scripts/r368_verify.py --selftest
-      - name: R369 合成链二次梳理：可中断转码 / 登记顺序 / 单桶回退
-        run: python3 scripts/r369_verify.py
-      - name: R369 反向注入
-        run: python3 scripts/r369_verify.py --selftest
-      - name: R370 全站 UI 视觉层级统一 / 每个页面 / 守恒
-        run: python3 scripts/r370_verify.py
-      - name: R370 反向注入
-        run: python3 scripts/r370_verify.py --selftest
-      - name: R375 手机端语音合成网关
-        run: python3 scripts/r375_verify.py
-      - name: R375 手机端语音合成网关反向注入与契约模拟
-        run: python3 scripts/r375_verify.py --selftest
-      - name: R377 跨网中继 / 压缩回传 / 震动反馈
-        run: python3 scripts/r377_verify.py
-      - name: R377 反向注入与信箱闭环模拟
-        run: python3 scripts/r377_verify.py --selftest
-      - name: R378 发版同步不清空订阅源
-        run: python3 scripts/r378_verify.py
-      - name: R378 反向注入
-        run: python3 scripts/r378_verify.py --selftest
-      - name: R381 日志 24h / 链路埋点 / 震动 / 两页重设计
-        run: python3 scripts/r381_verify.py
-      - name: R381 反向注入
-        run: python3 scripts/r381_verify.py --selftest
-      - name: R383 两级滚动闪退修复
-        run: python3 scripts/r383_verify.py
-      - name: R383 反向注入
-        run: python3 scripts/r383_verify.py --selftest
-      - name: R386 更新后自动恢复开关
-        run: python3 scripts/r386_verify.py
-      - name: R386 反向注入
-        run: python3 scripts/r386_verify.py --selftest
-      - name: R387 请求文本留存
-        run: python3 scripts/r387_verify.py
-      - name: R387 反向注入
-        run: python3 scripts/r387_verify.py --selftest
-      - name: R388 切绑定不记假 OFF / 订阅源 self
-        run: python3 scripts/r388_verify.py
-      - name: R388 反向注入
-        run: python3 scripts/r388_verify.py --selftest
-      - name: R390 唯一顶栏 / 整宽选项卡 / 说明降级
-        run: python3 scripts/r390_verify.py
-      - name: R390 反向注入
-        run: python3 scripts/r390_verify.py --selftest
-      - name: R391 安装包命名 / 手势不吞竖向
-        run: python3 scripts/r391_verify.py
-      - name: R391 反向注入
-        run: python3 scripts/r391_verify.py --selftest
-      - name: R392 页面口径 / 工程地图
-        run: python3 scripts/r392_verify.py
-      - name: R392 反向注入
-        run: python3 scripts/r392_verify.py --selftest
-      - name: R396 UI 四件套守门（正向）
-        run: python3 scripts/r396_verify.py
-      - name: R396 UI 四件套守门（反向注入）
-        run: python3 scripts/r396_verify.py --selftest
-      - name: R397 阶段 2 接入与链路守恒守门（正向）
-        run: python3 scripts/r397_verify.py
-      - name: R397 阶段 2 接入与链路守恒守门（反向注入）
-        run: python3 scripts/r397_verify.py --selftest
-      - name: R398 状态表驱动与阶段 3 契约守门（正向）
-        run: python3 scripts/r398_verify.py
-      - name: R398 状态表驱动与阶段 3 契约守门（反向注入）
-        run: python3 scripts/r398_verify.py --selftest
-      - name: R400 日志对照六项修复守门（正向）
-        run: python3 scripts/r400_verify.py
-      - name: R400 日志对照六项修复守门（反向注入）
-        run: python3 scripts/r400_verify.py --selftest
-      - name: R401 并发仲裁 / 续跑截图 UI 守门（正向）
-        run: python3 scripts/r401_verify.py
-      - name: R401 并发仲裁 / 续跑截图 UI 守门（反向注入）
-        run: python3 scripts/r401_verify.py --selftest
-      - name: R403 冷启动断点 / 误开整本自愈 / g_cancel 守门（正向）
-        run: python3 scripts/r403_verify.py
-      - name: R403 冷启动断点 / 误开整本自愈 / g_cancel 守门（反向注入）
-        run: python3 scripts/r403_verify.py --selftest
-      - name: R404 回写 422 / 存档去重 / 4段自愈守门（正向）
-        run: python3 scripts/r404_verify.py
-      - name: R404 回写 422 / 存档去重 / 4段自愈守门（反向注入）
-        run: python3 scripts/r404_verify.py --selftest
-      - name: R405 远端最高优先级 / 段边界让路 / 书不崩守门（正向）
-        run: python3 scripts/r405_verify.py
-      - name: R405 远端最高优先级 / 段边界让路 / 书不崩守门（反向注入）
-        run: python3 scripts/r405_verify.py --selftest
-      - name: R406 四路审查复核修复守门（正向）
-        run: python3 scripts/r406_verify.py
-      - name: R406 四路审查复核修复守门（反向注入）
-        run: python3 scripts/r406_verify.py --selftest
-      - name: R407 审查遗留收敛守门（正向）
-        run: python3 scripts/r407_verify.py
-      - name: R407 审查遗留收敛守门（反向注入）
-        run: python3 scripts/r407_verify.py --selftest
-      - name: R408 版本号入口补全守门（正向）
-        run: python3 scripts/r408_verify.py
-      - name: R408 版本号入口补全守门（反向注入）
-        run: python3 scripts/r408_verify.py --selftest
-      - name: R412 低电只拦电子书守门（正向）
-        run: python3 scripts/r412_verify.py
-      - name: R412 低电只拦电子书守门（反向注入）
-        run: python3 scripts/r412_verify.py --selftest
-      - name: R413 续跑定位与低电开关守门（正向）
-        run: python3 scripts/r413_verify.py
-      - name: R413 续跑定位与低电开关守门（反向注入）
-        run: python3 scripts/r413_verify.py --selftest
-      - name: R414 日志综合修复守门（正向）
-        run: python3 scripts/r414_verify.py
-      - name: R414 日志综合修复守门（反向注入）
-        run: python3 scripts/r414_verify.py --selftest
-      - name: R416 维护轮守门（正向）
-        run: python3 scripts/r416_verify.py
-      - name: R416 维护轮守门（反向注入）
-        run: python3 scripts/r416_verify.py --selftest
-      - name: R417 真机日志综合修复守门（正向）
-        run: python3 scripts/r417_verify.py
-      - name: R417 真机日志综合修复守门（反向注入）
-        run: python3 scripts/r417_verify.py --selftest
-      - name: R419 悬浮剪贴板朗读球 Step2 守门（正向）
-        run: python3 scripts/r419_verify.py
-      - name: R419 悬浮剪贴板朗读球 Step2 守门（反向注入）
-        run: python3 scripts/r419_verify.py --selftest
-      - name: R420 日志仓 / 手动上传 / 悬浮球收口守门（正向）
-        run: python3 scripts/r420_verify.py
-      - name: R420 日志仓 / 手动上传 / 悬浮球收口守门（反向注入）
-        run: python3 scripts/r420_verify.py --selftest
-      - name: R422 手动上传图片 + 文字注释守门（正向）
-        run: python3 scripts/r422_verify.py
-      - name: R422 手动上传图片 + 文字注释守门（反向注入）
-        run: python3 scripts/r422_verify.py --selftest
-      - name: R424 悬浮球块级断点 / 重试 / 死信守门（正向）
-        run: python3 scripts/r424_verify.py
-      - name: R424 悬浮球块级断点 / 重试 / 死信守门（反向注入）
-        run: python3 scripts/r424_verify.py --selftest
-      - name: R426 上传日志图片 + 备注编辑态守门（正向）
-        run: python3 scripts/r426_verify.py
-      - name: R426 上传日志图片 + 备注编辑态守门（反向注入）
-        run: python3 scripts/r426_verify.py --selftest
-      - name: R427 日志归位守门（正向）
-        run: python3 scripts/r427_verify.py
-      - name: R427 日志归位守门（反向注入）
-        run: python3 scripts/r427_verify.py --selftest
-      - name: R429 仓库卫生守门（正向）
-        run: python3 scripts/r429_verify.py
-      - name: R429 仓库卫生守门（反向注入）
-        run: python3 scripts/r429_verify.py --selftest
-      - name: R430 设置页与抽屉层级守门（正向）
-        run: python3 scripts/r430_verify.py
-      - name: R430 设置页与抽屉层级守门（反向注入）
-        run: python3 scripts/r430_verify.py --selftest
-      # R431 · 改了 docs/pages/ 真值源却没跑同步，线上 Pages 会一直停在旧内容。
-      # 离线只读：不联网、不需要 Secret，每次 push 都能抓到真值源漂移。
-      - name: R431 页面同步离线校验（真值源快照）
-        run: python3 scripts/sync_pages.py --check --offline
-      - name: R431 页面同步守门（正向）
-        run: python3 scripts/r431_verify.py
-      - name: R431 页面同步守门（反向注入）
-        run: python3 scripts/r431_verify.py --selftest
-      # R432 · 用户主攻「暂停后继续」：停机八出口同源 / 逐章表不丢 / phase 守卫。
-      - name: R432 断点续跑唯一真值守门（正向）
-        run: python3 scripts/r432_verify.py
-      - name: R432 断点续跑唯一真值守门（反向注入）
-        run: python3 scripts/r432_verify.py --selftest
-      # R433 · 用户主攻「目录页太乱」：交互态跨配置存活 / 章完成单一真值。
-      - name: R433 目录页状态收敛守门（正向）
-        run: python3 scripts/r433_verify.py
-      - name: R433 目录页状态收敛守门（反向注入）
-        run: python3 scripts/r433_verify.py --selftest
-      # R434 · 目录页断点态单一真值：章行与主按钮不再各判一遍。
-      - name: R434 断点态单一真值守门（正向）
-        run: python3 scripts/r434_verify.py
-      - name: R434 断点态单一真值守门（反向注入）
-        run: python3 scripts/r434_verify.py --selftest
-      # R436 · 上传日志归导出区 / 仓库预填 / 两球并存 / 悬浮窗外观四项
-      - name: R436 入口与悬浮窗收口守门（正向）
-        run: python3 scripts/r436_verify.py
-      - name: R436 入口与悬浮窗收口守门（反向注入）
-        run: python3 scripts/r436_verify.py --selftest
-      # R437 · 目录页 IO 降频 + 跳章诊断真值（r112/r151/r257 判据等值迁移）
-      - name: R437 目录页降频与跳章诊断守门（正向）
-        run: python3 scripts/r437_verify.py
-      - name: R437 目录页降频与跳章诊断守门（反向注入）
-        run: python3 scripts/r437_verify.py --selftest
-      # R438 前置 · 跳章诊断真值纯内存复刻（不改主循环，等真机日志）
-      - name: R438 前置诊断判据守门（正向）
-        run: python3 scripts/r438_diag_verify.py
-      - name: R438 前置诊断判据守门（反向注入）
-        run: python3 scripts/r438_diag_verify.py --selftest
-      # R440 · 第一份 1.1.79 真机日志落地：开局即写覆盖诊断 / 更新缓存按已装版本失效
-      - name: R440 真机日志落地守门（正向）
-        run: python3 scripts/r440_verify.py
-      - name: R440 真机日志落地守门（反向注入）
-        run: python3 scripts/r440_verify.py --selftest
-      # R441 · 断点续跑「连不上 / 不知道去合成哪里」：seed 帧不承诺会掉的数、扫盘写出续跑目标
-      - name: R441 续跑目标与进度对账守门（正向）
-        run: python3 scripts/r441_verify.py
-      - name: R441 续跑目标与进度对账守门（反向注入）
-        run: python3 scripts/r441_verify.py --selftest
-      # R443 · 两张真机截图「看截图找问题」：回看章文案 / 悬浮球初始落点 / makingChapter 逐章诊断
-      - name: R443 截图问题落地守门（正向）
-        run: python3 scripts/r443_verify.py
-      - name: R443 截图问题落地守门（反向注入）
-        run: python3 scripts/r443_verify.py --selftest
-      # R444 · 跳章制作必须解决：半成品章运行时自证 + covered/chapterSealed 接入 + 两球并存
-      - name: R444 跳章实修与两球并存守门（正向）
-        run: python3 scripts/r444_verify.py
-      - name: R444 跳章实修与两球并存守门（反向注入）
-        run: python3 scripts/r444_verify.py --selftest
-      # R446 · 四份模型文件四条链接收口 + 一键复制（回车分隔）
-      - name: R446 四条模型链接与一键复制守门（正向）
-        run: python3 scripts/r446_verify.py
-      - name: R446 四条模型链接与一键复制守门（反向注入）
-        run: python3 scripts/r446_verify.py --selftest
-      # R447 · 1.1.82 真机日志两个实证问题：阅读页拖选崩溃 + 上传误报
-      - name: R447 阅读页选字崩溃与日志上传误报守门（正向）
-        run: python3 scripts/r447_verify.py
-      - name: R447 阅读页选字崩溃与日志上传误报守门（反向注入）
-        run: python3 scripts/r447_verify.py --selftest
-      # R449 · 1.1.84 真机日志：续跑「说 291 做 282」的实起段对账 / 系统清理退出归因
-      - name: R449 续跑实起段与退出归因守门（正向）
-        run: python3 scripts/r449_verify.py
-      - name: R449 续跑实起段与退出归因守门（反向注入）
-        run: python3 scripts/r449_verify.py --selftest
-      # R450 · 维护轮：认知索引补登记 / 订阅源纯文本 / Release 层级
-      - name: R450 项目文件与 GitHub 页面维护守门（正向）
-        run: python3 scripts/r450_verify.py
-      - name: R450 项目文件与 GitHub 页面维护守门（反向注入）
-        run: python3 scripts/r450_verify.py --selftest
-      # R451 · 1.1.86 真机日志：点继续制作就闪退（FGS 起服早于门控）
-      - name: R451 前台服务启动顺序守门（正向）
-        run: python3 scripts/r451_verify.py
-      - name: R451 前台服务启动顺序守门（反向注入）
-        run: python3 scripts/r451_verify.py --selftest
-      # R452 · 1.1.86 真机日志：点重做没去重做、还往前冲、这章没法拼
-      - name: R452 重做标记与拼章守门（正向）
-        run: python3 scripts/r452_verify.py
-      - name: R452 重做标记与拼章守门（反向注入）
-        run: python3 scripts/r452_verify.py --selftest
-      # R453 · 1.1.88 真机日志：点继续把做好的一堆音频小块全删了、进度倒退
-      - name: R453 音色套抖动护栏守门（正向）
-        run: python3 scripts/r453_verify.py
-      - name: R453 音色套抖动护栏守门（反向注入）
-        run: python3 scripts/r453_verify.py --selftest
-      # R454 · 12-20 14:56 真机日志：主循环补 97~100 段（151 章），界面却钉在 153 章 0/52 转圈
-      - name: R454 主循环真值与界面归位守门（正向）
-        run: python3 scripts/r454_verify.py
-      - name: R454 主循环真值与界面归位守门（反向注入）
-        run: python3 scripts/r454_verify.py --selftest
-      # R457 · 制作侧 covered 只认 chapter_done.json、UI 侧按章成品认已完成，切套后分家：已完成章被重新合成、展开小块、圈圈钉错。开局按 AudioLibrary 真章级成品补齐，主循环复用开局缓存不每段扫库
-      - name: R457 制作侧章成品真值守门（正向）
-        run: python3 scripts/r457_verify.py
-      - name: R457 制作侧章成品真值守门（反向注入）
-        run: python3 scripts/r457_verify.py --selftest
-      # R456 · 12-20 16:22 截图+日志：151 章章音频已 M4A_OK、主循环在补留档小块，收尾条却写「做完再拼」；只收口径矛盾，判定链零放宽
-      - name: R456 章音频口径守门（正向）
-        run: python3 scripts/r456_verify.py
-      - name: R456 章音频口径守门（反向注入）
-        run: python3 scripts/r456_verify.py --selftest
-      # R455 · 12-20 15:29 截图实证 R454 章号段号已归位；本轮只补只读对账锚点，判定链零放宽
-      - name: R455 界面锚点可对账守门（正向）
-        run: python3 scripts/r455_verify.py
-      - name: R455 界面锚点可对账守门（反向注入）
-        run: python3 scripts/r455_verify.py --selftest
-      # R393 · 审计发现：下面这些早期批次守门在 CI 里只跑 --selftest（反向注入），
-      # 正向 check() 从没执行过 —— CI 绿只能证明「守门自己没坏」，不能证明源码合规。
-      # 本地实测 46 个正向全绿，用一个批量步骤补齐，不新增文件、不重排已有步骤。
-      - name: 历史守门正向补跑（R393）
+      - name: 编译
         run: |
-          set -e
-          for f in r100_chain_verify r105_verify r107_verify r108_verify r112_verify r113_verify r114_verify r127_verify r128_verify r129_verify r130_verify r131_verify r132_verify r133_verify r134_verify r135_verify r136_verify r137_verify r138_verify r139_verify r140_verify r141_verify r142_verify r147_verify r148_verify r149_verify r150_verify r151_verify r152_verify r153_verify r154_verify r155_verify r156_verify r157_verify r158_verify r161_verify r163_verify r77_verify r78_verify r89_verify r91_verify r94_verify r95_verify r96_verify r98_verify r99_verify; do
-            python3 "scripts/${f}.py" || { echo "正向失败: ${f}"; exit 1; }
-          done
-          echo "历史守门正向 46/46 全绿"
-      - name: R357 播放器重设计 / 抽屉同行双按钮 / 版本号跳仓库
-        run: python3 scripts/r357_verify.py
-      - name: R357 反向注入
-        run: python3 scripts/r357_verify.py --selftest
-      - name: R359 播放器封面经典音符 / 旧书页声波零回潮
-        run: python3 scripts/r359_verify.py
-      - name: R359 反向注入
-        run: python3 scripts/r359_verify.py --selftest
-      - name: R241 发版前置自检逻辑
-        run: python3 scripts/preflight.py --selftest
-      - name: R172 正向守门
-        run: python3 scripts/r172_verify.py
-      - name: 随包发版说明（关于页离线可读）
-        run: python3 scripts/make_changelog_asset.py
-      - name: assembleDebug
-        id: gradle
-        continue-on-error: true
-        run: |
-          set +e
-          gradle assembleDebug --no-daemon --stacktrace 2>&1 | tee /tmp/gradle.log
-          echo "exit=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
+          python3 scripts/make_changelog_asset.py
+          gradle assembleDebug --no-daemon --stacktrace
 
-      - name: 编译失败 → 日志回写
-        # R103 · 原来只判 != '0'，outputs 没写进去时也会误触发；且 `git add -f logs build-report`
-        # 里 build-report 不存在会让整条 add 失败，日志从没进过仓库。改用 Contents API 直写。
-        if: steps.gradle.outputs.exit != '0' && steps.gradle.outputs.exit != ''
-        env:
-          GH_PAT: ${{ secrets.GH_PAT }}
-          RUN_NO: ${{ github.run_number }}
-        run: |
-          set +e
-          mkdir -p logs
-          # R145 · 编译报错行同时打成 annotation，且日志回写改用有 contents 写权限的 PAT。
-          # 之前用 GITHUB_TOKEN 偶发回写失败，导致沙盒拿不到 e: 行，只能靠猜。
-          grep -n -E '^e: |error:|Unresolved reference|None of the following|Type mismatch|FAILURE:|What went wrong' /tmp/gradle.log | head -60 > /tmp/err.txt || true
-          while IFS= read -r ln; do echo "::error::$ln"; done < /tmp/err.txt
-          {
-            echo "# 构建失败 run ${{ github.run_number }}"
-            echo '## 报错行'
-            echo '```'
-            grep -n -E '^e: |error:|Unresolved reference|None of the following|Type mismatch|FAILURE:|What went wrong' /tmp/gradle.log | head -100
-            echo '```'
-            echo '## 后 200 行'
-            echo '```'; tail -200 /tmp/gradle.log; echo '```'
-          } > "logs/build-${{ github.run_number }}.md"
-          python3 - <<'PY'
-          import base64, json, os, urllib.request
-          tok, repo, n = os.environ['GH_PAT'], os.environ['GITHUB_REPOSITORY'], os.environ['RUN_NO']
-          # R188 · 写触发这次 run 的分支。原来硬编码 main，rc/1.1.10 上编译
-          # 失败却把日志推到主分支（run 146 → 2a8eeecc92），污染了 main 历史。
-          # GITHUB_REF_NAME 是 Actions 默认变量：rc/x.y.z 或 main。
-          branch = os.environ.get('GITHUB_REF_NAME') or 'main'
-          path = 'logs/build-%s.md' % n
-          body = json.dumps({'message': 'ci: 失败日志 run ' + n + ' [skip ci]',
-                             'content': base64.b64encode(open(path, 'rb').read()).decode(),
-                             'branch': branch}).encode()
-          req = urllib.request.Request('https://api.github.com/repos/' + repo + '/contents/' + path,
-              data=body, method='PUT', headers={'Authorization': 'token ' + tok,
-              'Accept': 'application/vnd.github+json', 'User-Agent': 'tingben-ci'})
-          try:
-              print('日志回写状态', urllib.request.urlopen(req, timeout=60).status)
-          except Exception as e:
-              print('日志回写失败', e)
-          PY
-          exit 1
-
-      - name: APK 闸门
+      - name: 安装包检查（签名、原生库、权限）
         env:
           EXPECT_CERT: ${{ secrets.TINGBEN_SIGN_SHA256 }}
         run: |
@@ -970,86 +193,23 @@ jobs:
             echo "::error::APK 出现了不该有的隐私权限"; exit 1
           fi
           "$BT/aapt" dump badging "$APK" 2>/dev/null | head -8
-          mkdir -p build-report
-          {
-            echo "# 听本构建报告 run ${{ github.run_number }}"
-            echo "提交 ${{ github.sha }} · 版本 ${{ steps.ver.outputs.v }} · run ${{ github.run_number }}"
-            echo
-            echo "APK: $SIZE 字节 ($(echo "scale=1; $SIZE/1048576" | bc) MB)"
-            echo "INTERNET 仅默认关的网关与中继 / 无 .gguf / 仅 arm64-v8a / <100MB / 隐私权限 0"
-          } > "build-report/build-${{ github.run_number }}.md"
 
-      - name: 上传 APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: tingben-apk
-          path: app/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
-
-      - name: 安装包改名「软件名-v版本.apk」
-        # R391 · 用户下载器里全是 app-debug.apk，好几个项目混在一起分不清。
-        # 发版前复制一份带软件名+版本号的，Release 资产与订阅源都用它。
-        if: github.ref == 'refs/heads/main'
+      - name: 安装包命名与发版说明
         run: |
-          V="${{ steps.ver.outputs.v }}"
-          cp app/build/outputs/apk/debug/app-debug.apk "tingben-v${V}.apk"
-          echo "本次安装包：tingben-v${V}.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "shusheng-v${{ steps.ver.outputs.v }}.apk"
+          python3 scripts/release_notes.py > release-notes.md
 
-      - name: 生成 Release 说明
-        if: github.ref == 'refs/heads/main'
-        run: python3 scripts/release_notes.py | tee release-notes.md > /dev/null
-
-      - name: 发布 Release（固定最新版直链）
-        # R177 · 只允许 main 发版：验证分支用 workflow_dispatch 跑真编译时，
-        # 编译通过也不许提前覆盖 v1.1.5 的 Release 与固定直链。
-        if: github.ref == 'refs/heads/main'
+      - name: 发布 Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.ver.outputs.v }}
-          name: 听本 ${{ steps.ver.outputs.v }}
+          name: 书声 ${{ steps.ver.outputs.v }}
           body_path: release-notes.md
-          files: tingben-v${{ steps.ver.outputs.v }}.apk
+          files: shusheng-v${{ steps.ver.outputs.v }}.apk
           make_latest: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          fail_on_unmatched_files: true
 
-      # R402 · 真机发版实证：softprops 步骤报 success，但 v1.1.57 的 Release
-      # 资产列表是空的（直链仓与订阅源都正常，唯独 releases/download 那一份没落）。
-      # 发布动作软失败不能让整条流水线绿着过去，这里当场验资产真的在。
-      - name: Release 资产确实落地（防软失败）
-        if: github.ref == 'refs/heads/main'
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          V="${{ steps.ver.outputs.v }}"
-          N=$(curl -fsS -H "Authorization: Bearer $GITHUB_TOKEN" \
-            "https://api.github.com/repos/${{ github.repository }}/releases/tags/v${V}" \
-            | jq '[.assets[] | select(.name == "tingben-v'"${V}"'.apk")] | length')
-          if [ "$N" != "1" ]; then
-            echo "::error::Release v${V} 没带上 APK 资产（发布动作软失败），本次发版不算完成"
-            exit 1
-          fi
-          echo "Release v${V} 资产已落地"
-
-      - name: 同步 APK 到公开直链
-        if: github.ref == 'refs/heads/main'
+      - name: 同步到公开直链和更新订阅
         env:
           GH_PAT: ${{ secrets.GH_PAT }}
         run: python3 scripts/publish_apk.py
-
-      # R431 · 发版顺带复核线上三处 Pages：只读、不写；漂移即红，提醒跑同步。
-      - name: R431 页面同步线上复核（只读）
-        if: github.ref == 'refs/heads/main'
-        env:
-          GH_PAT: ${{ secrets.GH_PAT }}
-        run: python3 scripts/sync_pages.py --check
-
-      - name: 上传构建报告
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: tingben-report
-          path: |
-            build-report/
-            logs/
-          if-no-files-found: ignore

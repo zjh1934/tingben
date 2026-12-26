@@ -1,8 +1,9 @@
 name: 界面截图
-'on':
+on:
   push:
     branches:
-    - v2
+    - ui/**
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
