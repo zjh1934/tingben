@@ -712,7 +712,7 @@ internal fun SettingsScreen(c: Context, refresh: Int, onModels: () -> Unit,
         if (page == "files") {
             SettingsSection("音频文件", "本机", collapsible = false) {
                 SettingLine(UiIcon.FOLDER, "本机音频",
-                    "章成品 / 中间小块 · 按书分组 · 可勾选批量导出") {
+                    "按书分组，可以多选导出") {
                     Button(onClick = { browseOpen = true },
                         modifier = Modifier.height(40.dp),
                         shape = RoundedCornerShape(50),
@@ -722,10 +722,10 @@ internal fun SettingsScreen(c: Context, refresh: Int, onModels: () -> Unit,
                 }
                 // R354 · 「导出成品」与「清理中间小块」不再单列：全选即导出全部，
                 // 勾选即精确删除，导出位置 / 结果 / 删除确认全在浏览窗口里。
-                Text("已做好 $expCount 个章成品",
+                Text("做好的整章：$expCount 个",
                     fontSize = 12.sp, color = Sub,
                     modifier = Modifier.padding(start = 43.dp, top = 2.dp))
-                Text("导出与删除都在浏览窗口",
+                Text("点「浏览」试听、导出或删除",
                     fontSize = 12.sp, color = Sub,
                     modifier = Modifier.padding(start = 43.dp, bottom = 2.dp))
             }

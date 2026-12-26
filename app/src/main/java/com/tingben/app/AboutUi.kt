@@ -176,6 +176,7 @@ internal fun AboutScreen(c: Context, onClose: () -> Unit) {
     var taps by remember { mutableStateOf(0) }
     var lastTap by remember { mutableStateOf(0L) }
     var unlocked by remember { mutableStateOf(false) }
+    var techOpen by remember { mutableStateOf(false) }
 
     fun copy(text: String, msg: String) {
         clip.setText(AnnotatedString(text))
@@ -232,6 +233,15 @@ internal fun AboutScreen(c: Context, onClose: () -> Unit) {
                         .background(p.line.copy(alpha = HiHairAlpha)))
                     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
                         .padding(bottom = 96.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 14.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally) {
+                            BrandMark(76.dp)
+                            Spacer(Modifier.height(12.dp))
+                            Text("书声", fontFamily = BrandFont, fontSize = 26.sp,
+                                fontWeight = FontWeight.Bold, color = p.text)
+                            Text("把书念给你听 · v" + BuildConfig.VERSION_NAME,
+                                fontSize = HiCaptionSp, color = p.sub)
+                        }
 
                         // ① 检查更新（首行主卡）
                         AboutCard("检查更新") {
@@ -264,6 +274,16 @@ internal fun AboutScreen(c: Context, onClose: () -> Unit) {
                         }
 
                         // ② 版本信息（连点 7 次彩蛋只解锁静态字段）
+                        Row(Modifier.fillMaxWidth()
+                            .clickable { techOpen = !techOpen }
+                            .padding(horizontal = HiPagePad + HiCardPad, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Text("技术信息与日志", fontSize = HiSectionSp, color = p.sub,
+                                modifier = Modifier.weight(1f))
+                            Text(if (techOpen) "收起" else "展开 ›", fontSize = HiCaptionSp,
+                                color = p.primary)
+                        }
+                        if (techOpen) {
                         AboutCard("版本信息") {
                             AboutRow("版本", "v" + BuildConfig.VERSION_NAME)
                             AboutRow("构建", versionCodeOf(c).toString() + " · " +
@@ -394,6 +414,7 @@ internal fun AboutScreen(c: Context, onClose: () -> Unit) {
                                 fontSize = HiCaptionSp, color = p.sub)
                             Spacer(Modifier.height(6.dp))
                             AboutAction("查看历史版本记录（共 " + sections.size + " 条）") { showLog = true }
+                        }
                         }
                     }
                 }
