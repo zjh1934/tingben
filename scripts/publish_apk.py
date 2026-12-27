@@ -35,7 +35,7 @@ def api(m, path, d=None, timeout=240):
         return e.code, json.loads(e.read() or b"{}")
 
 apk = None
-for f in pathlib.Path("app/build/outputs/apk/debug").glob("*.apk"):
+for f in pathlib.Path("app/build/outputs/apk/release").glob("*.apk"):
     if "-unsigned" not in f.name: apk = f
 if apk is None: sys.exit("没找到 APK")
 raw = apk.read_bytes()
@@ -108,11 +108,29 @@ if 'rel="enclosure"' not in ATOM:
 if APK_NAME not in ATOM:
     sys.exit("订阅源附件没指向带版本名的安装包")
 
+# 应用内更新读这份：版本号、大小、校验值；安装包走固定直链 shusheng.apk
+def plain_notes():
+    try:
+        txt = pathlib.Path("CHANGELOG.md").read_text(encoding="utf-8")
+        m = re.search(r"^## \[" + re.escape(VER) + r"\].*?\n(.*?)(?=^## \[|\Z)",
+                      txt, re.S | re.M)
+        lines = [x for x in (plain_note_line(l) for l in (m.group(1) if m else "").splitlines()) if x]
+        return "；".join(l.rstrip("。") for l in lines[:2])[:120]
+    except Exception:
+        return ""
+
+VERSION_JSON = json.dumps({"version": VER, "size": len(raw),
+    "sha256": __import__("hashlib").sha256(raw).hexdigest(),
+    "file": APK_NAME, "notes": plain_notes()}, ensure_ascii=False, indent=2)
+c, ver_b = api("POST", "/git/blobs",
+    {"content": base64.b64encode(VERSION_JSON.encode()).decode(), "encoding": "base64"})
+if c not in (200, 201): sys.exit("version.json blob 失败 %s %s" % (c, ver_b))
+
 README = ("# 书声安装包\n\n"
-          "每次发版提供 `shusheng-v<版本>.apk`（软件名+版本号，下载器里一眼分清是哪个项目、哪个版本）。\n"
-          "订阅源 `updates.atom` 的附件就指向它，下载器按此取包。\n"
-          "`app-debug.apk` 是同内容的兼容旧名，只给还没刷新的老直链兜底，不会再新增分不清的条目。\n"
-          "源码与 CI 在 zjh1934/tingben。\n")
+          "- 固定直链：`shusheng.apk`（总是最新版），版本信息在 `version.json`。\n"
+          "- 带版本号的 `shusheng-v<版本>.apk` 和订阅源 `updates.atom` 给下载器用。\n"
+          "- `app-debug.apk` 是同内容的旧名兜底。\n"
+          "源码在 zjh1934/tingben。\n")
 c, readme_b = api("POST", "/git/blobs",
     {"content": base64.b64encode(README.encode()).decode(), "encoding": "base64"})
 if c not in (200, 201): sys.exit("README blob 失败 %s %s" % (c, readme_b))
@@ -147,6 +165,8 @@ c, t = api("POST", "/git/trees", {"base_tree": base_tree,
         # R391 主名：带软件名+版本，订阅源 / Release 都用它
         {"path": APK_NAME, "mode": "100644", "type": "blob", "sha": b["sha"]},
         # R391 兼容旧名：同字节，只为老直链不 404；订阅源不再推它
+        {"path": "shusheng.apk", "mode": "100644", "type": "blob", "sha": b["sha"]},
+        {"path": "version.json", "mode": "100644", "type": "blob", "sha": ver_b["sha"]},
         {"path": "app-debug.apk", "mode": "100644", "type": "blob", "sha": b["sha"]},
         {"path": "README.md", "mode": "100644", "type": "blob", "sha": readme_b["sha"]},
         {"path": "updates.atom", "mode": "100644", "type": "blob", "sha": atom_sha},
@@ -166,7 +186,7 @@ print("已发布", cm["sha"][:8], "主名", APK_NAME, "（旧名 app-debug.apk �
 c, check_tree = api("GET", "/git/trees/main?recursive=1")
 left = [x["path"] for x in check_tree.get("tree", [])
         if x["type"] == "blob" and x["path"].endswith(".apk")]
-if len(left) > 2:
+if len(left) > 3:
     sys.exit("分发仓库仍有 %d 个 APK（%s），会超 jsdelivr 50MB 上限" % (len(left), left))
 print("分发仓库 APK 数量", len(left), "：", ", ".join(left))
 
@@ -174,7 +194,7 @@ print("分发仓库 APK 数量", len(left), "：", ", ".join(left))
 # R410 · 原注释说「APK 名带版本号本就是新路径无缓存」被 1.1.64 实证推翻：
 # 新路径首次回源会触发整包 50MB 检查并 403，所以订阅源和 APK 都要 purge。
 import urllib.request
-for _p in ("updates.atom", APK_NAME):
+for _p in ("version.json", "shusheng.apk", "updates.atom", APK_NAME, "app-debug.apk"):
     try:
         purge = "https://purge.jsdelivr.net/gh/zjh1934/ting-ben-apk@main/" + _p
         urllib.request.urlopen(urllib.request.Request(purge,

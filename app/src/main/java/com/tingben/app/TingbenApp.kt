@@ -10,6 +10,8 @@ import com.tingben.app.engine.NativeEngine
 class TingbenApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        // 每天在后台查一次新版本
+        runCatching { com.tingben.app.update.UpdateJob.schedule(this) }
         EventLog.init(this)
         // R161 · 先记下「上一轮进程是被谁干掉的」，再干别的；
         // 这是排查「切出去回来任务没了」的关键证据，必须在最前面读

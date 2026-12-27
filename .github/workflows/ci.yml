@@ -3,7 +3,8 @@ name: 书声 · 构建与发版
 # 推到 main 就编译、核对签名和内容，然后发到 Release 和公开直链。
 on:
   push:
-    branches: [main]
+    # build/** 只编译检查，不发布
+    branches: [main, 'build/**']
     paths-ignore: ['docs/**', '*.md']
   workflow_dispatch:
 
@@ -139,18 +140,18 @@ jobs:
       - name: 编译
         run: |
           python3 scripts/make_changelog_asset.py
-          gradle assembleDebug --no-daemon --stacktrace
+          gradle assembleRelease --no-daemon --stacktrace
 
       - name: 安装包检查（签名、原生库、权限）
         env:
           EXPECT_CERT: ${{ secrets.TINGBEN_SIGN_SHA256 }}
         run: |
           set +e
-          APK="$(find app/build/outputs/apk/debug -name '*.apk' -type f -print -quit)"
+          APK="$(find app/build/outputs/apk/release -name '*.apk' -type f -print -quit)"
           if [ -z "$APK" ]; then echo "::error::没找到 APK"; exit 1; fi
           SIZE=$(stat -c%s "$APK")
           echo "APK: $APK ($SIZE 字节)"
-          if [ "$SIZE" -gt 104857600 ]; then echo "::error::APK 超过 100MB"; exit 1; fi
+          if [ "$SIZE" -gt 19000000 ]; then echo "::error::安装包超过 19MB，直链（单文件上限 20MB）会失效"; exit 1; fi
           if unzip -l "$APK" | grep -qi '\.gguf'; then echo "::error::APK 里混进了模型权重"; exit 1; fi
           # R142 · 软件代码是用来跑的，不是给开发者看的：文档、验证脚本、
           # 历史回执、截图、契约文本一律不许进 APK。
@@ -196,10 +197,11 @@ jobs:
 
       - name: 安装包命名与发版说明
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk "shusheng-v${{ steps.ver.outputs.v }}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "shusheng-v${{ steps.ver.outputs.v }}.apk"
           python3 scripts/release_notes.py > release-notes.md
 
       - name: 发布 Release
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.ver.outputs.v }}
@@ -210,6 +212,7 @@ jobs:
           fail_on_unmatched_files: true
 
       - name: 同步到公开直链和更新订阅
+        if: github.ref == 'refs/heads/main'
         env:
           GH_PAT: ${{ secrets.GH_PAT }}
         run: python3 scripts/publish_apk.py

@@ -30,6 +30,12 @@
     <!-- R175 · 纯端侧 App，私有书全文 / 数 GB 模型 / 成品音频 / 断点 /
          含正文片段的诊断日志都不该被系统备份或设备迁移带走。allowBackup=false
          是主闸门；dataExtractionRules 是 targetSdk 31+ 的纵深防御。 -->
+    <!-- 应用内更新：下载后安装；有 Shizuku 时静默装 -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="moe.shizuku.manager.permission.API_V23" />
+
     <application
         android:name=".TingbenApp"
         android:icon="@mipmap/ic_launcher"
@@ -162,5 +168,16 @@
                 <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:enabled="true"
+            android:exported="true"
+            android:multiprocess="false"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+        <service android:name=".update.UpdateJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <receiver android:name=".update.InstallReceiver" android:exported="false" />
     </application>
 </manifest>

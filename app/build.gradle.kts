@@ -57,13 +57,16 @@ android {
         debug { if (signReady) signingConfig = signingConfigs.getByName("tingben") }
         release {
             if (signReady) signingConfig = signingConfigs.getByName("tingben")
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
-    buildFeatures { compose = true; buildConfig = true }
+    buildFeatures { compose = true; buildConfig = true; aidl = true }
+    // 大模型库是旧引擎缓存里带出来的，语音合成用不到，不进安装包
+    packaging { jniLibs { excludes += "**/libllama.so" } }
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
@@ -85,6 +88,8 @@ dependencies {
     implementation(libs.androidx.ui.tooling.preview)
     implementation(libs.androidx.material3)
     implementation(libs.kotlinx.coroutines.android)
+    implementation("dev.rikka.shizuku:api:13.1.5")
+    implementation("dev.rikka.shizuku:provider:13.1.5")
     debugImplementation(libs.androidx.ui.tooling)
     debugImplementation(libs.androidx.ui.test.manifest)
     testImplementation(platform(libs.androidx.compose.bom))

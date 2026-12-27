@@ -228,6 +228,12 @@ internal fun App(incoming: String? = null, onConsumed: () -> Unit = {}) {
     // R218 · 制作设置页点「重新分章」后回目录页唤起弹窗，能力不占顶栏也不丢
     var resplitTick by rememberSaveable { mutableStateOf(0) }
     var readingOpen by remember { mutableStateOf(false) }
+    // 打开软件时，超过一天没查过就静默查一次
+    LaunchedEffect(Unit) {
+        if (com.tingben.app.update.Updater.due(ctx)) {
+            com.tingben.app.update.Updater.check(ctx, quiet = true)
+        }
+    }
     // R159 · 续跑确认。用户实证「关闭以后重新打开应用，它不一定弹」：
     // 原来 LaunchedEffect(Unit) 只在首次组合跑一次，加上 resumeSkipped 用
     // rememberSaveable 跨实例残留 —— 按返回退出再从桌面进（进程没被杀）就不弹，
@@ -707,8 +713,10 @@ internal fun App(incoming: String? = null, onConsumed: () -> Unit = {}) {
                     importingBook = bookImporting,
                     modelMissing = modelMissing,
                     onModels = { modelsFrom = Screen.LIBRARY; nav.push(Screen.MODELS) },
-                    work = { WorkPanel(ctx, refresh, onOpen = { openBook(it) },
-                        onResume = resumeTask) })
+                    work = {
+                        com.tingben.app.update.UpdateBanner(ctx)
+                        WorkPanel(ctx, refresh, onOpen = { openBook(it) }, onResume = resumeTask)
+                    })
                 Screen.CHAPTERS -> {
                     ChapterHubScreen(ctx, bookId, refresh,
                         onBack = { nav.pop() },

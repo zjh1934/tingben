@@ -35,7 +35,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.tingben.app.core.UpdateChecker
 import com.tingben.app.diag.EventLog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -47,7 +46,6 @@ import java.security.MessageDigest
  * R408 · 「关于书声」页。三路调研综合定案：
  *  · 抽屉里那枚「v1.1.62」不再是「一次性跳浏览器」，而是一个入口；
  *  · 页内全部信息本地可生成，无网、无浏览器也能读完；
- *  · 检查更新只读 jsdelivr 上的公开 atom（UpdateChecker），手动触发 / 24h 节流；
  *  · 外链失败不再只给一句无法操作的提示，改为兜底面板（复制 / 重试 / 分享 / 诊断）；
  *  · 复制内容严格白名单：无书名、文件名、朗读正文、Token、Android ID、序列号。
  *
@@ -78,7 +76,7 @@ private fun diagnostics(c: Context): String = buildString {
         .append(" (SDK ").append(Build.VERSION.SDK_INT).append(") · ")
         .append(Build.MANUFACTURER).append(' ').append(Build.MODEL).append('\n')
     append("ABI:").append(Build.SUPPORTED_ABIS.firstOrNull() ?: "-")
-        .append(" · 更新源:").append(UpdateChecker.CURRENT_SOURCE).append('\n')
+        .append('\n')
     append("不含书名 / 文件名 / 朗读正文 / Token / 设备标识")
 }
 
@@ -167,11 +165,9 @@ internal fun AboutScreen(c: Context, onClose: () -> Unit) {
     val p = palette
     val clip = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
-    var state by remember { mutableStateOf<UpdateChecker.State>(UpdateChecker.State.Idle) }
     var snack by remember { mutableStateOf("") }
     var snackText by remember { mutableStateOf("") }
     var fallbackUrl by remember { mutableStateOf<String?>(null) }
-    var showUpdate by remember { mutableStateOf(false) }
     var showLog by remember { mutableStateOf(false) }
     var taps by remember { mutableStateOf(0) }
     var lastTap by remember { mutableStateOf(0L) }
@@ -201,13 +197,6 @@ internal fun AboutScreen(c: Context, onClose: () -> Unit) {
             onFail()
         }
     }
-    fun recheck(force: Boolean) {
-        state = UpdateChecker.State.Checking
-        scope.launch { state = UpdateChecker.check(c, force) }
-    }
-
-    LaunchedEffect(Unit) { recheck(false) }
-
     Dialog(onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize()
@@ -215,7 +204,7 @@ internal fun AboutScreen(c: Context, onClose: () -> Unit) {
             color = p.bg) {
             Box(Modifier.fillMaxSize()) {
                 Column(Modifier.fillMaxSize()
-                    .then(if (fallbackUrl != null || showUpdate || showLog)
+                    .then(if (fallbackUrl != null || showLog)
                         Modifier.clickable { } else Modifier)) {
                     // 唯一顶栏：返回箭头 + 当前页名（不叠「设置 / 关于」两层）
                     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp)
@@ -243,35 +232,8 @@ internal fun AboutScreen(c: Context, onClose: () -> Unit) {
                                 fontSize = HiCaptionSp, color = p.sub)
                         }
 
-                        // ① 检查更新（首行主卡）
-                        AboutCard("检查更新") {
-                            when (val st = state) {
-                                is UpdateChecker.State.Checking ->
-                                    Text("正在检查…", fontSize = HiBodySp, color = p.text)
-                                // R409 · 失败态只给原因，按钮统一由卡片底部那一个给，
-                                // 不再自己再画一个「再查一次」（真机截图出现过两个）。
-                                is UpdateChecker.State.Failed ->
-                                    Text(st.reason, fontSize = HiBodySp, color = p.warn)
-                                is UpdateChecker.State.Latest ->
-                                    Text("已是最新版本 v" + st.version +
-                                        if (st.fromCache) "（上次检查结果）" else "",
-                                        fontSize = HiBodySp, color = p.text)
-                                is UpdateChecker.State.Available -> {
-                                    Text("发现新版本 v" + st.info.version + " · 点此查看",
-                                        fontSize = HiBodySp, fontWeight = FontWeight.Bold,
-                                        color = p.primary)
-                                    Spacer(Modifier.height(6.dp))
-                                    AboutAction("查看更新了什么", primary = true) { showUpdate = true }
-                                }
-                                is UpdateChecker.State.Idle ->
-                                    Text("点击「再查一次」检查更新", fontSize = HiBodySp, color = p.text)
-                            }
-                            Spacer(Modifier.height(4.dp))
-                            AboutAction("再查一次",
-                                enabled = state !is UpdateChecker.State.Checking) { recheck(true) }
-                            Text("更新源：jsdelivr 公开订阅 · 不上传任何个人信息 · 24 小时内只自动查一次",
-                                fontSize = HiMicroSp, color = p.sub)
-                        }
+                        com.tingben.app.update.UpdateSection(c)
+                        Spacer(Modifier.height(6.dp))
 
                         // ② 版本信息（连点 7 次彩蛋只解锁静态字段）
                         Row(Modifier.fillMaxWidth()
@@ -293,8 +255,7 @@ internal fun AboutScreen(c: Context, onClose: () -> Unit) {
                             AboutRow("系统", "Android " + Build.VERSION.RELEASE +
                                 " (SDK " + Build.VERSION.SDK_INT + ")")
                             AboutRow("设备", Build.MANUFACTURER + " " + Build.MODEL)
-                            AboutRow("运行环境", (Build.SUPPORTED_ABIS.firstOrNull() ?: "-") +
-                                " · 命中源 " + UpdateChecker.CURRENT_SOURCE)
+                            AboutRow("运行环境", (Build.SUPPORTED_ABIS.firstOrNull() ?: "-"))
                             if (unlocked) AboutRow("彩蛋", apkMeta(c))
                             Spacer(Modifier.height(4.dp))
                             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
@@ -445,42 +406,6 @@ internal fun AboutScreen(c: Context, onClose: () -> Unit) {
                                 copy(diagnostics(c), "已复制，可粘贴到 Issue（不含任何文件信息）")
                             }
                             TextButton(onClick = { fallbackUrl = null }) { Text("关闭") }
-                        }
-                    }
-                }
-
-                // 发现新版本：本版说明 + 四个动作，全程不强制
-                if (showUpdate && state is UpdateChecker.State.Available) {
-                    val info = (state as UpdateChecker.State.Available).info
-                    Box(Modifier.fillMaxSize().background(p.text.copy(alpha = 0.45f))
-                        .clickable { showUpdate = false }) { }
-                    Surface(Modifier.align(Alignment.Center).fillMaxWidth()
-                        .padding(16.dp), color = p.card,
-                        shape = RoundedCornerShape(HiCardRadius)) {
-                        Column(Modifier.padding(HiCardPad)) {
-                            Text("v" + info.version + " 更新了什么", fontSize = HiSectionSp,
-                                fontWeight = FontWeight.Bold, color = p.primary)
-                            Spacer(Modifier.height(8.dp))
-                            val note = info.summary.ifBlank {
-                                changelogSections(c).firstOrNull()?.second.orEmpty()
-                            }
-                            Text(note.lineSequence().take(8).joinToString("\n")
-                                .ifBlank { "本次更新说明见项目主页。" },
-                                fontSize = HiCaptionSp, color = p.text)
-                            if (info.bytes > 0) Text("安装包约 " +
-                                (info.bytes / 1024 / 1024) + " MB",
-                                fontSize = HiMicroSp, color = p.sub)
-                            Spacer(Modifier.height(10.dp))
-                            Button(onClick = { open(info.url) { fallbackUrl = info.url } },
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                                Text("下载更新")
-                            }
-                            AboutAction("复制直链") { copy(info.url, "下载直链已复制") }
-                            AboutAction("查看历史更新") { showLog = true }
-                            AboutAction("跳过此版本") {
-                                UpdateChecker.skip(c, info.version); showUpdate = false
-                            }
-                            TextButton(onClick = { showUpdate = false }) { Text("稍后") }
                         }
                     }
                 }
