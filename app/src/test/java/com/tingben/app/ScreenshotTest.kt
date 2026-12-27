@@ -130,7 +130,6 @@ class ScreenshotTest {
             80, 20, "stopped", "", System.currentTimeMillis()))
         start(false)
         screen("w1_home_work")
-        rule.onNodeWithText("稍后").performClick()
         rule.onNodeWithText("《人间草木》").performClick()
         rule.waitForIdle()
         screen("w2_hub_resume")

@@ -242,7 +242,6 @@ internal fun App(incoming: String? = null, onConsumed: () -> Unit = {}) {
     // 转屏还会让弹窗凭空消失；守卫又把手动停/失败/队列暂停全吞成 null。
     // 现在：每次回到前台都重判，Activity 重建 = 全新状态 = 重新弹；
     // resumeDecided 只表示「这次前台会话里点过弹窗」，不跨实例记忆。
-    var resumeAsk by remember { mutableStateOf<Producer.PendingTask?>(null) }
     var resumeDecided by remember { mutableStateOf(false) }
     // R169 · 每次回前台都会重判，原来每判一次就写一条 SKIP reason=decided，
     // 第四份日志里同一会话刷了 6 条。弹窗本身没问题（只 SHOW 了一次），
@@ -348,8 +347,8 @@ internal fun App(incoming: String? = null, onConsumed: () -> Unit = {}) {
             val hint = Producer.autoResume(ctx)
             if (hint != null) Toast.makeText(ctx, hint, Toast.LENGTH_LONG).show()
         } else {
-            resumeAsk = p
-            EventLog.ui("RESUME_ASK_SHOW",
+            // 手动续做统一在首页「还没做完」卡片上点，不再弹窗
+            EventLog.ui("RESUME_ON_HOME",
                 "book=${EventLog.safe(p.task.title)} phase=${p.task.phase} action=${p.action}")
         }
     }
@@ -829,51 +828,6 @@ internal fun App(incoming: String? = null, onConsumed: () -> Unit = {}) {
                 chapterMixerOpen = false; EventLog.ui("OVERLAY_MIXER", "close:$mixerFrom")
             })
         }
-        resumeAsk?.let { p ->
-            ResumeAskDialog(
-                title = p.task.title,
-                done = p.task.done,
-                total = p.task.total,
-                label = p.label,
-                action = p.action,
-                onPrimary = {
-                    EventLog.ui("RESUME_ASK_PRIMARY",
-                        "book=${EventLog.safe(p.task.title)} action=${p.action}")
-                    resumeAsk = null
-                    resumeDecided = true
-                    when (p.action) {
-                        Producer.ResumeAction.AUTO -> {
-                            val hint = Producer.autoResume(ctx)
-                            if (hint != null)
-                                Toast.makeText(ctx, hint, Toast.LENGTH_LONG).show()
-                        }
-                        Producer.ResumeAction.QUEUE -> {
-                            val hint = Producer.resumeQueue(ctx)
-                            if (hint != null)
-                                Toast.makeText(ctx, hint, Toast.LENGTH_LONG).show()
-                        }
-                        Producer.ResumeAction.VIEW -> {
-                            nav.clear()
-                            screen = Screen.LIBRARY
-                            openBook(p.task.bookId)
-                        }
-                    }
-                },
-                onView = {
-                    EventLog.ui("RESUME_ASK_VIEW", "id=${p.task.bookId.take(8)}")
-                    resumeAsk = null
-                    resumeDecided = true
-                    nav.clear()
-                    screen = Screen.LIBRARY
-                    openBook(p.task.bookId)
-                },
-                onLater = {
-                    EventLog.ui("RESUME_ASK_LATER", "id=${p.task.bookId.take(8)}")
-                    resumeAsk = null
-                    resumeDecided = true
-                }
-            )
-        }
         if (inputReadOpen) {
             InputReadScreen(ctx,
                 onBack = { inputReadOpen = false; EventLog.ui("OVERLAY_INPUT_READ", "close") },
@@ -897,4 +851,3 @@ internal fun App(incoming: String? = null, onConsumed: () -> Unit = {}) {
 // @ui-insert: SettingsUi
 // @ui-insert: ModelUi
 // @ui-insert: MixerUi
-// @ui-insert: ResumeUi
