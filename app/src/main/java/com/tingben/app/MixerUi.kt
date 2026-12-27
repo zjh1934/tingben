@@ -77,7 +77,7 @@ internal fun MixerDialog(c: Context, onClose: () -> Unit) {
         // R214 · 上下略收：不再全屏撑满，底部留出空间，不压到内容与系统导航。
         // statusBars / navigationBars 避让照旧保留（R155）。
         Surface(Modifier.fillMaxWidth()
-            .fillMaxHeight(0.86f)
+            .fillMaxHeight(0.94f)
             .statusBarsPadding()
             .navigationBarsPadding()
             .padding(12.dp),
@@ -293,64 +293,35 @@ internal fun MixerScreen(c: Context, onBack: () -> Unit,
     if (onClose != null) BackHandler(enabled = !dirty) { onClose?.invoke() }
 
     Column(Modifier.fillMaxSize().background(Bg)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+        Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 10.dp, top = 8.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            // R148 · 原来返回箭头永远显示，弹层又叠一枚关闭叉，用户看到「两个返回键」。
-            // 弹层只留关闭叉，独立页只留返回箭头，一个界面一个出口。
             if (onClose == null) {
                 Box(Modifier.size(40.dp).clickable { leave() },
                     contentAlignment = Alignment.Center) { IconBack(Primary) }
-            } else {
-                Spacer(Modifier.width(4.dp))
             }
-            Text("调音台", fontSize = HiTitleSp, fontWeight = FontWeight.Bold, color = palette.text)
-            Spacer(Modifier.weight(1f))
-            if (dirty) {
-                Button(onClick = { commitAll() },
-                    modifier = Modifier.height(40.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp)) {
-                    Text("保存设置", fontSize = 12.sp)
-                }
-            }
-            // R304 · 用户要的就是一枚红叉，不要「关闭 ✕」那枚胶囊。
-            // 红色实心圆底 + 白色粗叉，44dp 可点区；独立页仍走顶栏返回键。
+            Text("调音台", style = MaterialTheme.typography.titleLarge, color = palette.text,
+                modifier = Modifier.weight(1f))
             if (onClose != null) {
-                Box(Modifier.size(40.dp)
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(Color(0xFFE53935).copy(alpha = 0.12f))
-                        .clickable { leave() }
-                        .semantics { contentDescription = "关闭" },
+                Box(Modifier.size(40.dp).clip(RoundedCornerShape(50))
+                    .background(palette.primarySoft)
+                    .clickable { leave() }
+                    .semantics { contentDescription = "关闭" },
                     contentAlignment = Alignment.Center) {
-                    IconClose(Color(0xFFE53935), Modifier.size(20.dp))
+                    IconClose(Primary, Modifier.size(18.dp))
                 }
             }
         }
-        HorizontalDivider(color = Line)
 
-        Column(Modifier.weight(1f).verticalScroll(scroll).padding(horizontal = 16.dp)) {
-            Spacer(Modifier.height(12.dp))
-
+        Column(Modifier.weight(1f).verticalScroll(scroll).padding(horizontal = 18.dp)) {
+            Spacer(Modifier.height(4.dp))
             ModeTabs(mode, installed) { switchMode(it) }
-            // R326 · 模式是全局即时生效的（切一下就写进设置并一直用），
-            // 顶栏「保存设置」只存音色描述与参数、不含模式。写清楚免得用户
-            // 以为「没点保存＝模式没存」或「保存时把它改回第一种」。
-            // R327 · 压成短标签：口径不变（模式全局即时生效、保存设置不含模式），
-            // 不再摆一句 16 字以上的教程式长说明进界面。
-            Text("选中的声音对所有书生效",
-                fontSize = 12.sp, color = Sub)
-            Spacer(Modifier.height(8.dp))
-            if (mode.id !in installed) {
-                Text("「${mode.label}」未导入", fontSize = 12.sp, color = Warn)
-                Spacer(Modifier.height(8.dp))
-            }
+            Spacer(Modifier.height(14.dp))
 
             when (mode) {
                 ModelStore.Mode.VOICE_DESIGN -> VoiceDesignPane(
                     draft = draft, onDraft = { draft = it },
                     onApplyVoice = { v ->
-                        // R307 · 选预设即生效：详细描述当场落到生效值，不点顶栏
-                        // 「保存」也不会白设。走 core 唯一写入口，只换这一个字段，
-                        // 别处没保存的改动仍由 dirty 机制管。
+                        // 选预设即保存：只提交这一项，其他未存改动照旧
                         MixerCommit.applyPicked(c, "voice_design", v)
                         active = MixerDraft.active(c)
                     })
@@ -378,84 +349,55 @@ internal fun MixerScreen(c: Context, onBack: () -> Unit,
                 )
             }
 
-
-            // I1 · 用户实证「试听文本和试听两个按钮在采样参数上面」。
-            // 顺序定成：选模式 → 描述想要的声音 → 马上试听 → 再细调九项参数，
-            // 不用来回滚一长串滑块找试听按钮。
-            // R303 · 试听文本与「保存」同一排：输入框占满剩余宽度，右边一枚
-            // 主色小按钮只写「保存」，不再在下面单独挂一整行字按钮。
+            Spacer(Modifier.height(16.dp))
+            // 试听：一句话一个按钮，听的是眼下这套（含还没保存的改动）
             Row(verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
                     value = trialText, onValueChange = { trialText = it },
                     modifier = Modifier.weight(1f), singleLine = true,
-                    label = { Text("试听文本", fontSize = 12.sp) },
-                    textStyle = TextStyle(fontSize = 12.sp)
+                    placeholder = { Text("试听的一句话", fontSize = 13.sp) },
+                    textStyle = TextStyle(fontSize = 13.sp)
                 )
-                Spacer(Modifier.width(8.dp))
-                Button(onClick = {
-                    if (trialText.isBlank()) {
-                        Toast.makeText(c, "先放点文字进来", Toast.LENGTH_SHORT).show()
-                    } else {
-                        Prefs.setTrialText(c, trialText)
-                        savedTrialText = trialText
-                        Toast.makeText(c, "试听文本已保存", Toast.LENGTH_SHORT).show()
+                Spacer(Modifier.width(10.dp))
+                Box(Modifier.size(52.dp).clip(RoundedCornerShape(50))
+                    .background(if (synthBlocked) Line else Primary)
+                    .clickable(enabled = !synthBlocked) {
+                        if (busyTrial) stopTrial()
+                        else if (trialText.isBlank()) {
+                            Toast.makeText(c, "先写一句话", Toast.LENGTH_SHORT).show()
+                        } else {
+                            if (trialText != savedTrialText) {
+                                Prefs.setTrialText(c, trialText)
+                                savedTrialText = trialText
+                            }
+                            trial(if (dirty) "未保存" else "已保存", draft, trialText,
+                                if (dirty) "mixer_trial_draft.wav" else "mixer_trial_saved.wav")
+                        }
                     }
-                },
-                    modifier = Modifier.height(48.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp)) {
-                    Text("存文本", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    .semantics { contentDescription = if (busyTrial) "停止试听" else "试听" },
+                    contentAlignment = Alignment.Center) {
+                    UiIconGlyph(if (busyTrial) UiIcon.STOP else UiIcon.PLAY, palette.onPrimary, 20.dp)
                 }
             }
-            Spacer(Modifier.height(4.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Spacer(Modifier.weight(1f))
-                if (busyTrial) {
-                    TextButton(onClick = { stopTrial() }) {
-                        Text("停止", fontSize = 12.sp)
-                    }
-                }
+            val note = when {
+                synthBlocked -> "这个声音的模型还没导入"
+                trialMsg.isNotBlank() -> trialMsg
+                else -> ""
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Button(
-                    enabled = !synthBlocked && !busyTrial,
-                    onClick = { trial("已保存", active, savedTrialText, "mixer_trial_saved.wav") },
-                    modifier = Modifier.weight(1f).height(40.dp),
-                    shape = RoundedCornerShape(50),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Primary, contentColor = palette.onPrimary)
-                ) { Text("试听 · 已存配置", fontSize = 12.sp) }
-                Button(
-                    enabled = !synthBlocked && !busyTrial,
-                    onClick = { trial("未保存", draft, trialText, "mixer_trial_draft.wav") },
-                    modifier = Modifier.weight(1f).height(40.dp),
-                    shape = RoundedCornerShape(50),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Secondary, contentColor = OnSecondary)
-                ) { Text("试听 · 当前改动", fontSize = 12.sp) }
+            if (note.isNotEmpty()) {
+                Spacer(Modifier.height(6.dp))
+                Text(note, fontSize = 12.sp,
+                    color = if (synthBlocked || note.startsWith("试听失败")) Warn else Sub)
             }
-            if (trialMsg.isNotBlank()) {
-                Text(trialMsg, fontSize = 12.sp,
-                    color = if (trialMsg.startsWith("试听失败")) Warn else Sub)
-            }
-            if (synthBlocked) {
-                Text("当前模式缺模型，去「模型」页导入。", fontSize = 12.sp, color = Warn)
-            }
-            Spacer(Modifier.height(14.dp))
-            // R344 · 用户口径：采样参数这一块只在「描述造音色」模式里露出，
-            // 「预设音色」「参考音频」两种模式整块不显示。底层九项仍是全局
-            // 参数、三种模式都原样传给引擎（R222），这里只改界面露出，
-            // 不碰合成、保存、试听、音色指纹与断点续跑。
+
             if (mode == ModelStore.Mode.VOICE_DESIGN) {
-                // 采样参数很少需要动，默认收起
+                Spacer(Modifier.height(8.dp))
                 var paramsOpen by rememberSaveable { mutableStateOf(false) }
                 Row(Modifier.fillMaxWidth().clickable { paramsOpen = !paramsOpen }
                         .padding(vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    Text("高级参数", fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                        color = palette.text, modifier = Modifier.weight(1f))
-                    Text(if (paramsOpen) "收起" else "展开 ›", fontSize = 12.sp, color = Primary)
+                    Text("高级参数", fontSize = 14.sp, color = Sub, modifier = Modifier.weight(1f))
+                    UiIconGlyph(if (paramsOpen) UiIcon.DOWN else UiIcon.FORWARD, palette.sub, 16.dp)
                 }
                 if (paramsOpen) {
                     ParamCatalog.SAMPLING.forEach { spec ->
@@ -464,14 +406,27 @@ internal fun MixerScreen(c: Context, onBack: () -> Unit,
                         }
                     }
                     TextButton(onClick = { draft = draft.copy(knobs = TtsKnobs()) }) {
-                        Text("全部恢复默认", fontSize = 12.sp, color = Sub)
+                        Text("全部恢复默认", fontSize = 13.sp)
                     }
                 }
             }
+            Spacer(Modifier.height(16.dp))
+        }
 
-            Spacer(Modifier.height(14.dp))
-
-            Spacer(Modifier.height(24.dp))
+        // 有改动时固定在底部，拇指够得着
+        if (dirty) {
+            Row(Modifier.fillMaxWidth().background(Card)
+                    .padding(horizontal = 18.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedButton(onClick = { discardAll() },
+                    modifier = Modifier.weight(1f).height(46.dp),
+                    shape = RoundedCornerShape(14.dp)) { Text("撤销改动") }
+                Button(onClick = { commitAll() },
+                    modifier = Modifier.weight(1.4f).height(46.dp),
+                    shape = RoundedCornerShape(14.dp)) {
+                    Text("保存", fontWeight = FontWeight.Bold)
+                }
+            }
         }
     }
 
@@ -525,28 +480,20 @@ internal fun ModeTabs(
     installed: Set<String>,
     onPick: (ModelStore.Mode) -> Unit
 ) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+            .background(palette.primarySoft).padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         ModelStore.Mode.values().forEach { m ->
             val on = m == current
-            Column(
-                Modifier.weight(1f).height(92.dp)
-                    .background(if (on) PrimarySoft else Card, RoundedCornerShape(12.dp))
-                    .border(1.dp, if (on) Primary else Line, RoundedCornerShape(12.dp))
+            Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
+                    .background(if (on) Card else Color.Transparent)
                     .clickable { onPick(m) }
-                    .padding(horizontal = 9.dp, vertical = 9.dp),
-                verticalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(m.label, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                    color = if (on) Primary else palette.text)
-                Text(
-                    when (m) {
-                        ModelStore.Mode.VOICE_DESIGN -> "写一段话描述嗓子"
-                        ModelStore.Mode.CUSTOM_VOICE -> "模型自带音色里挑"
-                        ModelStore.Mode.BASE -> "一段人声当样本"
-                    },
-                    fontSize = 12.sp, color = Sub, maxLines = 2
-                )
-                if (m.id !in installed) Text("未导入主文件", fontSize = 12.sp, color = Warn)
+                    .padding(vertical = 9.dp),
+                horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(m.label, fontSize = 13.sp,
+                    fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
+                    color = if (on) Primary else palette.text, maxLines = 1)
+                if (m.id !in installed) Text("未导入", fontSize = 11.sp, color = Warn)
             }
         }
     }
@@ -555,27 +502,24 @@ internal fun ModeTabs(
 @Composable
 internal fun VoiceDesignPane(draft: MixerDraft, onDraft: (MixerDraft) -> Unit,
                              onApplyVoice: (String) -> Unit) {
-    // R304 · 「声音描述」右边两枚按钮：选择 ▾ 选已存预设、＋添加 存新预设。
-    // R307 · 选中的「详细描述」既填进输入框，也当场写进生效值 —— 它才是
-    // 喂给模型的那一份；简短描述只在预设列表里显示，永远不进合成参数。
     DescPresetRow(
-        label = "声音描述",
         slot = "voice_design",
         onPick = { onDraft(draft.copy(voice = it)); onApplyVoice(it) },
-        onClear = { onDraft(draft.copy(voice = "")) },
         current = draft.voice
     )
-    Spacer(Modifier.height(6.dp))
+    Spacer(Modifier.height(8.dp))
     OutlinedTextField(
         value = draft.voice, onValueChange = { onDraft(draft.copy(voice = it)) },
         modifier = Modifier.fillMaxWidth(), minLines = 4, maxLines = 8,
-        placeholder = { Text("描述想要的音色", fontSize = 12.sp) },
-        textStyle = TextStyle(fontSize = 13.sp, lineHeight = 18.sp)
+        label = { Text("声音描述") },
+        placeholder = { Text("例如：温和的中年男声，语速偏慢", fontSize = 13.sp) },
+        textStyle = TextStyle(fontSize = 14.sp, lineHeight = 21.sp),
+        trailingIcon = if (draft.voice.isEmpty()) null else ({
+            IconButton(onClick = { onDraft(draft.copy(voice = "")) }) {
+                UiIconGlyph(UiIcon.CANCEL, palette.sub, 16.dp)
+            }
+        })
     )
-    // R223 · 默认已是青年女声；留空可回到升级前的中性声并认领回旧音频
-    Spacer(Modifier.height(4.dp))
-    Text("留空就用原来的中性声；填了才会变",
-        fontSize = 12.sp, color = Sub)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -589,12 +533,10 @@ internal fun CustomVoicePane(
     onBusy: (Boolean) -> Unit,
     onSpeakers: (List<String>) -> Unit
 ) {
-    Text("选一个音色", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = palette.text)
-    Spacer(Modifier.height(6.dp))
     if (speakerList.isEmpty()) {
         val scope = rememberCoroutineScope()
         val ctx = androidx.compose.ui.platform.LocalContext.current
-        Button(onClick = {
+        OutlinedButton(onClick = {
             onBusy(true)
             scope.launch(Dispatchers.IO) {
                 val r = runCatching {
@@ -616,44 +558,33 @@ internal fun CustomVoicePane(
                         Toast.LENGTH_LONG).show()
                 }
             }
-        }, enabled = !speakerBusy) {
-            Text(if (speakerBusy) "正在读模型…" else "读取模型自带的音色表 ›", fontSize = 12.sp)
+        }, enabled = !speakerBusy, modifier = Modifier.fillMaxWidth()) {
+            Text(if (speakerBusy) "正在读取…" else "读取音色列表")
         }
     } else {
-        // R350 · 九个音色按模型音色表原样平铺，不再按「女声 / 男声 / 少年音」分组；
-        // 中文短名按官方音色描述译，送进引擎的仍是模型原名。
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp),
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)) {
             speakerList.forEach { name ->
                 FilterChip(
                     selected = draft.speaker == name,
                     onClick = { onDraft(draft.copy(speaker = name)) },
-                    label = { Text(speakerCn(name), fontSize = 12.sp) }
+                    label = { Text(speakerCn(name), fontSize = 13.sp) }
                 )
             }
         }
-        Spacer(Modifier.height(10.dp))
-        Text("已选：" + (if (draft.speaker.isBlank()) "还没选" else speakerCn(draft.speaker)),
-            fontSize = 12.sp, color = Sub)
-        if (draft.speaker.isNotBlank()) {
-            Text("官方音色描述：" + speakerOfficial(draft.speaker),
-                fontSize = 12.sp, color = Sub)
-        }
     }
-    Spacer(Modifier.height(12.dp))
-    // R304 · 标签从「自定义」改成「风格描述」，右边同样带选预设 / 添加预设。
+    Spacer(Modifier.height(10.dp))
     DescPresetRow(
-        label = "风格描述",
         slot = "cv_style",
         onPick = { onDraft(draft.copy(cvStyle = it)); onApplyStyle(it) },
         current = draft.cvStyle
     )
-    Spacer(Modifier.height(6.dp))
+    Spacer(Modifier.height(8.dp))
     OutlinedTextField(
         value = draft.cvStyle, onValueChange = { onDraft(draft.copy(cvStyle = it)) },
         modifier = Modifier.fillMaxWidth(), minLines = 2, maxLines = 4,
-        placeholder = { Text("风格补充（可留空）", fontSize = 12.sp) },
-        textStyle = TextStyle(fontSize = 13.sp, lineHeight = 18.sp)
+        label = { Text("说话风格（可不填）") },
+        textStyle = TextStyle(fontSize = 14.sp, lineHeight = 21.sp)
     )
 }
 
@@ -666,33 +597,21 @@ internal fun BasePane(
     onClear: () -> Unit
 ) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
-    Text("参考音频", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = palette.text)
-    Spacer(Modifier.height(6.dp))
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(refState, fontSize = 12.sp,
-            color = if (VoiceRef.exists(ctx)) Good else Warn,
+    val has = VoiceRef.exists(ctx)
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Card)
+            .padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Text(refState, fontSize = 13.sp, color = if (has) palette.text else Warn,
             modifier = Modifier.weight(1f))
-        if (VoiceRef.exists(ctx)) {
-            Text("删掉", fontSize = 12.sp, color = Warn,
-                modifier = Modifier.clickable { onClear() }.padding(start = 8.dp))
-        }
+        if (has) TextButton(onClick = onClear) { Text("删掉", color = Warn) }
+        TextButton(onClick = onPick) { Text(if (has) "换一段" else "导入人声") }
     }
-    Spacer(Modifier.height(6.dp))
-    Button(onClick = onPick, modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp)) {
-        Text("导入一段人声并裁剪 ›", fontSize = 13.sp)
-    }
-    Spacer(Modifier.height(4.dp))
-    Text("选 3~10 秒干净人声", fontSize = 12.sp, color = Sub)
-    Spacer(Modifier.height(12.dp))
-    Text("这段录音念的是什么（可留空）", fontSize = 12.sp,
-        fontWeight = FontWeight.Bold, color = palette.text)
-    Spacer(Modifier.height(6.dp))
+    Spacer(Modifier.height(8.dp))
     OutlinedTextField(
         value = draft.refText, onValueChange = { onDraft(draft.copy(refText = it)) },
         modifier = Modifier.fillMaxWidth(), minLines = 2, maxLines = 4,
-        placeholder = { Text("（可留空）", fontSize = 12.sp) },
-        textStyle = TextStyle(fontSize = 13.sp, lineHeight = 18.sp)
+        label = { Text("录音里说的话（可不填）") },
+        textStyle = TextStyle(fontSize = 14.sp, lineHeight = 21.sp)
     )
 }
 

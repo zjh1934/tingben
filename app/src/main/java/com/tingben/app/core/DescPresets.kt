@@ -52,6 +52,17 @@ object DescPresetStore {
         return writeAll(c, slot, next)
     }
 
+    /** 改名或改内容，顺序不变；改成和别的预设同名时，保留正在改的这一个。 */
+    fun update(c: Context, slot: String, id: String, short: String, long: String): Boolean {
+        val s = short.trim()
+        val l = long.trim()
+        if (s.isEmpty() || l.isEmpty()) return false
+        val cur = list(c, slot)
+        if (cur.none { it.id == id }) return false
+        val next = cur.filter { it.id == id || it.short != s }
+            .map { if (it.id == id) DescPreset(id, s, l) else it }
+        return writeAll(c, slot, next)
+    }
     fun delete(c: Context, slot: String, id: String): Boolean {
         val cur = list(c, slot)
         val next = cur.filter { it.id != id }
