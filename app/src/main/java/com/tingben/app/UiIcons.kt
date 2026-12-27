@@ -21,7 +21,7 @@ enum class UiIcon {
     PAUSE, STOP, LISTEN, EXPORT, CANCEL, ALL, AUDIO, TASKS,
     PROGRESS, RESUME, BELL, PALETTE, SHIELD, FOLDER, BROOM, BOOK,
     BACK, FORWARD, DOWN, MORE, PREV, NEXT, QUEUE, PLUS,
-    CHECK, ORDER, SHUFFLE, LOOP, TEXT
+    CHECK, ORDER, SHUFFLE, LOOP, TEXT, LOCATE
 }
 
 private class Glyph(val d: String, val filled: Boolean = false)
@@ -63,6 +63,7 @@ private val GLYPHS: Map<UiIcon, List<Glyph>> = mapOf(
     UiIcon.ORDER to listOf(Glyph("M4 7h11M4 12h11M4 17h7M18 6v12M15.500 15.500L18 18l2.500-2.500")),
     UiIcon.SHUFFLE to listOf(Glyph("M3.500 7h3c4 0 6.500 10 10.500 10h3.500M3.500 17h3c1.500 0 2.800-1.400 4-3.300M13.500 10.300c1.100-1.900 2.400-3.300 3.500-3.300h3.500M18 4.500L20.500 7L18 9.500M18 14.500l2.500 2.500l-2.500 2.500")),
     UiIcon.LOOP to listOf(Glyph("M17 3.500l3 3l-3 3M4 11.500v-1a4 4 0 0 1 4-4h12M7 20.500l-3-3l3-3M20 12.500v1a4 4 0 0 1-4 4H4")),
+    UiIcon.LOCATE to listOf(Glyph("M5 12a7 7 0 1 0 14 0a7 7 0 1 0 -14 0z"), Glyph("M9.8 12a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0 -4.4 0z", true), Glyph("M12 2v3M12 19v3M2 12h3M19 12h3")),
     UiIcon.TEXT to listOf(Glyph("M5 6h14M5 10.500h14M5 15h14M5 19.500h8")),
 )
 

@@ -151,6 +151,7 @@ jobs:
           if [ -z "$APK" ]; then echo "::error::没找到 APK"; exit 1; fi
           SIZE=$(stat -c%s "$APK")
           echo "APK: $APK ($SIZE 字节)"
+          echo "::notice::安装包 $SIZE 字节"
           if [ "$SIZE" -gt 19000000 ]; then echo "::error::安装包超过 19MB，直链（单文件上限 20MB）会失效"; exit 1; fi
           if unzip -l "$APK" | grep -qi '\.gguf'; then echo "::error::APK 里混进了模型权重"; exit 1; fi
           # R142 · 软件代码是用来跑的，不是给开发者看的：文档、验证脚本、

@@ -228,6 +228,8 @@ internal fun App(incoming: String? = null, onConsumed: () -> Unit = {}) {
     // R218 · 制作设置页点「重新分章」后回目录页唤起弹窗，能力不占顶栏也不丢
     var resplitTick by rememberSaveable { mutableStateOf(0) }
     var readingOpen by remember { mutableStateOf(false) }
+    // 首页点进行中的书：目录页直接停在正在做的那章
+    var hubFocus by remember { mutableStateOf(false) }
     // 打开软件时，超过一天没查过就静默查一次
     LaunchedEffect(Unit) {
         if (com.tingben.app.update.Updater.due(ctx)) {
@@ -574,7 +576,11 @@ internal fun App(incoming: String? = null, onConsumed: () -> Unit = {}) {
                 Toast.LENGTH_SHORT).show()
         } else {
             val b = BookStore.list(ctx).find { x -> x.id == t.bookId }
-            if (b != null) {
+            if (b != null && Producer.isBusy()) {
+                // 别的书正在做：排进队列，做完自动接上
+                val hint = Producer.enqueueOrStart(ctx, b, t.only, t.think, t.config)
+                Toast.makeText(ctx, hint, Toast.LENGTH_LONG).show()
+            } else if (b != null) {
                 // R284 · 诊断快照里「队列 1 项 · 暂停=true」的标记，只该防进程重启
                 // 自动跑起停掉的队列。用户主动点「继续制作」是明确意图：清掉它，
                 // 当前这本收尾后 pumpQueue 自然接上排队项，不会永久卡死。
@@ -715,7 +721,8 @@ internal fun App(incoming: String? = null, onConsumed: () -> Unit = {}) {
                     onModels = { modelsFrom = Screen.LIBRARY; nav.push(Screen.MODELS) },
                     work = {
                         com.tingben.app.update.UpdateBanner(ctx)
-                        WorkPanel(ctx, refresh, onOpen = { openBook(it) }, onResume = resumeTask)
+                        WorkPanel(ctx, refresh, onOpen = { hubFocus = true; openBook(it) },
+                            onResume = resumeTask)
                     })
                 Screen.CHAPTERS -> {
                     ChapterHubScreen(ctx, bookId, refresh,
@@ -734,6 +741,8 @@ internal fun App(incoming: String? = null, onConsumed: () -> Unit = {}) {
                         },
                         resplitRequest = resplitTick,
                         onReading = { readingOpen = it },
+                        focusRequest = hubFocus,
+                        onFocused = { hubFocus = false },
                         onResplitHandled = { resplitTick = 0 },
                         onOpenModels = {
                             modelsFrom = Screen.CHAPTERS
