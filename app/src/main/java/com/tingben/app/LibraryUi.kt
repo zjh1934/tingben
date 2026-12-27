@@ -263,8 +263,8 @@ internal fun LibraryScreen(c: Context, refresh: Int, onOpen: (String) -> Unit,
 }
 
 private val COVER_TONES = listOf(
-    Color(0xFF2B5074), Color(0xFF2F6655), Color(0xFF8A4B2F),
-    Color(0xFF7A3345), Color(0xFF4F4A75), Color(0xFF6E5A2A)
+    Color(0xFF5B4DF5), Color(0xFF0E9F8A), Color(0xFFF06A3A),
+    Color(0xFFE0457B), Color(0xFF2F7BEA), Color(0xFF9B51E0)
 )
 
 /** 没有封面图的书：按书名固定取一种颜色，印上首字。 */

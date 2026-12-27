@@ -74,7 +74,7 @@ private fun GearIcon(tint: Color) = UiGlyph(UiIcon.SETTINGS, tint, Modifier.size
 internal fun BrandMark(size: Dp) {
     Box(
         Modifier.size(size).clip(RoundedCornerShape(size * 0.28f))
-            .background(Brush.linearGradient(listOf(Color(0xFF3B678F), Color(0xFF1D3550)))),
+            .background(Brush.linearGradient(listOf(Color(0xFF6D5BFF), Color(0xFF8A55F7), Color(0xFFFF6B8B)))),
         contentAlignment = Alignment.Center
     ) {
         Image(painterResource(R.drawable.ic_launcher_art), contentDescription = null,

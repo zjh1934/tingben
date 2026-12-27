@@ -34,26 +34,26 @@ internal data class Pal(
     val accent: Color
 )
 
-// 书声 2.0 · 暖纸 + 黛蓝。正文走暖黑，不用纯黑纯白刺眼。
+// 书声 3.0 · 亮白底 + 鲜紫主色 + 珊瑚点缀。
 internal val LightPal = Pal(
-    bg = Color(0xFFF6F3ED), card = Color(0xFFFFFDFA), primary = Color(0xFF2B5074),
-    primarySoft = Color(0xFFE6EDF4), sub = Color(0xFF6F6A61), good = Color(0xFF2F8356),
-    line = Color(0xFFE8E2D7), warn = Color(0xFFA9560E), text = Color(0xFF221F1B),
-    onPrimary = Color(0xFFFFFFFF), grey = Color(0xFFCBC4B8), onWarn = Color(0xFFFFFFFF),
-    btnSecondary = Color(0xFFE6EDF4), onBtnSecondary = Color(0xFF2B5074),
-    btnTertiary = Color(0xFFFFFDFA), onBtnTertiary = Color(0xFF2B5074),
-    btnTertiaryLine = Color(0xFFD5CDBF), accent = Color(0xFFE08A3C)
+    bg = Color(0xFFF6F6FB), card = Color(0xFFFFFFFF), primary = Color(0xFF5B4DF5),
+    primarySoft = Color(0xFFEEECFF), sub = Color(0xFF6B6A7C), good = Color(0xFF0E9F62),
+    line = Color(0xFFE9E8F1), warn = Color(0xFFD9620B), text = Color(0xFF17161F),
+    onPrimary = Color(0xFFFFFFFF), grey = Color(0xFFCAC8D6), onWarn = Color(0xFFFFFFFF),
+    btnSecondary = Color(0xFFEEECFF), onBtnSecondary = Color(0xFF4A3DD9),
+    btnTertiary = Color(0xFFFFFFFF), onBtnTertiary = Color(0xFF4A3DD9),
+    btnTertiaryLine = Color(0xFFD8D5EE), accent = Color(0xFFFF6B7D)
 )
 
 // 深色下文字保持白色、对比明显，层次交给字号、字重和底色块。
 internal val DarkPal = Pal(
-    bg = Color(0xFF111316), card = Color(0xFF1C2025), primary = Color(0xFFA9CBEB),
-    primarySoft = Color(0xFF2A3746), sub = Color(0xFFE6E2DA), good = Color(0xFF6CCB95),
-    line = Color(0xFF30363E), warn = Color(0xFFF0B463), text = Color(0xFFFFFFFF),
-    onPrimary = Color(0xFF0E1C2A), grey = Color(0xFF6A717C), onWarn = Color(0xFF231604),
-    btnSecondary = Color(0xFF33475C), onBtnSecondary = Color(0xFFFFFFFF),
-    btnTertiary = Color(0xFF1C2025), onBtnTertiary = Color(0xFFFFFFFF),
-    btnTertiaryLine = Color(0xFF4C5663), accent = Color(0xFFF2A65A)
+    bg = Color(0xFF0F0F16), card = Color(0xFF1A1A25), primary = Color(0xFFA89FFF),
+    primarySoft = Color(0xFF2C2954), sub = Color(0xFFE3E1EE), good = Color(0xFF4FD99A),
+    line = Color(0xFF2D2C3C), warn = Color(0xFFFFB25A), text = Color(0xFFFFFFFF),
+    onPrimary = Color(0xFF17123F), grey = Color(0xFF6D6B80), onWarn = Color(0xFF2A1500),
+    btnSecondary = Color(0xFF38356A), onBtnSecondary = Color(0xFFFFFFFF),
+    btnTertiary = Color(0xFF1A1A25), onBtnTertiary = Color(0xFFFFFFFF),
+    btnTertiaryLine = Color(0xFF4A4866), accent = Color(0xFFFF8C9A)
 )
 
 private var _appThemeDark by mutableStateOf(false)
