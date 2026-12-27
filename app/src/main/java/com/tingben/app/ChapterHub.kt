@@ -1053,7 +1053,7 @@ internal fun ChapterHubScreen(
                 bookRunning -> "正在做第 ${(liveChapter ?: makingChapter) + 1} 章 · " +
                     "${(bookPct * 100).toInt()}%"
                 spaceFull -> "空间不够了，清出一些再接着做"
-                stalledTask -> unfinished?.let { "停在 ${it.done * 100 / it.total}%" }
+                stalledTask -> unfinished?.let { "做到 ${it.done * 100 / it.total}%，停下了" }
                 else -> null
             }
             // 列表里每一章的下标：展开的那章后面多出网格头、网格行和合成条
@@ -1063,7 +1063,9 @@ internal fun ChapterHubScreen(
                     if (r.index == target) return idx
                     idx++
                     if (r.index == shownChapter) {
-                        idx += 1 + chapterSegs.chunked(SEG_GRID_COLUMNS).size
+                        if (chapterSegs.isNotEmpty()) {
+                            idx += 1 + chapterSegs.chunked(SEG_GRID_COLUMNS).size
+                        }
                         if ((mergeReady[r.index] ?: 0) > 0 || r.audio != null || r.playable ||
                             r.index in unmergedChapters ||
                             (bookRunning && r.index == liveChapter)) idx++
@@ -1104,7 +1106,8 @@ internal fun ChapterHubScreen(
                     HubHeader(
                         total = chapters.size,
                         finished = finishedChapters,
-                        progress = if (bookRunning || stalledTask) bookPct
+                        progress = if (bookRunning) bookPct
+                                   else if (stalledTask) unfinished!!.done.toFloat() / unfinished.total
                                    else if (chapters.isNotEmpty())
                                        finishedChapters.toFloat() / chapters.size else 0f,
                         statusLine = statusLine,
@@ -1199,7 +1202,7 @@ internal fun ChapterHubScreen(
                     // R333 · 回看章（关掉自动开关后留着小块、制作已走下一章）也摊开，
                     // 但 shownChapter 仍只取一个，绝不会整本几百章一起铺格子。
                     if (r.index == shownChapter) {
-                    item(key = "seg_head_${r.index}") {
+                    if (chapterSegs.isNotEmpty()) item(key = "seg_head_${r.index}") {
                         Box(Modifier.fillMaxWidth().background(HubSoft)) {
                                 SegGridHead(chapterSegs, segMulti, segChecked.size,
                                     chapterNo = r.index + 1, running = bookRunning,
