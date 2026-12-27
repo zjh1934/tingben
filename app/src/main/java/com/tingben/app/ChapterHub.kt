@@ -2400,8 +2400,6 @@ internal fun MiniPlayBar(
     onPullEnd: () -> Unit = {}
 ) {
     val st by PlayQueue.state.collectAsState()
-    // 两态隔离（R133）：制作中的小段 WAV / 调音台试听只在原格子就地播，
-    // 不占这条常驻栏，也不会被误当成「一次收听」塞进播放器页和通知栏。
     if (st.preview) return
     if (st.index < 0 && st.label.isEmpty()) return
     LaunchedEffect(st.isPlaying) {
@@ -2413,88 +2411,47 @@ internal fun MiniPlayBar(
     }
     val frac = if (st.durationMs > 0)
         (st.positionMs.toFloat() / st.durationMs.toFloat()).coerceIn(0f, 1f) else 0f
-
-    // R262 · 与全屏播放器同款视觉：小封面 + 状态时间 + 倍速胶囊 + 三枚图标，
-    // 进度条落到卡片底边而不是压在顶上；整条仍可点开全屏页。
-    val timeText = "%02d:%02d / %02d:%02d".format(
-        st.positionMs / 60000, st.positionMs / 1000 % 60,
-        st.durationMs / 60000, st.durationMs / 1000 % 60)
-    // R319 · 副标题给真实播放状态，不再写「上滑展开 · 下滑收起」这类操作指引。
-    val statusText = (if (st.isPlaying) "正在播放" else "已暂停") + " · " + timeText
-    // R332 · 点击与拖拽分到不同节点：轻扒不再被 clickable 吞成「点了直接跳」，
-    // 上扒也只在把手那一带给反馈，不再出现「扒的位置和小横条打架」。
-    var dragging by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(HiCardRadius)
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)
-        .shadow(8.dp, RoundedCornerShape(HiCardRadius))
-        .background(HubCard, RoundedCornerShape(HiCardRadius))
-        // R272 / R332 · 上扒只挂这条小栏本身，不铺到外层页面免得抢列表滚动。
-        // 净位移双向累计：往上扒加、往回带减，跟手不再只增不减。
+        .shadow(10.dp, shape).clip(shape).background(HubCard)
         .pointerInput(Unit) {
             var acc = 0f
             detectVerticalDragGestures(
-                onDragStart = { acc = 0f; dragging = true },
-                onDragEnd = { dragging = false; onPullEnd(); acc = 0f },
-                onDragCancel = { dragging = false; onPullEnd(); acc = 0f },
+                onDragStart = { acc = 0f },
+                onDragEnd = { onPullEnd(); acc = 0f },
+                onDragCancel = { onPullEnd(); acc = 0f },
                 onVerticalDrag = { _, dy ->
                     acc = (acc - dy).coerceAtLeast(0f)
                     onPullUp(acc)
                 }
             )
         }
-        .padding(start = 12.dp, end = 10.dp, top = 4.dp, bottom = 12.dp)) {
-        // R319 / R332 · 顶部把手不再是纯装饰：按住这一带往上扒就是展开，
-        // 拖起来变色变长，和全屏页顶部那条收起把手上下呼应。
-        Box(Modifier.fillMaxWidth().height(14.dp),
-            contentAlignment = Alignment.Center) {
-            Box(Modifier.width(if (dragging) 48.dp else 36.dp).height(4.dp)
-                .background(if (dragging) HubPrimary else HubLine, RoundedCornerShape(50)))
-        }
-        Row(Modifier.fillMaxWidth().clickable { onExpand() },
-            verticalAlignment = Alignment.CenterVertically) {
-            PlayerCover(HubPrimary, 46.dp, st.isPlaying)
+        .clickable { onExpand() }) {
+        Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 8.dp, top = 10.dp,
+            bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+                TrackCover(st.label, 44.dp)
+            }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(st.label.ifBlank { "未在播放" }, fontSize = 13.sp, maxLines = 1,
-                    fontWeight = FontWeight.Bold, color = palette.text)
-                Spacer(Modifier.height(3.dp))
-                Text(statusText, fontSize = 12.sp, color = HubSub)
-            }
-            // K1 · 用户实证「播放整章应该能调倍速」。原来倍速只藏在全屏
-            // 播放器页里，听整章时看到的是这条常驻条，根本找不到入口。
-            // 这里给一枚常驻胶囊：点一下循环切档，播放器页仍留五档直选。
-            Box(Modifier.height(28.dp)
-                    .background(HubSoft, RoundedCornerShape(50))
-                    .clickable {
-                        val next = PlayQueue.nextSpeed(st.speed)
-                        PlayQueue.setSpeed(next)
-                        EventLog.ui("PLAY_SPEED", "x=$next from=bar")
-                    }
-                    .padding(horizontal = 10.dp),
-                contentAlignment = Alignment.Center) {
-                Text(PlayQueue.speedLabel(st.speed), fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold, color = HubPrimary)
-            }
-            Spacer(Modifier.width(4.dp))
-            // 全部换成代码绘制的真图标，不再用「‹ ⏸ ▶ ›」字符
-            IconButton(onClick = { PlayQueue.previous() }, modifier = Modifier.size(34.dp)) {
-                IconSkip(false, HubPrimary, Modifier.size(18.dp))
+                Text(st.label.substringAfter(" · ").ifBlank { "没有在播放" }, fontSize = 14.sp,
+                    maxLines = 1, fontWeight = FontWeight.Bold, color = palette.text,
+                    overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(2.dp))
+                Text("%d:%02d / %d:%02d".format(st.positionMs / 60000,
+                    st.positionMs / 1000 % 60, st.durationMs / 60000,
+                    st.durationMs / 1000 % 60), fontSize = 12.sp, color = HubSub)
             }
             IconButton(onClick = { PlayQueue.toggle() },
-                modifier = Modifier.size(44.dp)
-                    .background(HubPrimary, RoundedCornerShape(50))) {
+                modifier = Modifier.size(44.dp).background(HubPrimary, RoundedCornerShape(50))) {
                 IconPlayPause(st.isPlaying, palette.onPrimary, Modifier.size(20.dp))
             }
-            IconButton(onClick = { PlayQueue.next() }, modifier = Modifier.size(34.dp)) {
-                IconSkip(true, HubPrimary, Modifier.size(18.dp))
+            IconButton(onClick = { PlayQueue.next() }, modifier = Modifier.size(42.dp)) {
+                IconSkip(true, HubPrimary, Modifier.size(20.dp))
             }
         }
-        Spacer(Modifier.height(9.dp))
-        // R332 · 点卡片主体（内容行 / 进度条）仍展开；上扒由整条的 pointerInput 统一处理。
-        Box(Modifier.fillMaxWidth().height(3.dp)
-            .background(HubLine, RoundedCornerShape(50))
-            .clickable { onExpand() }) {
-            Box(Modifier.fillMaxWidth(frac).fillMaxHeight()
-                .background(HubPrimary, RoundedCornerShape(50)))
+        Box(Modifier.fillMaxWidth().height(3.dp).background(HubSoft)) {
+            Box(Modifier.fillMaxWidth(frac).fillMaxHeight().background(HubPrimary))
         }
     }
 }

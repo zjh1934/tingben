@@ -1,5 +1,11 @@
 package com.tingben.app
 
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
@@ -42,42 +48,8 @@ private fun modeLabel(ord: Int): String = when (ord) {
 
 /** R319 · 队列里一条就是「一份音频」：章音频，或首页粘贴合成的一段。
  *  不再叫「第 N 段」——段是内部小块，不该露给用户。 */
-private fun trackKind(label: String): String =
-    if (label.contains("片段") || label.contains("粘贴")) "粘贴片段" else "章音频"
 
-/** R319 · 下滑跟手：0 = 展开到位，1 = 完全滑出。控件先淡出，只留封面与标题，
- *  半收起时倍速 / 模式 / 列表胶囊不再叠成一团。 */
 private fun chromeAlpha(pull: Float): Float = (1f - pull * 1.6f).coerceIn(0f, 1f)
-
-/**
- * R359 · 播放器封面换成经典双八分音符（♫），撤掉 R262 那套自绘书页图形与声波竖条。
- * 柔底圆仍随播放态深浅变化；图标由 PlayIcons.IconMusicNote 一处定义、两处复用
- * （展开页 88.dp / 底部收起条 44.dp），主题取色不变。
- */
-@Composable
-internal fun PlayerCover(tint: Color, coverSize: Dp, playing: Boolean = false) {
-    Box(Modifier.size(coverSize), contentAlignment = Alignment.Center) {
-        BrandMark(if (playing) coverSize else coverSize * 0.94f)
-    }
-}
-
-/** R303 · 播放模式单按钮：顺序 / 随机 / 循环三态，点一下切一态。
- *  R319 · 补一枚状态图标，不再像「展开 ›」那样让人以为是菜单。 */
-@Composable
-private fun ModeChip(ord: Int, label: String, onClick: () -> Unit) {
-    Box(Modifier.height(44.dp)
-        .background(palette.primarySoft, RoundedCornerShape(50))
-        .clickable(onClick = onClick)
-        .padding(horizontal = 16.dp),
-        contentAlignment = Alignment.Center) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconMode(ord, palette.primary, Modifier.size(16.dp))
-            Spacer(Modifier.width(6.dp))
-            Text(label, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                color = palette.primary)
-        }
-    }
-}
 
 /**
  * R133 · 统一播放器页：点底部常驻条展开，通知栏点进来也展开。
@@ -135,11 +107,8 @@ internal fun PlayerSheet(
     // R332 · 下拉收起时把手一直可见，拖起来变色变长；这层不跟着 chrome 淡出。
     var dragging by remember { mutableStateOf(false) }
     // R319 · 列表展开时主控制行让位，不再占掉半屏。
-    val barPad = if (showList) 2.dp else 10.dp
-    val playSize = if (showList) 44.dp else 62.dp
 
     Column(Modifier.fillMaxSize().background(palette.bg)
-        // R396 · 播放器全屏不再按固定 y 压 24dp 手势区，交给四向 inset 契约。
         .tbContentInsets()
         .pointerInput(Unit) {
             var acc = 0f
@@ -147,230 +116,158 @@ internal fun PlayerSheet(
                 onDragStart = { acc = 0f; dragging = true },
                 onDragEnd = { dragging = false; onPullSettle() },
                 onDragCancel = { dragging = false; onPullSettle() },
-                // 正负都传，手指往回带时页面也跟着回，位移由外层夹在 [0, 屏高]
                 onVerticalDrag = { _, dy ->
                     acc = (acc + dy).coerceAtLeast(0f)
                     onPullDown(acc)
                 }
             )
         }) {
-        // R332 · 收起把手：和常驻条顶部那条上扒把手同款，展开态从这一带往下拉就收起；
-        // 上下两态各有一条、方向各异，不再让「小横条」和上扒位置互相打架。
-        Box(Modifier.fillMaxWidth().height(20.dp),
-            contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().height(18.dp), contentAlignment = Alignment.Center) {
             Box(Modifier.width(if (dragging) 48.dp else 36.dp).height(4.dp)
-                .background(if (dragging) palette.primary else palette.primary.copy(alpha = 0.35f),
+                .background(if (dragging) palette.primary else palette.line,
                     RoundedCornerShape(50)))
         }
-
-        // R357 · 顶栏三件事都有用：收起 / 队列（条数 + 一键展开或收起）/ 停止。
-        // 「正在听」是顶栏废话，撤掉；右下角那枚浮胶囊整段撤掉，队列入口归位到顶栏。
-        Row(Modifier.fillMaxWidth().alpha(chrome)
-            .padding(horizontal = 8.dp, vertical = 8.dp),
+        Row(Modifier.fillMaxWidth().alpha(chrome).padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onClose) {
-                IconChevronDown(palette.primary, Modifier.size(24.dp))
+                IconChevronDown(palette.text, Modifier.size(24.dp))
             }
-            Row(Modifier.height(40.dp).weight(1f)
-                .background(palette.primarySoft, RoundedCornerShape(50))
-                .clickable {
-                    showList = !showList
-                    EventLog.ui("PLAY_QUEUE_LIST", "open=$showList")
-                }
-                .padding(horizontal = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center) {
-                IconQueue(palette.primary, Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(if (showList) "收起列表" else "播放队列 · ${list.size} 条",
-                    fontSize = 12.sp, fontWeight = FontWeight.Bold, color = palette.primary)
-            }
-            // R319 · 右上写明是停止（会清队列），左上下拉才是收起，两件事不混。
-            Row(Modifier.height(40.dp)
-                .background(palette.card, RoundedCornerShape(50))
-                .clickable {
-                    PlayQueue.release()
-                    onClose()
-                }
-                .padding(horizontal = 10.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Text("停止", fontSize = 12.sp, color = palette.sub)
-                Spacer(Modifier.width(4.dp))
-                IconClose(palette.sub, Modifier.size(16.dp))
+            Text(if (showList) "播放列表" else "正在播放", fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold, color = palette.sub,
+                textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
+            TextButton(onClick = { PlayQueue.release(); onClose() }) {
+                Text("停止", fontSize = 14.sp, color = palette.sub)
             }
         }
 
         if (showList) {
-            Text("播放队列 · ${list.size} 条", fontSize = HiSectionSp,
-                fontWeight = FontWeight.Bold, color = palette.primary,
-                modifier = Modifier.padding(horizontal = 20.dp).alpha(chrome))
-            Spacer(Modifier.height(8.dp))
-            if (list.isEmpty()) {
-                Text("现在没有在播的音频", fontSize = 13.sp,
-                    color = palette.sub, modifier = Modifier.padding(horizontal = 20.dp))
-                if (!bookId.isNullOrBlank()) {
-                    Spacer(Modifier.height(8.dp))
-                    TextButton(onClick = { onClose(); onGoBook(bookId) }) {
-                        Text("去挑一本", fontSize = 12.sp, color = palette.primary)
-                    }
-                }
-            } else {
-                // R285 · 选章列表与下方主控制行 / 功能行同在一个 Column：
-                // weight(1f) 已保证不被挤掉，再留 8dp 尾部余量，最后一条不贴控制行。
-                LazyColumn(
-                    Modifier.weight(1f).fillMaxWidth().alpha(chrome),
-                    contentPadding = PaddingValues(bottom = 8.dp)
-                ) {
-                    items(list) { (idx, t) ->
-                        Row(Modifier.fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 3.dp)
-                            .background(palette.card, RoundedCornerShape(12.dp))
-                            .clickable {
-                                // R182 · q 取当前队列 id，不另造一个空串队列；
-                                // 列表本身就是这份队列，点第几条就播第几条。
-                                val q = st.queueId
-                                PlayQueue.playFrom(list.indexOfFirst { it.first == idx }, id = q)
-                                showList = false
-                            }.padding(horizontal = 16.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically) {
-                            // R319 · 一条 = 一份音频：序号 + 真实条目名 + 来源，
-                            // 正在播的那条给主色竖条。不再写「第 N 段」。
-                            if (idx == st.index) {
-                                Box(Modifier.width(3.dp).height(36.dp)
-                                    .background(palette.primary, RoundedCornerShape(50)))
-                                Spacer(Modifier.width(10.dp))
-                            } else {
-                                Text("%02d".format(idx + 1), fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold, color = palette.sub,
-                                    modifier = Modifier.width(26.dp))
-                                Spacer(Modifier.width(10.dp))
-                            }
-                            Column(Modifier.weight(1f)) {
-                                Text(t.label, fontSize = 13.sp,
-                                    fontWeight = FontWeight.Bold, color = palette.text,
-                                    maxLines = 1,
-                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                                Text(trackKind(t.label), fontSize = 12.sp, color = palette.sub)
-                            }
-                            if (idx == st.index) {
-                                Spacer(Modifier.width(6.dp))
-                                Text("正在播", fontSize = 12.sp, color = palette.primary)
-                            }
+            LazyColumn(Modifier.weight(1f).fillMaxWidth().alpha(chrome),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                items(list) { (idx, t) ->
+                    val on = idx == st.index
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                        .background(if (on) palette.primarySoft else palette.card)
+                        .clickable {
+                            EventLog.ui("PLAYER_PICK", "i=$idx")
+                            val q = st.queueId
+                            PlayQueue.playFrom(list.indexOfFirst { it.first == idx }, id = q)
+                            showList = false
                         }
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Text("${idx + 1}", fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                            color = if (on) palette.primary else palette.sub,
+                            modifier = Modifier.width(34.dp))
+                        Text(t.label, fontSize = 14.sp, maxLines = 1,
+                            fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
+                            color = if (on) palette.primary else palette.text,
+                            overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     }
                 }
             }
         } else {
-            // R357 · 一张「当前音频卡」把封面 / 标题 / 状态 / 来源收在一起，
-            // 不再让大封面独占半屏、下面再散一堆控件。下滑跟手时这张卡不淡出，
-            // 仍守住 R319「只留封面与标题」的口径。
-            Column(Modifier.weight(1f).fillMaxWidth(),
+            Column(Modifier.weight(1f).fillMaxWidth().alpha(chrome),
+                horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp)
-                    .background(palette.card, RoundedCornerShape(18.dp))
-                    .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    PlayerCover(palette.primary, 88.dp, st.isPlaying)
-                    Spacer(Modifier.width(16.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(st.label.ifBlank { "未在播放" }, fontSize = 17.sp,
-                            fontWeight = FontWeight.Bold, color = palette.text,
-                            maxLines = 2,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                        Spacer(Modifier.height(6.dp))
-                        Text(if (st.index >= 0)
-                                (if (st.isPlaying) "正在播放" else "已暂停") +
-                                    " · 第 ${st.index + 1}/${list.size} 条 · ${mmss(dur)}"
-                             else "准备好就可以听了",
-                            fontSize = 12.sp, color = palette.sub)
-                        Spacer(Modifier.height(8.dp))
-                        Box(Modifier.background(palette.primarySoft, RoundedCornerShape(50))
-                            .padding(horizontal = 10.dp, vertical = 4.dp)) {
-                            Text(trackKind(st.label), fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold, color = palette.primary)
-                        }
-                    }
-                }
-                // R319 / R332 · 控制层在下滑收起时先淡出，只留上面这张卡。
-                Column(Modifier.alpha(chrome).padding(horizontal = 16.dp)) {
-                    Spacer(Modifier.height(22.dp))
-                    // R357 · 细轨 + 实心圆 thumb，撤掉旧图里那根突兀的竖线与端点小点；
-                    // 右侧写总时长，不再让人自己拿负号去减。
-                    Slider(
-                        value = frac,
-                        onValueChange = { if (dur > 0) PlayQueue.seekTo((it * dur).toLong()) },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = SliderDefaults.colors(
-                            thumbColor = palette.primary,
-                            activeTrackColor = palette.primary,
-                            // R357 · 未播放段用稍深的灰轨：primarySoft 在浅底上几乎看不见，
-                            // 进度到哪儿一眼看得出；深色主题下 grey 同样可见。
-                            inactiveTrackColor = palette.grey.copy(alpha = 0.55f))
-                    )
-                    Row(Modifier.fillMaxWidth()) {
-                        Text(mmss(st.positionMs), fontSize = 12.sp, color = palette.sub)
-                        Spacer(Modifier.weight(1f))
-                        Text(mmss(dur), fontSize = 12.sp, color = palette.sub)
-                    }
-                    Spacer(Modifier.height(18.dp))
-                    Text("倍速", fontSize = 12.sp, color = palette.sub)
-                    // K1 · 合成侧只有「慢/中/快」倾向，播放倍速才是可靠控制点。
-                    // R158b · 这层关系不进 UI（教程），入口够得着就行。
-                    Spacer(Modifier.height(8.dp))
-                    // R357 · 一个工具条里把播放模式与五档倍速并齐：小 chip 等宽，
-                    // 撤掉五个大圆，也不再让「顺序」胶囊挤在大播放键左边。
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        ModeChip(modeOrd, modeLabel(modeOrd)) {
-                            PlayQueue.cycleMode()
-                            EventLog.ui("PLAY_MODE", "mode=$modeOrd")
-                        }
-                        Spacer(Modifier.width(8.dp))
-                        Row(Modifier.weight(1f),
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            PlayQueue.SPEED_STEPS.forEach { v ->
-                                val label = PlayQueue.speedLabel(v)
-                                val on = kotlin.math.abs(st.speed - v) < 0.01f
-                                Box(Modifier.weight(1f).height(44.dp)
-                                    .background(if (on) palette.primary else palette.card,
-                                        RoundedCornerShape(12.dp))
-                                    .clickable {
-                                        PlayQueue.setSpeed(v)
-                                        EventLog.ui("PLAY_SPEED", "x=$v")
-                                    },
-                                    contentAlignment = Alignment.Center) {
-                                    Text(label, fontSize = 12.sp,
-                                        fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
-                                        color = if (on) palette.card else palette.sub)
-                                }
-                            }
-                        }
-                    }
-                }
+                TrackCover(st.label, 230.dp)
+                Spacer(Modifier.height(30.dp))
+                Text(st.label.substringAfter(" · ").ifBlank { "没有在播放" },
+                    fontFamily = BrandFont, fontSize = 22.sp, fontWeight = FontWeight.Bold,
+                    color = palette.text, textAlign = TextAlign.Center, maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = 32.dp))
+                Spacer(Modifier.height(8.dp))
+                val book = st.label.substringBefore(" · ", "")
+                Text(listOfNotNull(book.ifBlank { null },
+                        if (st.index >= 0) "${st.index + 1} / ${list.size}" else null)
+                        .joinToString("  ·  "),
+                    fontSize = 14.sp, color = palette.sub)
             }
         }
 
-        // R357 · 主控制行只留三件事：上一首 / 播放 / 下一首，等距对称。
-        // 播放模式已挪进上面的工具条，不再挤在大播放键左边；列表入口归位到顶栏，
-        // 右下角那枚浮胶囊整段撤掉。R319 的列表展开压细条仍在。
-        // R303 · ±15s / +30s 两枚跳转不回来。
-        Row(Modifier.fillMaxWidth().alpha(chrome)
-            .padding(horizontal = 24.dp, vertical = barPad),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceEvenly) {
-            IconButton(onClick = { PlayQueue.previous(); EventLog.ui("PLAY_PREV", "") },
-                modifier = Modifier.size(44.dp)) {
-                IconSkip(false, palette.primary, Modifier.size(24.dp))
+        Column(Modifier.fillMaxWidth().alpha(chrome).padding(horizontal = 24.dp)) {
+            Slider(
+                value = frac,
+                onValueChange = { if (dur > 0) PlayQueue.seekTo((it * dur).toLong()) },
+                modifier = Modifier.fillMaxWidth(),
+                colors = SliderDefaults.colors(
+                    thumbColor = palette.primary,
+                    activeTrackColor = palette.primary,
+                    inactiveTrackColor = palette.line)
+            )
+            Row(Modifier.fillMaxWidth()) {
+                Text(mmss(st.positionMs), fontSize = 12.sp, color = palette.sub)
+                Spacer(Modifier.weight(1f))
+                Text(mmss(dur), fontSize = 12.sp, color = palette.sub)
             }
-            IconButton(onClick = { PlayQueue.toggle(); EventLog.ui("PLAY_TOGGLE", "") },
-                modifier = Modifier.size(playSize)
-                    .background(palette.primary, RoundedCornerShape(50))) {
-                IconPlayPause(st.isPlaying, palette.card, Modifier.size(28.dp))
+            Spacer(Modifier.height(10.dp))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween) {
+                IconButton(onClick = {
+                    PlayQueue.cycleMode()
+                    EventLog.ui("PLAYER_MODE", "from=$modeOrd")
+                }, modifier = Modifier.size(52.dp)
+                    .semantics { contentDescription = modeLabel(modeOrd) }) {
+                    IconMode(modeOrd, palette.text, Modifier.size(24.dp))
+                }
+                IconButton(onClick = { PlayQueue.previous() },
+                    modifier = Modifier.size(52.dp)) {
+                    IconSkip(false, palette.text, Modifier.size(28.dp))
+                }
+                IconButton(onClick = { PlayQueue.toggle() },
+                    modifier = Modifier.size(74.dp)
+                        .shadow(10.dp, RoundedCornerShape(50))
+                        .background(palette.primary, RoundedCornerShape(50))) {
+                    IconPlayPause(st.isPlaying, palette.onPrimary, Modifier.size(32.dp))
+                }
+                IconButton(onClick = { PlayQueue.next() }, modifier = Modifier.size(52.dp)) {
+                    IconSkip(true, palette.text, Modifier.size(28.dp))
+                }
+                Box {
+                    var speedOpen by remember { mutableStateOf(false) }
+                    Box(Modifier.size(52.dp).clip(RoundedCornerShape(50))
+                        .clickable { speedOpen = true },
+                        contentAlignment = Alignment.Center) {
+                        Text(PlayQueue.speedLabel(st.speed), fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold, color = palette.text)
+                    }
+                    DropdownMenu(expanded = speedOpen, onDismissRequest = { speedOpen = false }) {
+                        PlayQueue.SPEED_STEPS.forEach { v ->
+                            val on = kotlin.math.abs(st.speed - v) < 0.01f
+                            DropdownMenuItem(
+                                text = { Text(PlayQueue.speedLabel(v),
+                                    fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
+                                    color = if (on) palette.primary else palette.text) },
+                                onClick = {
+                                    speedOpen = false
+                                    PlayQueue.setSpeed(v)
+                                    EventLog.ui("PLAYER_SPEED", "v=$v")
+                                })
+                        }
+                    }
+                }
             }
-            IconButton(onClick = { PlayQueue.next(); EventLog.ui("PLAY_NEXT", "") },
-                modifier = Modifier.size(44.dp)) {
-                IconSkip(true, palette.primary, Modifier.size(24.dp))
+            Spacer(Modifier.height(6.dp))
+            TextButton(onClick = { showList = !showList },
+                modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                IconQueue(palette.primary, Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(if (showList) "收起列表" else "播放列表 ${list.size}", fontSize = 14.sp)
             }
         }
         Spacer(Modifier.height(8.dp))
+    }
+}
+
+/** 书里的章节用书的封面，其他声音用品牌标记。 */
+@Composable
+internal fun TrackCover(label: String, size: Dp) {
+    val book = label.substringBefore(" · ", "")
+    if (book.isNotBlank()) {
+        BookCover(book, Modifier.size(width = size * 0.75f, height = size),
+            (size.value * 0.3f).sp)
+    } else {
+        BrandMark(size * 0.8f)
     }
 }

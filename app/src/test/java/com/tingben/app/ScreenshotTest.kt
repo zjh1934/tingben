@@ -12,6 +12,7 @@ import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.tingben.app.core.BookStore
 import com.tingben.app.core.ClipLibrary
 import com.tingben.app.core.PlayQueue
+import com.tingben.app.core.Track
 import com.tingben.app.core.TaskInfo
 import com.tingben.app.core.TaskResume
 import org.junit.Rule
@@ -152,6 +153,20 @@ class ScreenshotTest {
         rule.onNodeWithContentDescription("打开设置").performClick()
         rule.onNodeWithText("音频文件").performClick()
         screen("f1_files")
+    }
+
+    @Test fun player() {
+        val c = rule.activity
+        val f = java.io.File(c.filesDir, "demo.wav").apply { writeBytes(ByteArray(64044)) }
+        org.robolectric.shadows.ShadowMediaPlayer.addMediaInfo(
+            org.robolectric.shadows.util.DataSource.toDataSource(f.absolutePath),
+            org.robolectric.shadows.ShadowMediaPlayer.MediaInfo(205000, 0))
+        start(false)
+        PlayQueue.setTracks(listOf(Track(f, "山中来信 · 第 3 章", id = "demo")), "demo")
+        PlayQueue.playFrom(0, id = "demo")
+        shot("p1_mini")
+        rule.onNodeWithText("第 3 章").performClick()
+        shot("p2_player")
     }
 
     @Test fun mixer() {

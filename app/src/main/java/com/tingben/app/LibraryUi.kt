@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.input.pointer.pointerInput
@@ -269,13 +270,13 @@ private val COVER_TONES = listOf(
 
 /** 没有封面图的书：按书名固定取一种颜色，印上首字。 */
 @Composable
-internal fun BookCover(title: String, mod: Modifier) {
+internal fun BookCover(title: String, mod: Modifier, textSize: TextUnit = 20.sp) {
     val tone = COVER_TONES[(title.hashCode() and 0x7fffffff) % COVER_TONES.size]
     Box(mod.clip(RoundedCornerShape(topStart = 4.dp, bottomStart = 4.dp,
         topEnd = 10.dp, bottomEnd = 10.dp)).background(tone)) {
         Box(Modifier.width(5.dp).fillMaxHeight().background(Color.Black.copy(alpha = 0.18f)))
         Text((title.firstOrNull { it.isLetterOrDigit() } ?: '书').toString(),
-            fontFamily = BrandFont, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+            fontFamily = BrandFont, fontSize = textSize, fontWeight = FontWeight.Bold,
             color = Color.White, modifier = Modifier.align(Alignment.Center))
     }
 }
