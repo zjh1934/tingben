@@ -1,0 +1,40 @@
+w: file:///home/runner/work/tingben/tingben/app/src/main/java/com/tingben/app/core/PlayNotif.kt:77:41 'constructor(p0: Int, p1: CharSequence!, p2: PendingIntent?): Notification.Action.Builder' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/tingben/tingben/app/src/main/java/com/tingben/app/core/PlayNotif.kt:79:41 'constructor(p0: Int, p1: CharSequence!, p2: PendingIntent?): Notification.Action.Builder' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/tingben/tingben/app/src/main/java/com/tingben/app/core/PlaySession.kt:34:33 'static field FLAG_HANDLES_MEDIA_BUTTONS: Int' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/tingben/tingben/app/src/main/java/com/tingben/app/core/Producer.kt:1376:22 Condition is always 'true'.
+w: file:///home/runner/work/tingben/tingben/app/src/main/java/com/tingben/app/core/Producer.kt:1381:17 Condition is always 'false'.
+w: file:///home/runner/work/tingben/tingben/app/src/main/java/com/tingben/app/gateway/GatewayService.kt:383:67 'constructor(p0: Context!): Notification.Builder' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/tingben/tingben/app/src/main/java/com/tingben/app/relay/RelayService.kt:453:67 'constructor(p0: Context!): Notification.Builder' is deprecated. Deprecated in Java.
+
+> Task :app:compileDebugJavaWithJavac
+> Task :app:processDebugJavaRes
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:compileDebugUnitTestKotlin
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes
+OpenGLRenderer W 12-30 02:58:39  2891  2933 Trying to start new animators on 0x7f64122b62a0 (UnprojectedRipple) without an animation handle!
+OpenGLRenderer W 12-30 02:58:40  2891  2933 Trying to start new animators on 0x7f64124a33f0 (UnprojectedRipple) without an animation handle!
+OpenGLRenderer W 12-30 02:58:41  2891  2933 Trying to start new animators on 0x7f6436587110 (UnprojectedRipple) without an animation handle!
+OpenGLRenderer W 12-30 02:58:41  2891  2933 Trying to start new animators on 0x7f6435e4d820 (UnprojectedRipple) without an animation handle!
+OpenGLRenderer W 12-30 02:58:42  2891  2933 Trying to start new animators on 0x7f64360497d0 (UnprojectedRipple) without an animation handle!
+OpenGLRenderer W 12-30 02:58:42  2891  2933 Trying to start new animators on 0x7f64367e9280 (UnprojectedRipple) without an animation handle!
+OpenGLRenderer W 12-30 02:58:43  2891  2933 Trying to start new animators on 0x7f64367f9a40 (UnprojectedRipple) without an animation handle!
+OpenGLRenderer W 12-30 02:58:43  2891  2933 Trying to start new animators on 0x7f64124c9570 (UnprojectedRipple) without an animation handle!
+OpenGLRenderer W 12-30 02:58:44  2891  2933 Trying to start new animators on 0x7f64126ab470 (UnprojectedRipple) without an animation handle!
+OpenGLRenderer W 12-30 02:58:45  2891  2933 Trying to start new animators on 0x7f6436dbd0a0 (UnprojectedRipple) without an animation handle!
+OpenGLRenderer W 12-30 02:58:45  2891  2933 Trying to start new animators on 0x7f6435db2d60 (UnprojectedRipple) without an animation handle!
+OpenGLRenderer W 12-30 02:58:45  2891  2933 Trying to start new animators on 0x7f64349ebe90 (UnprojectedRipple) without an animation handle!
+OpenGLRenderer W 12-30 02:58:46  2891  2933 Trying to start new animators on 0x7f6434054b00 (UnprojectedRipple) without an animation handle!
+OpenGLRenderer W 12-30 02:58:46  2891  2933 Trying to start new animators on 0x7f6412e83280 (UnprojectedRipple) without an animation handle!
+OpenGLRenderer W 12-30 02:58:46  2891  2933 Trying to start new animators on 0x7f64361fa740 (UnprojectedRipple) without an animation handle!
+OpenGLRenderer W 12-30 02:58:46  2891  2933 Trying to start new animators on 0x7f64367ec550 (UnprojectedRipple) without an animation handle!
+OpenGLRenderer W 12-30 02:58:46  2891  2933 Trying to start new animators on 0x7f64361fa740 (UnprojectedRipple) without an animation handle!
+OpenGLRenderer W 12-30 02:58:47  2891  2933 Trying to start new animators on 0x7f64361fa740 (UnprojectedRipple) without an animation handle!
+OpenGLRenderer W 12-30 02:58:47  2891  2933 Trying to start new animators on 0x7f6435fc15e0 (UnprojectedRipple) without an animation handle!
+OpenGLRenderer W 12-30 02:58:47  2891  2933 Trying to start new animators on 0x7f6435fc15e0 (UnprojectedRipple) without an animation handle!
+> Task :app:testDebugUnitTest
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1798599437967.json
+
+BUILD SUCCESSFUL in 1m 35s
+29 actionable tasks: 29 executed

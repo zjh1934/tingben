@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.tingben.app.ScreenshotTest" tests="17" skipped="0" failures="0" errors="0" timestamp="2026-12-30T02:58:26" hostname="runnervmee2he" time="21.996">
+  <properties/>
+  <testcase name="produceSettings" classname="com.tingben.app.ScreenshotTest" time="11.994"/>
+  <testcase name="models" classname="com.tingben.app.ScreenshotTest" time="0.523"/>
+  <testcase name="player" classname="com.tingben.app.ScreenshotTest" time="1.043"/>
+  <testcase name="gatewayPage" classname="com.tingben.app.ScreenshotTest" time="0.611"/>
+  <testcase name="relayPage" classname="com.tingben.app.ScreenshotTest" time="0.54"/>
+  <testcase name="dark" classname="com.tingben.app.ScreenshotTest" time="0.96"/>
+  <testcase name="about" classname="com.tingben.app.ScreenshotTest" time="0.484"/>
+  <testcase name="empty" classname="com.tingben.app.ScreenshotTest" time="0.552"/>
+  <testcase name="files" classname="com.tingben.app.ScreenshotTest" time="0.442"/>
+  <testcase name="light" classname="com.tingben.app.ScreenshotTest" time="0.946"/>
+  <testcase name="mixer" classname="com.tingben.app.ScreenshotTest" time="0.533"/>
+  <testcase name="permsPage" classname="com.tingben.app.ScreenshotTest" time="0.376"/>
+  <testcase name="runtimePage" classname="com.tingben.app.ScreenshotTest" time="0.379"/>
+  <testcase name="archivePage" classname="com.tingben.app.ScreenshotTest" time="0.429"/>
+  <testcase name="settings" classname="com.tingben.app.ScreenshotTest" time="0.869"/>
+  <testcase name="chapters" classname="com.tingben.app.ScreenshotTest" time="0.737"/>
+  <testcase name="working" classname="com.tingben.app.ScreenshotTest" time="0.578"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
