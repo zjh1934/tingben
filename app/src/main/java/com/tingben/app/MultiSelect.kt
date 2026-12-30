@@ -245,3 +245,23 @@ internal fun ProgressLine(fraction: Float, color: Color, track: Color, height: D
             .clip(RoundedCornerShape(50)).background(color))
     }
 }
+
+/** 全站统一的分段选择：底色槽里，选中项是一块白卡。 */
+@Composable
+internal fun <T> Segmented(options: List<Pair<T, String>>, current: T,
+                           modifier: Modifier = Modifier, onPick: (T) -> Unit) {
+    Row(modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+        .background(palette.primarySoft).padding(3.dp)) {
+        options.forEach { (v, name) ->
+            val on = v == current
+            Box(Modifier.weight(1f).height(34.dp).clip(RoundedCornerShape(11.dp))
+                .background(if (on) palette.card else Color.Transparent)
+                .clickable { onPick(v) },
+                contentAlignment = Alignment.Center) {
+                Text(name, fontSize = 13.sp, maxLines = 1,
+                    fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
+                    color = if (on) palette.primary else palette.sub)
+            }
+        }
+    }
+}

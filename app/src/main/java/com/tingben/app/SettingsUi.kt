@@ -530,79 +530,40 @@ internal fun SettingsScreen(c: Context, refresh: Int, onModels: () -> Unit,
         SettingsSection("显示", "主题与悬浮球", collapsible = false) {
             // R239 · 主题是三段选择器，不是「一行 + 尾部控件」；但标题行也走
             // SettingLine 的徽标槽，和下面「悬浮进度」左右对齐，trailing 留空。
-            SettingLine(UiIcon.PALETTE, "主题", "跟随系统、浅色或深色") { }
-            Row(Modifier.fillMaxWidth()
-                .background(PrimarySoft, RoundedCornerShape(12.dp))
-                .padding(3.dp)) {
-                listOf("跟随系统" to 0, "浅色" to 1, "深色" to 2).forEach { (label, m) ->
-                    val on = themeMode == m
-                    Box(Modifier.weight(1f).height(34.dp)
-                        .background(if (on) palette.card else Color.Transparent,
-                            RoundedCornerShape(8.dp))
-                        .clickable {
-                            themeMode = m
-                            Prefs.setThemeMode(c, m)
-                            applyAppTheme(c, m)
-                        },
-                        contentAlignment = Alignment.Center) {
-                        Text(label, fontSize = 12.sp,
-                            fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
-                            color = if (on) Primary else Sub)
-                    }
-                }
+            SettingLine(UiIcon.PALETTE, "主题") { }
+            Segmented(listOf(0 to "跟随系统", 1 to "浅色", 2 to "深色"), themeMode,
+                Modifier.padding(start = 48.dp, bottom = 8.dp)) { m ->
+                themeMode = m
+                Prefs.setThemeMode(c, m)
+                applyAppTheme(c, m)
             }
             OverlayProgressRow(c)
             ClipBallRow(c)
             // R436 · 悬浮窗外观：不透明度 / 大小 / 松手贴边 / 贴边半隐藏，
             // 两枚球共用同一套 Prefs，改一项两枚一起变。控件直接落在子页里，
             // 不新开第三级入口（R430 两级封顶）。
-            Spacer(Modifier.height(8.dp))
-            Text("悬浮球样式", fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold, color = Primary)
             var ovAlpha by remember { mutableStateOf(Prefs.overlayAlpha(c)) }
             var ovSize by remember { mutableStateOf(Prefs.overlaySizeDp(c)) }
             var ovSnap by remember { mutableStateOf(Prefs.overlaySnap(c)) }
             var ovHide by remember { mutableStateOf(Prefs.overlayEdgeHide(c)) }
-            Text("不透明度",
-                fontSize = 12.sp, color = Sub)
-            Row(Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                listOf(0.4f, 0.6f, 0.8f, 1f).forEach { v ->
-                    TextButton(onClick = {
-                        Prefs.setOverlayAlpha(c, v); ovAlpha = v
-                    }) {
-                        Text("${(v * 100).toInt()}%", fontSize = 12.sp,
-                            color = if (ovAlpha == v) Primary else Sub)
-                    }
-                }
+            SettingLine(UiIcon.SETTINGS, "悬浮球样式", "改大小后重新打开悬浮球生效") { }
+            Segmented(listOf(44 to "小", 56 to "标准", 68 to "大", 80 to "特大"), ovSize,
+                Modifier.padding(start = 48.dp, bottom = 8.dp)) { v ->
+                Prefs.setOverlaySizeDp(c, v); ovSize = v
             }
-            Text("大小（重新打开悬浮球后生效）",
-                fontSize = 12.sp, color = Sub)
-            Row(Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                listOf(44 to "小", 56 to "标准", 68 to "大", 80 to "特大").forEach { (v, label) ->
-                    TextButton(onClick = {
-                        Prefs.setOverlaySizeDp(c, v); ovSize = v
-                    }) {
-                        Text(label, fontSize = 12.sp,
-                            color = if (ovSize == v) Primary else Sub)
-                    }
-                }
+            Segmented(listOf(0.4f to "40%", 0.6f to "60%", 0.8f to "80%", 1f to "不透明"),
+                ovAlpha, Modifier.padding(start = 48.dp)) { v ->
+                Prefs.setOverlayAlpha(c, v); ovAlpha = v
             }
-            Row(Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = {
-                    val nv = !ovSnap; Prefs.setOverlaySnap(c, nv); ovSnap = nv
-                }) {
-                    Text("松手贴边：${if (ovSnap) "开" else "关"}",
-                        fontSize = 12.sp, color = if (ovSnap) Primary else Sub)
-                }
-                TextButton(onClick = {
-                    val nv = !ovHide; Prefs.setOverlayEdgeHide(c, nv); ovHide = nv
-                }) {
-                    Text("贴边半隐藏：${if (ovHide) "开" else "关"}",
-                        fontSize = 12.sp, color = if (ovHide) Primary else Sub)
-                }
+            SettingLine(UiIcon.FORWARD, "松手贴边") {
+                Switch(checked = ovSnap, onCheckedChange = {
+                    Prefs.setOverlaySnap(c, it); ovSnap = it
+                })
+            }
+            SettingLine(UiIcon.DOWN, "贴边半隐藏") {
+                Switch(checked = ovHide, onCheckedChange = {
+                    Prefs.setOverlayEdgeHide(c, it); ovHide = it
+                })
             }
         }
         }

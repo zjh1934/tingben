@@ -16,13 +16,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val OptCard: Color get() = palette.card
 // R320 · 原来选中与未选中底色都取 primarySoft，四个档位看着全一样，
 // 只能靠文字深浅猜选了哪个。现在未选中淡底、选中实底加一圈主色描边。
-private val OptChip: Color get() = palette.primarySoft.copy(alpha = 0.38f)
-private val OptChipOn: Color get() = palette.primarySoft
-private val OptPrimary: Color get() = palette.primary
-private val OptSub: Color get() = palette.sub
 
 /**
  * R341 · 合成设置的四组参数原来是「制作设置页」时代的裸控件：
@@ -40,7 +35,6 @@ fun <T> OptionRow(
     current: T,
     onChange: (T) -> Unit
 ) {
-    val currentName = options.firstOrNull { it.first == current }?.second ?: ""
     val icon = when {
         label.contains("停顿") -> UiIcon.PAUSE
         label.contains("重试") -> UiIcon.LOOP
@@ -49,47 +43,24 @@ fun <T> OptionRow(
         label.contains("衔接") -> UiIcon.SYNTH
         else -> UiIcon.SETTINGS
     }
-    Column(Modifier.fillMaxWidth().padding(vertical = 7.dp)) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(32.dp)
-                .background(OptPrimary.copy(alpha = 0.10f), RoundedCornerShape(12.dp)),
+            Box(Modifier.size(36.dp)
+                .background(palette.primarySoft, RoundedCornerShape(12.dp)),
                 contentAlignment = Alignment.Center) {
-                UiIconGlyph(icon, OptPrimary, 18.dp)
+                UiIconGlyph(icon, palette.primary, 20.dp)
             }
-            Spacer(Modifier.width(11.dp))
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                        color = palette.text, modifier = Modifier.weight(1f))
-                    Text(currentName, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                        color = OptPrimary)
-                }
+                Text(label, fontSize = HiSectionSp, fontWeight = FontWeight.SemiBold,
+                    color = palette.text)
                 if (hint.isNotBlank()) {
                     Spacer(Modifier.height(2.dp))
-                    Text(hint, fontSize = 12.sp, color = OptSub, maxLines = 2,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    Text(hint, fontSize = HiCaptionSp, color = palette.sub, maxLines = 2)
                 }
             }
         }
-        Spacer(Modifier.height(7.dp))
-        // 和设置页「跟随系统 / 浅色 / 深色」同一套分段选择器
-        Row(Modifier.fillMaxWidth()
-            .background(OptChip, RoundedCornerShape(12.dp))
-            .padding(3.dp)) {
-            options.forEach { (v, name) ->
-                val on = v == current
-                Box(Modifier.weight(1f).height(32.dp)
-                    .background(if (on) OptCard else Color.Transparent,
-                        RoundedCornerShape(8.dp))
-                    .let { if (on) it.border(1.dp, OptPrimary,
-                        RoundedCornerShape(8.dp)) else it }
-                    .clickable { onChange(v) },
-                    contentAlignment = Alignment.Center) {
-                    Text(name, fontSize = 12.sp,
-                        color = if (on) OptPrimary else OptSub,
-                        fontWeight = if (on) FontWeight.Bold else FontWeight.Normal)
-                }
-            }
-        }
+        Spacer(Modifier.height(8.dp))
+        Segmented(options, current, Modifier.padding(start = 48.dp), onChange)
     }
 }

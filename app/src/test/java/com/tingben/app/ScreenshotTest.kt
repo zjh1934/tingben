@@ -169,6 +169,20 @@ class ScreenshotTest {
         shot("p2_player")
     }
 
+    private fun settingsPage(name: String, entry: String, advanced: Boolean = false) {
+        start(false); openShelf()
+        rule.onNodeWithContentDescription("打开设置").performClick()
+        if (advanced) rule.onNodeWithText("展开 ›").performClick()
+        rule.onNodeWithText(entry).performClick()
+        shot(name)
+    }
+
+    @Test fun runtimePage() = settingsPage("s5_runtime", "运行与通知")
+    @Test fun permsPage() = settingsPage("s6_perms", "权限")
+    @Test fun gatewayPage() = settingsPage("s7_gateway", "语音网关", true)
+    @Test fun relayPage() = settingsPage("s8_relay", "跨网中继", true)
+    @Test fun archivePage() = settingsPage("s9_archive", "收到的文字", true)
+
     @Test fun mixer() {
         start(false)
         rule.onNodeWithContentDescription("调音").performClick()
